@@ -84,31 +84,54 @@ export function createSecurityStore(pool) {
     return tx(tenant, async (c) => {
       let member = await membership(c, tenant, identity.subject);
       if (invitation) {
-        if (
-          member ||
-          (
-            await c.query(
-              "SELECT 1 FROM aulentis.memberships WHERE institution_id=$1 AND subject=$2",
-              [tenant, identity.subject],
-            )
-          ).rowCount
-        )
-          throw denied();
-        const r = await c.query(
-          "UPDATE aulentis.invitations SET used_at=now() WHERE institution_id=$1 AND token_hash=$2 AND subject=$3 AND used_at IS NULL AND expires_at>now() RETURNING role",
-          [tenant, hash(invitation), identity.subject],
-        );
-        if (!r.rowCount) throw denied();
-        await c.query(
-          "INSERT INTO aulentis.memberships(institution_id,subject,role) VALUES($1,$2,$3)",
-          [tenant, identity.subject, r.rows[0].role],
-        );
-        member = await membership(c, tenant, identity.subject);
-        await audit(c, tenant, identity.subject, "invitation.accepted");
-        await c.query(
-          "INSERT INTO aulentis.security_notices(institution_id,subject,action) VALUES($1,$2,'invitation.accepted')",
-          [tenant, identity.subject],
-        );
+        // Initial administrator is pre-created inactive by the separate onboarding operator.
+        // Only the verified OIDC subject with MFA and a valid one-use token can activate it.
+        const initial =
+          identity.mfa && !member
+            ? await c.query(
+                "UPDATE aulentis.initial_admin_invitations SET used_at=now() WHERE institution_id=$1 AND subject=$2 AND token_hash=$3 AND used_at IS NULL AND expires_at>now() RETURNING subject",
+                [tenant, identity.subject, hash(invitation)],
+              )
+            : { rowCount: 0 };
+        if (initial.rowCount) {
+          const activated = await c.query(
+            "UPDATE aulentis.memberships SET active=true WHERE institution_id=$1 AND subject=$2 AND role='admin' AND NOT active",
+            [tenant, identity.subject],
+          );
+          if (activated.rowCount !== 1) throw denied();
+          member = await membership(c, tenant, identity.subject);
+          await audit(c, tenant, identity.subject, "invitation.accepted");
+          await c.query(
+            "INSERT INTO aulentis.security_notices(institution_id,subject,action) VALUES($1,$2,'invitation.accepted')",
+            [tenant, identity.subject],
+          );
+        } else {
+          if (
+            member ||
+            (
+              await c.query(
+                "SELECT 1 FROM aulentis.memberships WHERE institution_id=$1 AND subject=$2",
+                [tenant, identity.subject],
+              )
+            ).rowCount
+          )
+            throw denied();
+          const r = await c.query(
+            "UPDATE aulentis.invitations SET used_at=now() WHERE institution_id=$1 AND token_hash=$2 AND subject=$3 AND used_at IS NULL AND expires_at>now() RETURNING role",
+            [tenant, hash(invitation), identity.subject],
+          );
+          if (!r.rowCount) throw denied();
+          await c.query(
+            "INSERT INTO aulentis.memberships(institution_id,subject,role) VALUES($1,$2,$3)",
+            [tenant, identity.subject, r.rows[0].role],
+          );
+          member = await membership(c, tenant, identity.subject);
+          await audit(c, tenant, identity.subject, "invitation.accepted");
+          await c.query(
+            "INSERT INTO aulentis.security_notices(institution_id,subject,action) VALUES($1,$2,'invitation.accepted')",
+            [tenant, identity.subject],
+          );
+        }
       }
       if (!member) throw denied();
       const token = secret();

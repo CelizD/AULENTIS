@@ -32,7 +32,7 @@ const ident = (subject, mfa = true, sid = "synthetic-provider-session") => ({
 });
 const code = (status) => (e) => e.status === status;
 test("F03 integrated DB, signed OIDC and HTTP", async (t) => {
-  assert.equal((await migrate(process.env.TEST_DATABASE_URL)).length, 2);
+  assert.equal((await migrate(process.env.TEST_DATABASE_URL)).length, 3);
   assert.deepEqual(await migrate(process.env.TEST_DATABASE_URL), []);
   const { privateKey, publicKey } = await generateKeyPair("RS256");
   const jwk = {
