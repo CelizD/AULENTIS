@@ -1,9 +1,9 @@
 # F03 — Identidad, sesiones y autorización
 
-**AULENTIS · Plan de implementación v1.0 · Estado:** propuesta técnica; fase no cerrada.  
+**AULENTIS · Plan de implementación v1.0 · Estado:** candidato probado; cierre formal bloqueado.
 **Base de referencia:** [Master Specification](../MASTER_SPECIFICATION.md), [Roadmap](../ROADMAP.md), [Arquitectura](../ARCHITECTURE.md), [Seguridad](../SECURITY.md).  
 **Dependencias:** F02.  
-**Situación comprobada / alcance actual:** API opt-in sintética implementada en rama basada en F02 aprobada; CI Keycloak pendiente y condiciones de cierre abiertas. Ver [evidencia](../progress/F03_SECURITY.md).
+**Situación comprobada / alcance actual:** API opt-in sintética implementada en rama basada en F02 aprobada; CI Keycloak aprobado y condiciones de cierre abiertas. Ver [evidencia](../progress/F03_SECURITY.md).
 
 ## 01. Objetivo y alcance
 Establecer una frontera de confianza del servidor y revocación efectiva de acceso institucional.
@@ -18,7 +18,7 @@ Establecer una frontera de confianza del servidor y revocación efectiva de acce
 ## 03. Diseño técnico y contratos
 **Modelo o artefactos objetivo:** Identidades proveedor, memberships, roles, permissions, grants, sessions, invitations, audit_events.
 
-**Interfaces candidatas:** /auth/callback, /auth/logout, /me, /memberships, /sessions; OIDC Authorization Code + PKCE; cookies seguras según arquitectura aprobada. Las rutas son propuestas, no endpoints implementados; su contrato debe quedar versionado antes de integrarse.
+**Interfaces candidatas:** /auth/callback, /auth/logout, /me, /memberships, /sessions; OIDC Authorization Code + PKCE; cookies seguras según arquitectura aprobada. Rutas de alcance objetivo; el contrato de las implementadas se encuentra en ../specifications/API_CONTRACTS.md. No implica que todas las candidatas estén implementadas.
 
 **Reglas e invariantes:** Validar firma/issuer/audience/exp/nonce/state; no aceptar roles o tenant de cabeceras sin verificar; privilegios requieren MFA según política; cambios de membresía invalidan acceso.
 
@@ -30,52 +30,52 @@ Los identificadores F03.01–F03.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Aprobar proveedor OIDC y flujo; configurar entorno de prueba, callbacks allowlist, cookies, CSRF y validación JWT.
 - **Entregable:** ADR proveedor, adaptador y pruebas de tokens.
 - **AT-F03.01:** Token vencido, firma incorrecta, callback no permitido y CSRF se rechazan.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: implementación candidata; ver evidencia y pendientes F03.
+- **Evidencia:** SHA f3a2086, CI 48249328539/48249338664; ver [dictamen y límites](../progress/F03_SECURITY.md).
 
 ### F03.02 — RBAC/ABAC y contexto
 - **RF-03.02 / prioridad:** Must.
 - **Implementación:** Catalogar permisos resource.action, scopes por institución/campus/departamento/registro/campo; guards API y consultas autorizadas.
 - **Entregable:** Matriz roles y permisos, fixtures A/B y endpoints protegidos.
 - **AT-F03.02:** Un rol sin permiso recibe 403; no hay filtración de existencia mediante acceso cruzado.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: implementación candidata; ver evidencia y pendientes F03.
+- **Evidencia:** SHA f3a2086, CI 48249328539/48249338664; ver [dictamen y límites](../progress/F03_SECURITY.md).
 
 ### F03.03 — MFA y revocación
 - **RF-03.03 / prioridad:** Must.
 - **Implementación:** Exigir MFA privilegiado, rotar sesión, imponer caducidad, revocar al suspender membresía y cerrar sesión global según contrato proveedor.
 - **Entregable:** Flujos de seguridad y pruebas de sesión.
 - **AT-F03.03:** Membresía suspendida, sesión revocada y MFA ausente impiden mutaciones privilegiadas.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: implementación candidata; ver evidencia y pendientes F03.
+- **Evidencia:** SHA f3a2086, CI 48249328539/48249338664; ver [dictamen y límites](../progress/F03_SECURITY.md).
 
 ### F03.04 — Invitaciones y recuperación
 - **RF-03.04 / prioridad:** Must.
 - **Implementación:** Invitaciones de un solo uso con expiración y tenant; recuperación sin enumeración; límites y notificación de cambios críticos.
 - **Entregable:** Endpoints y UI de recuperación; pruebas de abuso.
 - **AT-F03.04:** Token usado, caducado o de otro tenant no se acepta; respuesta genérica evita enumeración.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: implementación candidata; ver evidencia y pendientes F03.
+- **Evidencia:** SHA f3a2086, CI 48249328539/48249338664; ver [dictamen y límites](../progress/F03_SECURITY.md).
 
 ### F03.05 — Auditoría y protección de borde
 - **RF-03.05 / prioridad:** Must.
 - **Implementación:** Auditar denegaciones, inicio/cierre y cambios de privilegio; redacción, rate limits, CSP, CORS y manejo seguro de errores.
 - **Entregable:** Threat model y reglas de protección.
 - **AT-F03.05:** Logs no incluyen tokens ni contraseñas; payloads maliciosos y exceso de intentos se rechazan.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: implementación candidata; ver evidencia y pendientes F03.
+- **Evidencia:** SHA f3a2086, CI 48249328539/48249338664; ver [dictamen y límites](../progress/F03_SECURITY.md).
 
 ### F03.06 — Verificación integrada
 - **RF-03.06 / prioridad:** Must · puerta de cierre.
 - **Implementación:** Probar sesión completa web→API→DB con proveedor de prueba real, revocación y aislamiento; documentar break-glass si se aprueba.
 - **Entregable:** Reporte de pruebas, evidencias CI y acta F03.
 - **AT-F03.06:** AT-X01/02/06/10 pasan; ningún bypass de autenticación se acepta en staging o producción.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: implementación candidata; ver evidencia y pendientes F03.
+- **Evidencia:** SHA f3a2086, CI 48249328539/48249338664; ver [dictamen y límites](../progress/F03_SECURITY.md).
 
 ## 05. Casos de prueba y trazabilidad
 | Requisito | Bloque | Caso | Resultado |
 |---|---|---|---|
-| RF-03.01 | F03.01 | AT-F03.01: Autenticación e identidad | Pendiente |
-| RF-03.02 | F03.02 | AT-F03.02: RBAC/ABAC y contexto | Pendiente |
-| RF-03.03 | F03.03 | AT-F03.03: MFA y revocación | Pendiente |
-| RF-03.04 | F03.04 | AT-F03.04: Invitaciones y recuperación | Pendiente |
-| RF-03.05 | F03.05 | AT-F03.05: Auditoría y protección de borde | Pendiente |
-| RF-03.06 | F03.06 | AT-F03.06: Verificación integrada | Pendiente |
+| RF-03.01 | F03.01 | AT-F03.01: Autenticación e identidad | PASS en alcance probado; requisitos adicionales pendientes |
+| RF-03.02 | F03.02 | AT-F03.02: RBAC/ABAC y contexto | PASS en alcance probado; requisitos adicionales pendientes |
+| RF-03.03 | F03.03 | AT-F03.03: MFA y revocación | PASS en alcance probado; requisitos adicionales pendientes |
+| RF-03.04 | F03.04 | AT-F03.04: Invitaciones y recuperación | PASS en alcance probado; requisitos adicionales pendientes |
+| RF-03.05 | F03.05 | AT-F03.05: Auditoría y protección de borde | PASS en alcance probado; requisitos adicionales pendientes |
+| RF-03.06 | F03.06 | AT-F03.06: Verificación integrada | BLOQUEADO: AT transversales completos y aprobación de seguridad pendientes |
 
 Aplicar casos transversales de [Testing Specification](../specifications/TESTING_SPECIFICATION.md) según el dominio y las puertas comunes de [Release gates](../specifications/RELEASE_GATES.md). Las unitarias del prototipo no acreditan escenarios de integración, concurrencia, aislamiento ni piloto.
 
@@ -94,11 +94,11 @@ Aplicar casos transversales de [Testing Specification](../specifications/TESTING
 ## 08. Registro de evidencias
 | Bloque | PR / SHA | Pruebas | Estado | Responsable |
 |---|---|---|---|---|
-| F03.01 | — | — | No acreditado | Por asignar |
-| F03.02 | — | — | No acreditado | Por asignar |
-| F03.03 | — | — | No acreditado | Por asignar |
-| F03.04 | — | — | No acreditado | Por asignar |
-| F03.05 | — | — | No acreditado | Por asignar |
-| F03.06 | — | — | No acreditado | Por asignar |
+| F03.01 | PR #11 / f3a2086 | pnpm test:db; [dictamen](../progress/F03_SECURITY.md) | PASS en alcance probado; requisitos adicionales pendientes | Ingeniería / seguridad |
+| F03.02 | PR #11 / f3a2086 | pnpm test:db; [dictamen](../progress/F03_SECURITY.md) | PASS en alcance probado; requisitos adicionales pendientes | Ingeniería / seguridad |
+| F03.03 | PR #11 / f3a2086 | pnpm test:db; [dictamen](../progress/F03_SECURITY.md) | PASS en alcance probado; requisitos adicionales pendientes | Ingeniería / seguridad |
+| F03.04 | PR #11 / f3a2086 | pnpm test:db; [dictamen](../progress/F03_SECURITY.md) | PASS en alcance probado; requisitos adicionales pendientes | Ingeniería / seguridad |
+| F03.05 | PR #11 / f3a2086 | pnpm test:db; [dictamen](../progress/F03_SECURITY.md) | PASS en alcance probado; requisitos adicionales pendientes | Ingeniería / seguridad |
+| F03.06 | PR #11 / f3a2086 | pnpm test:db; [dictamen](../progress/F03_SECURITY.md) | BLOQUEADO: AT transversales completos y aprobación de seguridad pendientes | Ingeniería / seguridad |
 
 No marcar una fase cerrada por la presencia de esta especificación. El código existente debe auditarse contra estos criterios antes de reclasificar cualquier bloque.
