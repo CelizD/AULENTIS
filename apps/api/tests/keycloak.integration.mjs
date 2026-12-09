@@ -134,6 +134,18 @@ test("F03.06 genuine Keycloak: Code+PKCE, MFA, recovery and provider revocation"
   };
   const me = async (cookie) =>
     manual(origin + "/api/v1/me", { headers: { cookie } });
+  let lastOtp;
+  const freshOtp = async () => {
+    for (let i = 0; i < 35; i++) {
+      const value = totp();
+      if (value !== lastOtp) {
+        lastOtp = value;
+        return value;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    throw new Error("Fresh TOTP window unavailable");
+  };
   const login = async (pwd, mfa = false, username = "synthetic-user") => {
     const { attempt, html } = await begin(mfa);
     let response = await formPost(formAction(html, "kc-form-login"), {
@@ -148,7 +160,7 @@ test("F03.06 genuine Keycloak: Code+PKCE, MFA, recovery and provider revocation"
         otpHtml.match(/name="selectedCredentialId"[^>]*value="([^"]+)"/)?.[1] ??
         "";
       response = await formPost(formAction(otpHtml, "kc-otp-login-form"), {
-        otp: totp(),
+        otp: await freshOtp(),
         selectedCredentialId: selected,
       });
       if (response.status === 200) {
@@ -277,7 +289,7 @@ test("F03.06 genuine Keycloak: Code+PKCE, MFA, recovery and provider revocation"
         assert.equal(response.status, 200);
         const otpHtml = await response.text();
         response = await formPost(formAction(otpHtml, "kc-otp-login-form"), {
-          otp: totp(),
+          otp: await freshOtp(),
           selectedCredentialId:
             otpHtml.match(
               /name="selectedCredentialId"[^>]*value="([^"]+)"/,
@@ -295,6 +307,13 @@ test("F03.06 genuine Keycloak: Code+PKCE, MFA, recovery and provider revocation"
           ),
           (m) => m[1],
         );
+        if (codes.length !== 12)
+          console.log(
+            "Recovery setup form IDs",
+            Array.from(setup.matchAll(/id="([A-Za-z0-9_-]+)"/g), (m) => m[1])
+              .filter((id) => id.startsWith("kc-"))
+              .join(","),
+          );
         assert.equal(codes.length, 12, "Expected 12 recovery codes");
         const generatedRecoveryAuthnCodes = field(
             "generatedRecoveryAuthnCodes",
