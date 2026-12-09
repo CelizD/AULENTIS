@@ -1,13 +1,13 @@
 # AULENTIS — Estado de implementación
 
-Referencia comprobada: main SHA 4e55db6f208af44da3b6628a91ec3ea39a22b5d7, [CI 48304049356](https://github.com/CelizD/AULENTIS/actions/runs/48304049356) exitoso. Se trata de un prototipo local, no de una plataforma productiva. La ampliación v1.0 es documentación, no ejecución de fases. Estado de cada bloque: no acreditado hasta contrastar evidencia específica.
+Referencia comprobada: main SHA 458aca0b343a811c2f4a878492c34f770c549b17, [CI 48306818811](https://github.com/CelizD/AULENTIS/actions/runs/48306818811) exitoso. Se trata de un prototipo local, no de una plataforma productiva. La ampliación v1.0 es documentación, no ejecución de fases. Estado de cada bloque: no acreditado hasta contrastar evidencia específica.
 
 | Fase | Estado | Observación |
 |---|---|---|
 | F00 | CERRADO INTERNO* | Gobierno/alcance sintético aprobado; [acta](F00_GOVERNANCE.md); discovery externo pendiente |
 | F01 | CERRADO TÉCNICO* | 6/6 AT, CI y Compose aprobados; [acta](F01_FOUNDATION.md). |
 | F02 | INTEGRADO A MAIN | 6 bloques, CI 69/69 pasos incluyendo main; [acta técnica](F02_PERSISTENCE.md) |
-| F03 | BLOQUEADO PARA CIERRE | CI 46/46 pasos; F03.06 y aceptación pendientes; [evidencia y pendientes](F03_SECURITY.md) |
+| F03 | BLOQUEADO PARA CIERRE | Integrado a main; CI 69/69 pasos; [F03.06 #12](https://github.com/CelizD/AULENTIS/issues/12) y aceptación pendientes; [evidencia y pendientes](F03_SECURITY.md) |
 | F04 | PARCIAL | Áreas de demo únicamente |
 | F05 | PARCIAL | CSS responsive inicial |
 | F06 | PARCIAL | Constructor local |
@@ -38,4 +38,4 @@ Referencia comprobada: main SHA 4e55db6f208af44da3b6628a91ec3ea39a22b5d7, [CI 48
 - .github/workflows/ci.yml: CI F01 exitoso; lockfile versionado. No acredita carga, seguridad, integración, E2E ni piloto.
 
 ## Siguiente orden
-* Cierre aprobado, efectivo con CI verde de main del PR #9. F02.01 es siguiente. F00 institucional sigue pendiente hasta discovery autorizado; no se autoriza piloto ni datos reales.
+* Cierre aprobado, efectivo con CI verde de main del PR #9. F04 es siguiente bloque de implementación; F03.06 permanece abierto por dependencias transversales y aceptación. F00 institucional sigue pendiente hasta discovery autorizado; no se autoriza piloto ni datos reales.
