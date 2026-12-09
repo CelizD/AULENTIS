@@ -312,6 +312,43 @@ test("F03 integrated DB, signed OIDC and HTTP", async (t) => {
         assert.equal(r.status, 200);
         await assert.rejects(store.me(sessionA), code(401));
         await assert.rejects(store.me(sessionB), code(401));
+        const one = await store.login(
+          A,
+          ident("admin-synthetic-a", true, "single-sid"),
+        );
+        const other = await store.login(
+          A,
+          ident("admin-synthetic-a", true, "other-sid"),
+        );
+        const scopedToken = await sign({
+          sid: "single-sid",
+          sub: "admin-synthetic-a",
+          jti: "scope-test",
+          events: { "http://schemas.openid.net/event/backchannel-logout": {} },
+        });
+        assert.equal(
+          (
+            await post("/auth/backchannel-logout", {
+              logout_token: scopedToken,
+            })
+          ).status,
+          200,
+        );
+        await assert.rejects(store.me(one), code(401));
+        assert.equal((await store.me(other)).subject, "admin-synthetic-a");
+        const invalid = await sign({
+          sid: "other-sid",
+          jti: "bad-event",
+          events: {
+            "http://schemas.openid.net/event/backchannel-logout": "invalid",
+          },
+        });
+        assert.equal(
+          (await post("/auth/backchannel-logout", { logout_token: invalid }))
+            .status,
+          401,
+        );
+        assert.equal((await store.me(other)).subject, "admin-synthetic-a");
         const later = await store.login(
           A,
           ident("admin-synthetic-a", true, "shared-sid"),

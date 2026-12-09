@@ -234,5 +234,6 @@
     "ssl": "false",
     "starttls": "false"
   },
-  "resetCredentialsFlow": "AULENTIS password reset"
+  "resetCredentialsFlow": "AULENTIS password reset",
+  "eventsListeners": ["jboss-logging", "email"]
 }

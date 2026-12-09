@@ -451,7 +451,9 @@ test("F03.06 genuine Keycloak: Code+PKCE, MFA, recovery and provider revocation"
       for (let i = 0; i < 30; i++) {
         const inbox = await fetch("http://127.0.0.1:39033/api/v1/messages");
         if (inbox.ok) {
-          messages = (await inbox.json()).messages ?? [];
+          messages = ((await inbox.json()).messages ?? []).filter(
+            (message) => message.Subject === "Reset password",
+          );
           if (messages.length) break;
         }
         await new Promise((r) => setTimeout(r, 500));
@@ -510,6 +512,21 @@ test("F03.06 genuine Keycloak: Code+PKCE, MFA, recovery and provider revocation"
       assert.ok([200, 302, 303].includes(updated.status));
       const newSession = await login(newPassword, false, "recovery-user");
       assert.equal((await me(newSession)).status, 200);
+      let notice = false;
+      for (let i = 0; i < 30; i++) {
+        const inbox = await fetch("http://127.0.0.1:39033/api/v1/messages");
+        if (inbox.ok) {
+          const list = (await inbox.json()).messages ?? [];
+          notice = list.some(
+            (m) =>
+              ["Update password", "Update credential"].includes(m.Subject) &&
+              m.To?.some((to) => to.Address === "recovery@example.invalid"),
+          );
+          if (notice) break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+      assert.ok(notice, "Password update security notification not delivered");
     });
     await t.test(
       "Real browser login, HttpOnly session, notices and logout",
