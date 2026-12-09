@@ -6,7 +6,7 @@ Referencia comprobada: main SHA 61f8790934fcda8b08133a473076442959ed56dc, [CI 48
 |---|---|---|
 | F00 | CERRADO INTERNO* | Gobierno/alcance sintético aprobado; [acta](F00_GOVERNANCE.md); discovery externo pendiente |
 | F01 | CERRADO TÉCNICO* | 6/6 AT, CI y Compose aprobados; [acta](F01_FOUNDATION.md). |
-| F02 | PARCIAL | SQL borrador sin ejecución acreditada |
+| F02 | IMPLEMENTADO EN RAMA | 6 bloques, validación PostgreSQL CI pendiente |
 | F03 | PLANIFICADO | Sin autenticación de servidor |
 | F04 | PARCIAL | Áreas de demo únicamente |
 | F05 | PARCIAL | CSS responsive inicial |
@@ -34,7 +34,7 @@ Referencia comprobada: main SHA 61f8790934fcda8b08133a473076442959ed56dc, [CI 48
 ## Evidencia existente
 - tests/engine.test.mjs: seis unitarias para motor simple (dinero, campos/fechas, CSV, escape, workflow secuencial y conflictos horarios).
 - apps/web/src/app/page.tsx, apps/web/src/lib/templates.ts: demostración con datos ficticios y localStorage; no hay roles ni backend compartido.
-- packages/database/001_core_draft.sql: diseño propuesto, no ejecución PostgreSQL acreditada.
+- packages/database/migrations: DDL numerado y prueba PostgreSQL CI pendiente.
 - .github/workflows/ci.yml: CI F01 exitoso; lockfile versionado. No acredita carga, seguridad, integración, E2E ni piloto.
 
 ## Siguiente orden

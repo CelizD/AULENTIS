@@ -19,6 +19,7 @@ jobs:
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+      - run: pnpm test:db
       - run: bash scripts/check-negative-ci.sh
       - run: pnpm lint
       - run: pnpm typecheck

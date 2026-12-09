@@ -1,0 +1,22 @@
+-- Synthetic fixture, run only by the isolated test administrator.
+INSERT INTO aulentis.institutions(id,slug,name) VALUES
+('00000000-0000-4000-8000-000000000001','synthetic-a','Synthetic A'),
+('00000000-0000-4000-8000-000000000002','synthetic-b','Synthetic B');
+INSERT INTO aulentis.campuses(institution_id,id,name) VALUES
+('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000011','Campus'),
+('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000012','Campus 2'),
+('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000021','Campus');
+INSERT INTO aulentis.departments(institution_id,id,campus_id,name) VALUES
+('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000031','00000000-0000-4000-8000-000000000011','Unit'),
+('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000032','00000000-0000-4000-8000-000000000021','Unit');
+INSERT INTO aulentis.memberships(institution_id,subject,role,active)
+SELECT i.id,r.role || '-' || i.slug,r.role,true FROM aulentis.institutions i CROSS JOIN
+ (VALUES ('admin'),('designer'),('requester'),('reviewer'),('auditor')) r(role);
+INSERT INTO aulentis.memberships VALUES ('00000000-0000-4000-8000-000000000001','suspended','requester',false,now());
+INSERT INTO aulentis.applications(institution_id,id,campus_id,department_id,name) VALUES
+('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000041','00000000-0000-4000-8000-000000000011','00000000-0000-4000-8000-000000000031','App'),
+('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000042','00000000-0000-4000-8000-000000000021','00000000-0000-4000-8000-000000000032','App');
+INSERT INTO aulentis.app_versions(institution_id,app_id,version,schema_json) SELECT institution_id,id,1,'{}' FROM aulentis.applications;
+INSERT INTO aulentis.records(institution_id,app_id,schema_version,id,values_json)
+VALUES ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000041',1,'00000000-0000-4000-8000-000000000051','{}'),
+('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000042',1,'00000000-0000-4000-8000-000000000052','{}');

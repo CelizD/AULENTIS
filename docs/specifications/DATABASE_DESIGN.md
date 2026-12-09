@@ -1,6 +1,6 @@
 # AULENTIS — Database Design v1.0 (diseño candidato)
 
-La única SQL actual es database/001_core_draft.sql, sin acreditación de migraciones o conexión. F02 convierte esta propuesta en migraciones verificadas. Los modelos completos y restricciones de dominio se definen en los planes individuales.
+F02 incorpora migraciones numeradas en packages/database/migrations, roles, repositorio y pruebas contra PostgreSQL 16. Acreditación pendiente de CI; el resto del diseño es candidato. Los modelos completos y restricciones de dominio se definen en los planes individuales.
 
 | Esquema / dominio | Entidades clave | Invariantes |
 |---|---|---|
