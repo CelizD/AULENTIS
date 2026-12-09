@@ -30,7 +30,20 @@ export type OrganizationTree = Record<
   "campuses" | "buildings" | "departments" | "positions",
   OrganizationRow[]
 >;
+export interface MembershipDetail {
+  subject: string;
+  role: string;
+  active: boolean;
+  revision: number;
+  scopes: { campus_id: string; department_id: string | null }[];
+}
 export interface SecurityStore {
+  membershipDetails(cookie: string): Promise<MembershipDetail[]>;
+  manageMembership(
+    cookie: string,
+    input: unknown,
+  ): Promise<{ ok: boolean; revision: number }>;
+  department(cookie: string, id: string): Promise<unknown>;
   organization(cookie: string): Promise<OrganizationTree>;
   mutateOrganization(
     cookie: string,

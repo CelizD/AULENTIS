@@ -1,5 +1,10 @@
 import { createHash, randomBytes } from "node:crypto";
 import { organizationTree, mutateOrganization } from "./organization.mjs";
+import {
+  membershipDetails,
+  manageMembership,
+  validSubject,
+} from "./memberships.mjs";
 export const secret = () => randomBytes(32).toString("base64url");
 export const hash = (value) => createHash("sha256").update(value).digest("hex");
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -16,6 +21,7 @@ export const validTenant = (value) =>
 const permissions = {
   admin: [
     "membership.read",
+    "membership.manage",
     "membership.suspend",
     "invitation.create",
     "campus.read",
@@ -55,6 +61,11 @@ export function createSecurityStore(pool) {
       await c.query("SELECT set_config('app.institution_id',$1,true)", [
         tenant,
       ]);
+      // Acquire tenant-wide organization/membership lock before locking actors or sessions.
+      await c.query(
+        "SELECT pg_advisory_xact_lock(hashtextextended($1,80402))",
+        [tenant.toLowerCase()],
+      );
       const result = await fn(c);
       await c.query("COMMIT");
       return result;
@@ -120,7 +131,7 @@ export function createSecurityStore(pool) {
           )
             throw denied();
           const r = await c.query(
-            "UPDATE aulentis.invitations SET used_at=now() WHERE institution_id=$1 AND token_hash=$2 AND subject=$3 AND used_at IS NULL AND expires_at>now() RETURNING role",
+            "UPDATE aulentis.invitations SET used_at=now() WHERE institution_id=$1 AND token_hash=$2 AND subject=$3 AND used_at IS NULL AND expires_at>now() AND EXISTS(SELECT 1 FROM aulentis.memberships m WHERE m.institution_id=invitations.institution_id AND m.subject=invitations.created_by AND m.active AND m.role='admin') RETURNING role",
             [tenant, hash(invitation), identity.subject],
           );
           if (!r.rowCount) throw denied();
@@ -183,6 +194,9 @@ export function createSecurityStore(pool) {
   }
   return {
     login,
+    membershipDetails: (cookie) => session(cookie, membershipDetails),
+    manageMembership: (cookie, input) =>
+      session(cookie, (c, a) => manageMembership(c, a, input)),
     organization: (cookie) => session(cookie, organizationTree),
     mutateOrganization: (cookie, kind, input) =>
       session(cookie, (c, a) => mutateOrganization(c, a, kind, input)),
@@ -222,6 +236,37 @@ export function createSecurityStore(pool) {
           )
         ).rows;
       }),
+    department: (cookie, id) =>
+      session(cookie, async (c, a) => {
+        authorize(a, "campus.read");
+        if (!validTenant(id)) throw new SecurityError(404, "NOT_FOUND");
+        const row = (
+          await c.query(
+            "SELECT d.id,d.name,d.campus_id FROM aulentis.departments d JOIN aulentis.campuses c ON c.institution_id=d.institution_id AND c.id=d.campus_id WHERE d.institution_id=$1 AND d.id=$2 AND d.active AND c.active",
+            [a.institutionId, id],
+          )
+        ).rows[0];
+        const grants = (
+          await c.query(
+            "SELECT campus_id,department_id FROM aulentis.scope_grants WHERE institution_id=$1 AND subject=$2",
+            [a.institutionId, a.subject],
+          )
+        ).rows;
+        if (
+          !row ||
+          !scopeAllows(
+            a,
+            {
+              institutionId: a.institutionId,
+              campusId: row.campus_id,
+              departmentId: row.id,
+            },
+            grants,
+          )
+        )
+          throw new SecurityError(404, "NOT_FOUND");
+        return row;
+      }),
     campus: (cookie, id) =>
       session(cookie, async (c, a) => {
         authorize(a, "campus.read");
@@ -258,33 +303,19 @@ export function createSecurityStore(pool) {
         return { ok: true };
       }),
     suspend: (cookie, subject) =>
-      session(cookie, async (c, a) => {
-        authorize(a, "membership.suspend", true);
-        if (subject === a.subject) throw denied();
-        const changed = await c.query(
-          "UPDATE aulentis.memberships SET active=false WHERE institution_id=$1 AND subject=$2 AND role<>'admin'",
-          [a.institutionId, subject],
-        );
-        if (changed.rowCount) {
-          await c.query(
-            "UPDATE aulentis.sessions SET revoked_at=now() WHERE institution_id=$1 AND subject=$2 AND revoked_at IS NULL",
-            [a.institutionId, subject],
-          );
-          await audit(c, a.institutionId, a.subject, "membership.suspended");
-          await c.query(
-            "INSERT INTO aulentis.security_notices(institution_id,subject,action) VALUES($1,$2,'membership.suspended')",
-            [a.institutionId, subject],
-          );
-        }
-        return { ok: true };
-      }),
+      session(cookie, (c, a) =>
+        manageMembership(
+          c,
+          a,
+          { subject, action: "suspend" },
+          { legacy: true },
+        ),
+      ),
     invite: (cookie, subject, role) =>
       session(cookie, async (c, a) => {
         authorize(a, "invitation.create", true);
         if (
-          typeof subject !== "string" ||
-          !subject.length ||
-          subject.length > 200 ||
+          !validSubject(subject) ||
           !["designer", "reviewer", "requester", "auditor"].includes(role)
         )
           throw new SecurityError(400, "INVALID_INPUT");

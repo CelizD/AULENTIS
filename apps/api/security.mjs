@@ -295,6 +295,97 @@ function renderOrganization(tree) {
     "</main></html>"
   );
 }
+/** @param {import("@aulentis/database/security/store.mjs").MembershipDetail[]} members */
+function renderMemberships(members) {
+  /** @param {string} value */
+  const escape = (value) =>
+    value.replace(
+      /[&<>"']/g,
+      (c) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[c] ?? "",
+    );
+  const options = ["admin", "designer", "reviewer", "requester", "auditor"]
+    .map((role) => "<option>" + role + "</option>")
+    .join("");
+  return (
+    '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Miembros institucionales</title><main><h1>Miembros institucionales</h1><p><a href="/auth">Volver a sesión</a></p><p>Requiere administrador con MFA. Los cambios revocan sesiones y no restauran ámbitos anteriores.</p><h2>Invitar miembro</h2><form method="post" action="/api/v1/invitations"><label>Identidad OIDC <input name="subject" maxlength="200" required></label><label>Rol <select name="role">' +
+    options.replace("<option>admin</option>", "") +
+    "</select></label><button>Generar invitación</button></form><h2>Miembros</h2>" +
+    members
+      .map((m) => {
+        const hidden =
+          '<input type="hidden" name="subject" value="' +
+          escape(m.subject) +
+          '"><input type="hidden" name="revision" value="' +
+          m.revision +
+          '">';
+        /** @param {string} action @param {string} fields @param {string} caption */
+        const form = (action, fields, caption) =>
+          '<form method="post" action="/auth/memberships/manage">' +
+          hidden +
+          '<input type="hidden" name="action" value="' +
+          action +
+          '">' +
+          fields +
+          "<button>" +
+          caption +
+          "</button></form>";
+        return (
+          "<section><h3>" +
+          escape(m.subject) +
+          "</h3><p>Rol: " +
+          escape(m.role) +
+          " · " +
+          (m.active ? "Activo" : "Inactivo") +
+          " · Revisión " +
+          m.revision +
+          "</p>" +
+          "<ul>" +
+          m.scopes
+            .map(
+              (g) =>
+                "<li>Campus " +
+                escape(g.campus_id) +
+                (g.department_id
+                  ? " / Departamento " + escape(g.department_id)
+                  : "") +
+                "</li>",
+            )
+            .join("") +
+          "</ul>" +
+          (m.active
+            ? form(
+                "role",
+                '<label>Nuevo rol <select name="role">' +
+                  options +
+                  "</select></label>",
+                "Cambiar rol",
+              ) + form("suspend", "", "Suspender")
+            : form("reactivate", "", "Reactivar")) +
+          (m.active && m.role !== "admin"
+            ? ["grant", "revoke"]
+                .map((action) =>
+                  form(
+                    action,
+                    '<label>Campus UUID <input name="campus_id" required></label><label>Departamento UUID (opcional) <input name="department_id"></label>',
+                    action === "grant" ? "Otorgar ámbito" : "Retirar ámbito",
+                  ),
+                )
+                .join("")
+            : "") +
+          "</section>"
+        );
+      })
+      .join("") +
+    "</main></html>"
+  );
+}
 /** @param {Settings} settings @param {Store} store @param {ReturnType<typeof createProvider>} [provider] */
 export function securityHandler(
   settings,
@@ -400,7 +491,7 @@ export function securityHandler(
         });
         res.end(
           authenticated
-            ? '<!doctype html><html lang="es"><meta charset="utf-8"><title>AULENTIS · Sesión</title><h1>Sesión activa</h1><p><a href="/api/v1/me">Mi identidad</a> · <a href="/auth/organization">Organigrama (administradores)</a> · <a href="/api/v1/security-notices">Avisos de seguridad</a></p><form method="post" action="/auth/logout"><button>Cerrar sesión</button></form></html>'
+            ? '<!doctype html><html lang="es"><meta charset="utf-8"><title>AULENTIS · Sesión</title><h1>Sesión activa</h1><p><a href="/api/v1/me">Mi identidad</a> · <a href="/auth/organization">Organigrama (administradores)</a> · <a href="/auth/memberships">Miembros (administradores)</a> · <a href="/api/v1/security-notices">Avisos de seguridad</a></p><form method="post" action="/auth/logout"><button>Cerrar sesión</button></form></html>'
             : '<!doctype html><html lang="es"><meta charset="utf-8"><title>AULENTIS · Acceso</title><h1>Acceso institucional</h1><form method="post" action="/auth/login"><label>Institución (UUID) <input name="tenant" required></label><label>Invitación (opcional) <input name="invitation" autocomplete="off"></label><label><input type="checkbox" name="mfa" value="true"> Acceso privilegiado (MFA)</label><button>Ingresar con el proveedor</button></form><p>Para recuperar acceso, inicia sesión y usa la recuperación del proveedor. Si la cuenta existe, el proveedor procesa la solicitud.</p></html>',
         );
         return true;
@@ -484,7 +575,41 @@ export function securityHandler(
         return true;
       }
       const session = cookie(req, sessionName);
-      if (req.method === "GET" && url.pathname === "/auth/organization") {
+      if (req.method === "GET" && url.pathname === "/auth/memberships") {
+        const members = await store.membershipDetails(session);
+        res.writeHead(200, {
+          ...headers,
+          "referrer-policy": "same-origin",
+          "content-type": "text/html; charset=utf-8",
+        });
+        res.end(renderMemberships(members));
+      } else if (
+        req.method === "POST" &&
+        url.pathname === "/auth/memberships/manage"
+      ) {
+        const data = await body(req);
+        if (typeof data.revision !== "string" || !/^\d+$/.test(data.revision))
+          throw bad();
+        data.revision = Number(data.revision);
+        if (data.department_id === "") data.department_id = null;
+        await store.manageMembership(session, data);
+        redirect(settings.origin + "/auth/memberships", []);
+      } else if (
+        req.method === "GET" &&
+        url.pathname === "/api/v1/memberships/details"
+      )
+        send(200, await store.membershipDetails(session));
+      else if (
+        req.method === "POST" &&
+        url.pathname === "/api/v1/memberships/manage"
+      )
+        send(200, await store.manageMembership(session, await body(req)));
+      else if (
+        req.method === "GET" &&
+        url.pathname.startsWith("/api/v1/departments/")
+      )
+        send(200, await store.department(session, url.pathname.slice(20)));
+      else if (req.method === "GET" && url.pathname === "/auth/organization") {
         const tree = await store.organization(session);
         res.writeHead(200, {
           ...headers,
@@ -526,6 +651,8 @@ export function securityHandler(
         url.pathname === "/api/v1/invitations"
       ) {
         const data = await body(req);
+        if (Object.keys(data).some((k) => !["subject", "role"].includes(k)))
+          throw bad();
         send(
           201,
           await store.invite(
@@ -539,6 +666,7 @@ export function securityHandler(
         url.pathname === "/api/v1/memberships/suspend"
       ) {
         const data = await body(req);
+        if (Object.keys(data).some((k) => k !== "subject")) throw bad();
         send(200, await store.suspend(session, bounded(data.subject, 200)));
       } else if (req.method === "POST" && url.pathname === "/auth/logout") {
         await store.logout(session);

@@ -8,7 +8,7 @@ Referencia comprobada: main SHA 458aca0b343a811c2f4a878492c34f770c549b17, [CI 48
 | F01 | CERRADO TÉCNICO* | 6/6 AT, CI y Compose aprobados; [acta](F01_FOUNDATION.md). |
 | F02 | INTEGRADO A MAIN | 6 bloques, CI 69/69 pasos incluyendo main; [acta técnica](F02_PERSISTENCE.md) |
 | F03 | BLOQUEADO PARA CIERRE | Integrado a main; CI 69/69 pasos; [F03.06 #12](https://github.com/CelizD/AULENTIS/issues/12) y aceptación pendientes; [evidencia y pendientes](F03_SECURITY.md) |
-| F04 | EN DESARROLLO | [F04.01 onboarding y F04.02 organigrama](F04_INSTITUTIONAL.md); CI del nuevo SHA y demás bloques pendientes |
+| F04 | EN DESARROLLO | [F04.01 onboarding, F04.02 organigrama y F04.03 membresías](F04_INSTITUTIONAL.md); CI del nuevo SHA y demás bloques pendientes |
 | F05 | PARCIAL | CSS responsive inicial |
 | F06 | PARCIAL | Constructor local |
 | F07 | PARCIAL | CSV/XLSX primera hoja, local |

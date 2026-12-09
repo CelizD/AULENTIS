@@ -17,5 +17,13 @@ Base: main `29b664ad60816401380a301ff1e8ed432683e161`, F03 técnico integrado; F
 - AT-F04.02 en apps/api/tests/organization.integration.mjs, incluido en test:db: HTTP y PostgreSQL, 2 tenants, pruebas negativas, revisión concurrente y auditoría de ciclo baja/reactivación.
 - Rollback: retirar rutas nuevas, mantener DDL e historial; no borrar filas. Regresión F02/F03/F04.01 obligatoria.
 
+## F04.03 — Membresías, roles y ámbitos
+- Base F04.02 SHA 97e0e5a4b13f119e90b4a9b3d9c06c2b3a638b1f, CI push 48354346781 y PR 48354362964 (46/46).
+- Migración 009 aditiva: revisión de membresías, unicidad de grants incluso NULL, triggers último admin y ámbitos activos, eventos append-only con actor/objetivo/ámbito. RLS y claves compuestas preservadas. El runtime confiable ejecuta operaciones autorizadas; no es un rol para clientes directos.
+- Admin con MFA puede gestionar roles, suspender/reactivar y otorgar/retirar campus/departamento por revisión. No auto-modificación; último administrador protegido en aplicación y DB; promoción solo de miembro activo previamente identificado, no invitación admin ordinaria. Invitación inicial de operador no se puede reactivar por esta API. Invitaciones ordinarias requieren emisor aún activo y admin al consumir.
+- Bloqueo por tenant compartido con organigrama, tomado antes de locks de membresía/sesión. Cambios revocan todas las sesiones del miembro en ese tenant y generan aviso; cambio de rol/estado elimina grants anteriores y registra retiradas. Reactivación exige nuevos grants explícitos; no hay herencia por subdepartamentos. Sin acceso de registro/campo (F06).
+- Pantalla HTML /auth/memberships con escape, formularios y MFA; API JSON de detalles y gestión; GET departamento aplica scope exacto. Matriz: admin MFA gestión/detalles; admin sin MFA y auditor solo lectura básica conforme F03; diseñador/revisor/solicitante/auditor acceso campus/departamento por grants activos; cualquier otro permiso denegado. No se habilita producción.
+- Pruebas AT-F04.03 en apps/api/tests/memberships.integration.mjs y regresión F02/F03/F04.01–02. Conserva historial; rollback mediante retirar rutas, preservar DDL y auditoría; no restaurar permisos antiguos ni sesiones revocadas.
+
 ## Restantes
- F04.03 roles/ámbitos y reactivación/relevo, F04.04 versionado de preferencias y branding, F04.05 selector y panel, F04.06 auditoría integrada. No se marca la fase cerrada.
+ F04.04 versionado de preferencias y branding, F04.05 selector y panel, F04.06 auditoría integrada. No se marca la fase cerrada.
