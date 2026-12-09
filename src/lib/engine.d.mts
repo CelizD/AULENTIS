@@ -1,0 +1,18 @@
+export type FieldType = "text" | "number" | "date" | "boolean" | "money";
+export type Field = {id:string;label:string;type:FieldType;required:boolean};
+export type Value = string | number | boolean;
+export type Values = Record<string,Value>;
+export type Status = "draft" | "pending" | "approved" | "rejected";
+export type Entry = {id:string;values:Values;status:Status;step:number;createdAt:string;updatedAt:string};
+export const MAX_ROWS: number;
+export const MAX_FIELDS: number;
+export function validateFields(fields:Field[]):void;
+export function normalizeValue(field:Field,raw:unknown):Value;
+export function normalizeRecord(fields:Field[],values:Record<string,unknown>):Values;
+export function parseMoney(s:string|number):number;
+export function multiplyMoney(hours:number,rate:string|number):number;
+export function transition(record:Entry,action:"submit"|"approve"|"reject",steps:string[],now:string):Entry;
+export function parseCSV(input:string):string[][];
+export function previewRows(fields:Field[],matrix:unknown[][]):{line:number;values:Values|null;error:string|null}[];
+export function safeCSV(rows:unknown[][]):string;
+export function scheduleConflicts(items:{id:string;day:string;start:string;end:string;room?:string;teacher?:string;group?:string}[]):string[][];

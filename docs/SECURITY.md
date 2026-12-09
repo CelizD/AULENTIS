@@ -1,0 +1,11 @@
+# Security and privacy (draft)
+## Prototype boundary
+This is a local browser-only demonstration: localStorage is not secure institutional storage. No real names, credentials, student records, payroll or financial data. No claims of authentication, authorization, multi-tenancy, durable audit, encryption at rest or compliance. Clear browser data after a demo.
+## Production controls
+OIDC with enforced MFA for privileged roles, short-lived sessions and revocation; server-side membership validation, least privilege, tenant-filtered composite keys, PostgreSQL RLS on every tenant table and a non-owner DB role without BYPASSRLS. Derive tenant context from verified identity, not request headers. Never expose DB credentials. Use CSRF protection for cookie-authenticated actions, secure cookies, parameterized SQL, strict CSP, rate limits, file limits, content inspection, encrypted storage, access logs and backups. Log only metadata, preserve append-only audit separately and test recovery.
+## Imports
+Reject unsupported formulas, macros and external connections. Do not execute spreadsheet content as code. Restrict file size, rows and columns, sanitize exported CSV formula prefixes. Production must stream/decompress with quotas and scan uploads before parsing; browser demo limits are not a sandbox.
+## AI and external integrations
+Opt-in, minimum necessary data, allowlisted tools, context-bound permissions and human confirmation for writes. No payment approval, grade edits or destructive actions by AI. Verify vendor data processing and residency terms.
+## Release blockers
+Threat model; dependency lock and audit; cross-tenant and field authorization tests; session tests; restore drill; external security review; legal review of Mexico privacy obligations; university agreement and approved retention.
