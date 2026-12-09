@@ -24,3 +24,6 @@ Prioridad cualitativa provisional; propietarios son roles candidatos, no persona
 
 ## Revisión F00/F01
 R01 está abierto y bloquea validación institucional; R03 mitigado para demo sintética, continúa bloqueo de datos reales; R14 mitigado por lockfile, CI y auditoría (0 altas/críticas). Residual glob moderado: Ingeniería/Data, revisar F07; obligaciones de licencias antes de distribución. Los riesgos críticos de producción de la tabla permanecen abiertos hasta su fase de prueba. No se acepta ninguno para uso real.
+
+## Revisión F03
+R02 mitigación parcial mediante sesión, RBAC/ABAC, RLS y pruebas negativas; no cerrar hasta proveedor real, revisión de scopes y pruebas integrales. R03/R16 siguen abiertos para datos reales. Rate limit distribuido, OTP y recuperación real pendientes. Ver acta candidata F03.

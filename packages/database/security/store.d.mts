@@ -1,0 +1,53 @@
+export function secret(): string;
+export function hash(value: string): string;
+export function validTenant(value: unknown): value is string;
+export class SecurityError extends Error {
+  status: number;
+  constructor(status: number, code: string);
+}
+export interface Identity {
+  subject: string;
+  sid: string;
+  mfa: boolean;
+}
+export interface Actor {
+  institutionId: string;
+  subject: string;
+  role: string;
+  mfa: boolean;
+}
+export interface SecurityStore {
+  revokeProvider(sid: string): Promise<void>;
+  login(
+    tenant: string,
+    identity: Identity,
+    invitation?: string,
+  ): Promise<string>;
+  me(cookie: string): Promise<Actor>;
+  memberships(cookie: string): Promise<unknown>;
+  campus(cookie: string, id: string): Promise<unknown>;
+  logout(cookie: string): Promise<unknown>;
+  suspend(cookie: string, subject: string): Promise<unknown>;
+  invite(
+    cookie: string,
+    subject: string,
+    role: string,
+  ): Promise<{ token: string }>;
+}
+export function createSecurityStore(pool: unknown): SecurityStore;
+export function authorize(
+  actor: Actor,
+  permission: string,
+  privileged?: boolean,
+): void;
+export function scopeAllows(
+  actor: Actor,
+  scope: {
+    institutionId: string;
+    campusId?: string;
+    departmentId?: string;
+    recordId?: string;
+    field?: string;
+  },
+  grants: { campus_id: string; department_id?: string }[],
+): boolean;

@@ -25,3 +25,6 @@ Baseline interno aprobado por propietario; las tecnologías futuras permanecen c
 
 ## Ejecución F01
 ADR-001, 002, 011 y 018: aplicados a fundación sintética en rama F01 bajo solicitud de implementación; aprobación interna F00 registrada. Ver [acta técnica](../progress/F01_FOUNDATION.md). No se activaron otros ADR. Responsable de decisiones técnicas: ingeniería; alcance y coste: propietario. Las alternativas/validaciones de cada fila son obligatorias antes de compromiso con proveedor. Ver acta F00.
+
+## F03
+ADR-004 candidato técnico: Keycloak/OIDC con PKCE y validación JOSE, realm de prueba. MFA requiere ACR 2 configurado por el IdP; no se habilita producción. Evidencia y pendientes: [F03](../progress/F03_SECURITY.md).

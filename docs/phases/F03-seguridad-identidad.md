@@ -3,7 +3,7 @@
 **AULENTIS · Plan de implementación v1.0 · Estado:** propuesta técnica; fase no cerrada.  
 **Base de referencia:** [Master Specification](../MASTER_SPECIFICATION.md), [Roadmap](../ROADMAP.md), [Arquitectura](../ARCHITECTURE.md), [Seguridad](../SECURITY.md).  
 **Dependencias:** F02.  
-**Situación comprobada / alcance actual:** No hay identidad real ni autorización de servidor en el prototipo.
+**Situación comprobada / alcance actual:** API opt-in sintética implementada en rama basada en F02 aprobada; CI Keycloak pendiente y condiciones de cierre abiertas. Ver [evidencia](../progress/F03_SECURITY.md).
 
 ## 01. Objetivo y alcance
 Establecer una frontera de confianza del servidor y revocación efectiva de acceso institucional.
@@ -30,42 +30,42 @@ Los identificadores F03.01–F03.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Aprobar proveedor OIDC y flujo; configurar entorno de prueba, callbacks allowlist, cookies, CSRF y validación JWT.
 - **Entregable:** ADR proveedor, adaptador y pruebas de tokens.
 - **AT-F03.01:** Token vencido, firma incorrecta, callback no permitido y CSRF se rechazan.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: implementación candidata; ver evidencia y pendientes F03.
 
 ### F03.02 — RBAC/ABAC y contexto
 - **RF-03.02 / prioridad:** Must.
 - **Implementación:** Catalogar permisos resource.action, scopes por institución/campus/departamento/registro/campo; guards API y consultas autorizadas.
 - **Entregable:** Matriz roles y permisos, fixtures A/B y endpoints protegidos.
 - **AT-F03.02:** Un rol sin permiso recibe 403; no hay filtración de existencia mediante acceso cruzado.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: implementación candidata; ver evidencia y pendientes F03.
 
 ### F03.03 — MFA y revocación
 - **RF-03.03 / prioridad:** Must.
 - **Implementación:** Exigir MFA privilegiado, rotar sesión, imponer caducidad, revocar al suspender membresía y cerrar sesión global según contrato proveedor.
 - **Entregable:** Flujos de seguridad y pruebas de sesión.
 - **AT-F03.03:** Membresía suspendida, sesión revocada y MFA ausente impiden mutaciones privilegiadas.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: implementación candidata; ver evidencia y pendientes F03.
 
 ### F03.04 — Invitaciones y recuperación
 - **RF-03.04 / prioridad:** Must.
 - **Implementación:** Invitaciones de un solo uso con expiración y tenant; recuperación sin enumeración; límites y notificación de cambios críticos.
 - **Entregable:** Endpoints y UI de recuperación; pruebas de abuso.
 - **AT-F03.04:** Token usado, caducado o de otro tenant no se acepta; respuesta genérica evita enumeración.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: implementación candidata; ver evidencia y pendientes F03.
 
 ### F03.05 — Auditoría y protección de borde
 - **RF-03.05 / prioridad:** Must.
 - **Implementación:** Auditar denegaciones, inicio/cierre y cambios de privilegio; redacción, rate limits, CSP, CORS y manejo seguro de errores.
 - **Entregable:** Threat model y reglas de protección.
 - **AT-F03.05:** Logs no incluyen tokens ni contraseñas; payloads maliciosos y exceso de intentos se rechazan.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: implementación candidata; ver evidencia y pendientes F03.
 
 ### F03.06 — Verificación integrada
 - **RF-03.06 / prioridad:** Must · puerta de cierre.
 - **Implementación:** Probar sesión completa web→API→DB con proveedor de prueba real, revocación y aislamiento; documentar break-glass si se aprueba.
 - **Entregable:** Reporte de pruebas, evidencias CI y acta F03.
 - **AT-F03.06:** AT-X01/02/06/10 pasan; ningún bypass de autenticación se acepta en staging o producción.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: implementación candidata; ver evidencia y pendientes F03.
 
 ## 05. Casos de prueba y trazabilidad
 | Requisito | Bloque | Caso | Resultado |

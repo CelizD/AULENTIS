@@ -25,3 +25,6 @@ F01 introduce únicamente health/live y health/ready; no existe API de negocio i
 | F22–F25 | /health/live, /health/ready, métricas protegidas | no revelar secretos ni topología privada |
 
 Cada PR debe definir esquema request/response, roles, códigos de error, límites, auditoría, idempotencia y pruebas contractuales. No utilizar API sin autorización de integración institucional.
+
+## F03 — API sintética opt-in
+`GET /auth` pantalla de acceso; `POST /auth/login` tenant UUID e invitación opcional; `GET /auth/callback` code/state; `POST /auth/logout` revoca y redirige al IdP; `POST /auth/backchannel-logout` JWT firmado del proveedor; `POST /auth/recovery` respuesta genérica. `GET /api/v1/me` actor; `GET /api/v1/memberships` admin/auditor; `GET /api/v1/campuses/:id` grant válido o admin; `POST /api/v1/invitations` subject/role no-admin; `POST /api/v1/memberships/suspend` subject no-admin. Mutaciones de privilegio requieren MFA. POST con Origin exacto salvo backchannel firmado. Cuerpo máximo 4096 bytes; JSON o formulario; errores code/requestId 400/401/403/404/413/429/503, no detalle sensible. Acceso de recuperación se delega al IdP; no hay entrega de correo real. La UI de negocio sigue aislada.

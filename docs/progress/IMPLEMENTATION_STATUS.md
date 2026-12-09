@@ -7,7 +7,7 @@ Referencia comprobada: main SHA 61f8790934fcda8b08133a473076442959ed56dc, [CI 48
 | F00 | CERRADO INTERNO* | Gobierno/alcance sintético aprobado; [acta](F00_GOVERNANCE.md); discovery externo pendiente |
 | F01 | CERRADO TÉCNICO* | 6/6 AT, CI y Compose aprobados; [acta](F01_FOUNDATION.md). |
 | F02 | IMPLEMENTADO EN RAMA | 6 bloques, validación PostgreSQL CI pendiente |
-| F03 | PLANIFICADO | Sin autenticación de servidor |
+| F03 | CANDIDATO EN RAMA | API de seguridad y pruebas; [evidencia y pendientes](F03_SECURITY.md) |
 | F04 | PARCIAL | Áreas de demo únicamente |
 | F05 | PARCIAL | CSS responsive inicial |
 | F06 | PARCIAL | Constructor local |

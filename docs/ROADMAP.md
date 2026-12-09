@@ -23,7 +23,7 @@ Ruta canónica F00→F01→…→F25. Las dependencias mínimas permiten cortes 
 | [F00](phases/F00-especificaciones.md) | Gobierno y alcance | — | BR-01, BR-02 | Acta, ADR, alcance y trazabilidad aprobados | Cierre interno aprobado; discovery externo pendiente |
 | [F01](phases/F01-arquitectura-base.md) | Repositorio y arquitectura | 00 | BR-03, BR-04 | Instalación congelada, CI y smoke | Cierre técnico aprobado, efectivo tras CI de main; ver acta F01 |
 | [F02](phases/F02-base-datos.md) | Persistencia y aislamiento | 01 | BR-05, BR-06, BR-07 | AT-X01/09, roles y migraciones reproducibles | Implementado en rama; CI PostgreSQL pendiente |
-| [F03](phases/F03-seguridad-identidad.md) | Identidad y permisos | 02 | BR-05, BR-08, BR-09 | AT-X01/02/10, OIDC, MFA y revocación | Sin autenticación de servidor |
+| [F03](phases/F03-seguridad-identidad.md) | Identidad y permisos | 02 | BR-05, BR-08, BR-09 | AT-X01/02/10, OIDC, MFA y revocación | API sintética opt-in; CI y gates de proveedor pendientes |
 | [F04](phases/F04-core-institucional.md) | Core institucional | 02,03 | BR-05, BR-10, BR-11 | Onboarding, scopes y auditoría | Áreas de demo únicamente |
 | [F05](phases/F05-design-system.md) | Design system | 01,04 | BR-12 | AT-X08 y flujos accesibles | CSS responsive inicial |
 | [F06](phases/F06-studio.md) | Constructor de aplicaciones | 02–05 | BR-05, BR-13, BR-14 | AT-X03: esquema versionado y validación | Constructor local |
