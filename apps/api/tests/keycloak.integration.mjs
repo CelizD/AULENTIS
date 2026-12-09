@@ -74,6 +74,15 @@ test("F03.06 genuine Keycloak: Code+PKCE, MFA, recovery and provider revocation"
     logger: () => {},
   });
   api.on("request", (req, res) => {
+    if (req.url === "/auth/login" && req.method === "POST")
+      res.once("finish", () =>
+        console.log(
+          "Login form HTTP",
+          res.statusCode,
+          "origin matches",
+          req.headers.origin === origin,
+        ),
+      );
     if (req.url === "/auth/backchannel-logout")
       res.once("finish", () =>
         console.log("Provider backchannel HTTP status", res.statusCode),

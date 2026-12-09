@@ -321,6 +321,8 @@ export function securityHandler(
         }
         res.writeHead(200, {
           ...headers,
+          // Same-origin form submissions must carry Origin; never send referrers to IdP.
+          "referrer-policy": "same-origin",
           "content-type": "text/html; charset=utf-8",
         });
         res.end(

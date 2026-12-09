@@ -43,7 +43,7 @@ export async function browserLogin({
   chrome.on("error", () => {
     failed = true;
   });
-  let ws;
+  let ws, evaluate;
   try {
     const port = await until(async () => {
       if (failed) throw new Error("Chrome unavailable");
@@ -83,7 +83,7 @@ export async function browserLogin({
         });
         ws.send(JSON.stringify({ id, method, params }));
       });
-    const evaluate = async (expression) => {
+    evaluate = async (expression) => {
       const r = await call("Runtime.evaluate", {
         expression,
         returnByValue: true,
@@ -167,6 +167,18 @@ export async function browserLogin({
       );
     }, "logout and return");
     assert.equal(await evaluate('fetch("/api/v1/me").then(r=>r.status)'), 401);
+  } catch (e) {
+    if (evaluate) {
+      try {
+        console.log(
+          "Browser state",
+          await evaluate(
+            '({origin:location.origin,pathname:location.pathname,ready:document.readyState,hasLogin:!!document.querySelector("#kc-form-login"),hasForm:!!document.querySelector("form")})',
+          ),
+        );
+      } catch {}
+    }
+    throw e;
   } finally {
     ws?.close();
     if (chrome.pid && chrome.exitCode === null) {
