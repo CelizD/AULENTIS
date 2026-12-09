@@ -13,6 +13,7 @@ const origin = "http://127.0.0.1:39031",
   subject = "00000000-0000-4000-8000-000000000099";
 const password = "Synthetic-only-Password-2026!";
 const newPassword = "Synthetic-only-Changed-2026!";
+const recoverySubject = "00000000-0000-4000-8000-000000000098";
 const formAction = (html, id) => {
   const form = html.match(
     new RegExp('<form[^>]+id="' + id + '"[^>]*>', "i"),
@@ -20,12 +21,10 @@ const formAction = (html, id) => {
   assert.ok(form, "Expected provider form " + id);
   return form.match(/action="([^"]+)"/i)?.[1]?.replaceAll("&amp;", "&");
 };
-const totp = () => {
+const totp = (raw = "JBSWY3DPEHPK3PXP") => {
   const buf = Buffer.alloc(8);
   buf.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
-  const h = createHmac("sha1", Buffer.from("JBSWY3DPEHPK3PXP", "utf8"))
-    .update(buf)
-    .digest();
+  const h = createHmac("sha1", Buffer.from(raw, "utf8")).update(buf).digest();
   return String((h.readUInt32BE(h[19] & 15) & 0x7fffffff) % 1000000).padStart(
     6,
     "0",
@@ -45,7 +44,14 @@ test("F03.06 genuine Keycloak: Code+PKCE, MFA, recovery and provider revocation"
   const originalVerify = provider.verifyLogout.bind(provider);
   provider.verifyLogout = async (token) => {
     try {
-      return await originalVerify(token);
+      const v = await originalVerify(token);
+      console.log(
+        "Verified backchannel subject present",
+        Boolean(v.subject),
+        "sid present",
+        Boolean(v.sid),
+      );
+      return v;
     } catch (e) {
       try {
         const p = decodeJwt(token);
@@ -128,10 +134,10 @@ test("F03.06 genuine Keycloak: Code+PKCE, MFA, recovery and provider revocation"
   };
   const me = async (cookie) =>
     manual(origin + "/api/v1/me", { headers: { cookie } });
-  const login = async (pwd, mfa = false) => {
+  const login = async (pwd, mfa = false, username = "synthetic-user") => {
     const { attempt, html } = await begin(mfa);
     let response = await formPost(formAction(html, "kc-form-login"), {
-      username: "synthetic-user",
+      username,
       password: pwd,
       credentialId: "",
     });
@@ -163,6 +169,10 @@ test("F03.06 genuine Keycloak: Code+PKCE, MFA, recovery and provider revocation"
     await admin.query(
       "INSERT INTO aulentis.memberships(institution_id,subject,role) VALUES($1,$2,'admin')",
       [A, subject],
+    );
+    await admin.query(
+      "INSERT INTO aulentis.memberships(institution_id,subject,role) VALUES($1,$2,'requester')",
+      [A, recoverySubject],
     );
     let session;
     await t.test(
@@ -237,7 +247,7 @@ test("F03.06 genuine Keycloak: Code+PKCE, MFA, recovery and provider revocation"
       assert.equal(page.status, 200);
       const reset = await formPost(
         formAction(await page.text(), "kc-reset-password-form"),
-        { username: "synthetic-user" },
+        { username: "recovery-user" },
       );
       assert.equal(reset.status, 200);
       let messages = [];
@@ -301,7 +311,7 @@ test("F03.06 genuine Keycloak: Code+PKCE, MFA, recovery and provider revocation"
         { "password-new": newPassword, "password-confirm": newPassword },
       );
       assert.ok([200, 302, 303].includes(updated.status));
-      const newSession = await login(newPassword);
+      const newSession = await login(newPassword, false, "recovery-user");
       assert.equal((await me(newSession)).status, 200);
     });
   } finally {

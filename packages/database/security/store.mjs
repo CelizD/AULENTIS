@@ -153,10 +153,16 @@ export function createSecurityStore(pool) {
   }
   return {
     login,
-    revokeProvider: async (sid) => {
+    revokeProvider: async (sid, subject) => {
       const c = await pool.connect();
       try {
-        await c.query("SELECT aulentis.revoke_provider_session($1)", [sid]);
+        if (subject)
+          await c.query("SELECT aulentis.revoke_provider_subject($1)", [
+            subject,
+          ]);
+        else if (sid)
+          await c.query("SELECT aulentis.revoke_provider_session($1)", [sid]);
+        else throw unauth();
       } finally {
         c.release();
       }

@@ -23,7 +23,7 @@
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "http://127.0.0.1:39031/auth",
         "backchannel.logout.url": "http://127.0.0.1:39031/auth/backchannel-logout",
-        "backchannel.logout.session.required": "true"
+        "backchannel.logout.session.required": "false"
       },
       "frontchannelLogout": false
     }
@@ -47,6 +47,22 @@
           "type": "otp",
           "secretData": "{\"value\":\"JBSWY3DPEHPK3PXP\"}",
           "credentialData": "{\"subType\":\"totp\",\"digits\":6,\"counter\":0,\"period\":30,\"algorithm\":\"HmacSHA1\"}"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000098",
+      "username": "recovery-user",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Recovery",
+      "lastName": "Synthetic",
+      "email": "recovery@example.invalid",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Synthetic-only-Password-2026!",
+          "temporary": false
         }
       ]
     }

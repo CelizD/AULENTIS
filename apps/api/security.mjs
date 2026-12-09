@@ -122,22 +122,36 @@ export function createProvider(settings) {
           issuer: settings.issuer,
           audience: settings.clientId,
           algorithms: ["RS256"],
-          requiredClaims: ["iat", "jti", "sid", "events"],
+          requiredClaims: ["iat", "jti", "events"],
           maxTokenAge: "5m",
           clockTolerance: 5,
         });
         const events = payload.events;
         if (
           payload.nonce !== undefined ||
-          typeof payload.sid !== "string" ||
-          !payload.sid ||
-          payload.sid.length > 200 ||
+          !(
+            (typeof payload.sid === "string" &&
+              payload.sid.length > 0 &&
+              payload.sid.length <= 200) ||
+            (typeof payload.sub === "string" &&
+              payload.sub.length > 0 &&
+              payload.sub.length <= 200)
+          ) ||
           !events ||
           typeof events !== "object" ||
           !("http://schemas.openid.net/event/backchannel-logout" in events)
         )
           throw unauthorized();
-        return payload.sid;
+        return {
+          sid:
+            typeof payload.sid === "string" && payload.sid.length <= 200
+              ? payload.sid
+              : undefined,
+          subject:
+            typeof payload.sub === "string" && payload.sub.length <= 200
+              ? payload.sub
+              : undefined,
+        };
       } catch {
         throw unauthorized();
       }
@@ -273,10 +287,10 @@ export function securityHandler(
         url.pathname === "/auth/backchannel-logout"
       ) {
         const data = await body(req);
-        const sid = await provider.verifyLogout(
+        const identity = await provider.verifyLogout(
           bounded(data.logout_token, 4000),
         );
-        await store.revokeProvider(sid);
+        await store.revokeProvider(identity.sid, identity.subject);
         send(200, { ok: true });
         return true;
       }

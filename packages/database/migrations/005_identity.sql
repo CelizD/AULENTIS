@@ -80,3 +80,20 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION aulentis.revoke_provider_session(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION aulentis.revoke_provider_session(text) TO aulentis_runtime;
+-- Keycloak's signed logout may describe one provider sid and the account subject.
+-- Global logout deliberately invalidates every local session for that verified account.
+CREATE POLICY provider_subject_revocation ON aulentis.sessions TO aulentis_migrator
+ USING (subject = nullif(current_setting('app.provider_subject',true),''))
+ WITH CHECK (subject = nullif(current_setting('app.provider_subject',true),''));
+CREATE INDEX sessions_provider_subject_idx ON aulentis.sessions(subject);
+CREATE FUNCTION aulentis.revoke_provider_subject(account text) RETURNS void
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog
+AS $$
+BEGIN
+ IF account IS NULL OR length(account) NOT BETWEEN 1 AND 200 THEN RAISE EXCEPTION 'invalid subject'; END IF;
+ PERFORM set_config('app.provider_subject',account,true);
+ UPDATE aulentis.sessions SET revoked_at=now() WHERE subject=account AND revoked_at IS NULL;
+ PERFORM set_config('app.provider_subject','',true);
+END $$;
+REVOKE ALL ON FUNCTION aulentis.revoke_provider_subject(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION aulentis.revoke_provider_subject(text) TO aulentis_runtime;

@@ -17,7 +17,7 @@ export interface Actor {
   mfa: boolean;
 }
 export interface SecurityStore {
-  revokeProvider(sid: string): Promise<void>;
+  revokeProvider(sid?: string, subject?: string): Promise<void>;
   login(
     tenant: string,
     identity: Identity,
