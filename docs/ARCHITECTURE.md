@@ -1,4 +1,6 @@
-# Architecture decisions (proposed)
+# Architecture principles — historical summary
+
+Numbering below is historical (v0.1), not the canonical ADR identifiers. Use docs/specifications/ADR_REGISTER.md v1.0 for decisions and phase status.
 - ADR-001: Modular monolith first, API and workers separated only where operationally necessary.
 - ADR-002: PostgreSQL relational entities for core/financial/security data; JSONB with versioned schemas for user-defined records.
 - ADR-003: OIDC/Keycloak candidate. Server validates tokens and maps verified subject to active membership; no client role trust. Provider and contracts need approval.
@@ -10,5 +12,5 @@
 - ADR-009: Future worker with Redis/BullMQ, bounded retries and dead-letter handling. Object storage uses tenant-prefixed keys and access-controlled download.
 - ADR-010: Separate environments; no production secrets in public GitHub; infrastructure configuration and recovery evidence before go-live.
 
-## Foundation implementation (F01 candidate)
+## Foundation implementation (F01 technical baseline)
 Workspace boundaries: web imports only browser-safe domain and UI; contracts are independent; API and worker can import runtime and contracts; database holds SQL draft only. Runtime owns configuration and logging. Health is the sole HTTP surface. See [F01 technical record](progress/F01_FOUNDATION.md). The ADR register is canonical for phase numbering.

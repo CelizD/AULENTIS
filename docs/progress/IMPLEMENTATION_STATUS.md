@@ -1,11 +1,11 @@
-# AULENTIS — Estado técnico inicial (baseline)
+# AULENTIS — Estado de implementación
 
 Referencia comprobada: main SHA 61f8790934fcda8b08133a473076442959ed56dc, [CI 48235586515](https://github.com/CelizD/AULENTIS/actions/runs/48235586515) exitoso. Se trata de un prototipo local, no de una plataforma productiva. La ampliación v1.0 es documentación, no ejecución de fases. Estado de cada bloque: no acreditado hasta contrastar evidencia específica.
 
 | Fase | Estado | Observación |
 |---|---|---|
-| F00 | PARCIAL | Borradores; discovery externo pendiente |
-| F01 | CANDIDATO | Fundación modular; 11/11 tests locales; Compose/CI y aprobación pendientes. Ver [acta](F01_FOUNDATION.md). |
+| F00 | CERRADO INTERNO* | Gobierno/alcance sintético aprobado; [acta](F00_GOVERNANCE.md); discovery externo pendiente |
+| F01 | CERRADO TÉCNICO* | 6/6 AT, CI y Compose aprobados; [acta](F01_FOUNDATION.md). |
 | F02 | PARCIAL | SQL borrador sin ejecución acreditada |
 | F03 | PLANIFICADO | Sin autenticación de servidor |
 | F04 | PARCIAL | Áreas de demo únicamente |
@@ -35,7 +35,7 @@ Referencia comprobada: main SHA 61f8790934fcda8b08133a473076442959ed56dc, [CI 48
 - tests/engine.test.mjs: seis unitarias para motor simple (dinero, campos/fechas, CSV, escape, workflow secuencial y conflictos horarios).
 - apps/web/src/app/page.tsx, apps/web/src/lib/templates.ts: demostración con datos ficticios y localStorage; no hay roles ni backend compartido.
 - packages/database/001_core_draft.sql: diseño propuesto, no ejecución PostgreSQL acreditada.
-- .github/workflows/ci.yml: CI inicial exitoso; dependencias sin lockfile. No acredita carga, seguridad, integración, E2E ni piloto.
+- .github/workflows/ci.yml: CI F01 exitoso; lockfile versionado. No acredita carga, seguridad, integración, E2E ni piloto.
 
 ## Siguiente orden
-F00.01–F00.06: validar alcance y decisiones; F01.01–F01.06: fundación reproducible. El discovery externo y aprobaciones pendientes no deben impedir prototipos con datos sintéticos, pero sí impiden cerrar F00/F24 según alcance. Ningún bloque se declara completado por esta documentación.
+* Cierre aprobado, efectivo con CI verde de main del PR #9. F02.01 es siguiente. F00 institucional sigue pendiente hasta discovery autorizado; no se autoriza piloto ni datos reales.

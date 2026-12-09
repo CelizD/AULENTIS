@@ -21,3 +21,6 @@ Prioridad cualitativa provisional; propietarios son roles candidatos, no persona
 | R15 | Backup irrecuperable | Crítico | prueba restore y RPO/RTO medidos | Operación | F02/F23/F25 |
 | R16 | Piloto/producción sin autorización | Crítico | go/no-go, privacidad, contrato y UAT | Producto/Legal | F24/F25 |
 | R17 | Desviación de alcance y fases superficiales | Alto | RF/BR/AT, evidencia y gates | Producto/Ingeniería | Todas |
+
+## Revisión F00/F01
+R01 está abierto y bloquea validación institucional; R03 mitigado para demo sintética, continúa bloqueo de datos reales; R14 mitigado por lockfile, CI y auditoría (0 altas/críticas). Residual glob moderado: Ingeniería/Data, revisar F07; obligaciones de licencias antes de distribución. Los riesgos críticos de producción de la tabla permanecen abiertos hasta su fase de prueba. No se acepta ninguno para uso real.

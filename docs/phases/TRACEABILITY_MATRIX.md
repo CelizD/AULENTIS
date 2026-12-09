@@ -5,18 +5,18 @@ Matriz de especificación y aceptación, no reporte de pruebas ejecutadas. RF id
 ## Matriz RF → bloque → BR → AT
 | RF | Bloque / plan | Entrega | BR aplicables a fase | AT | Estado |
 |---|---|---|---|---|---|
-| RF-00.01 | [F00.01](F00-especificaciones.md) | Discovery y archivos Excel | BR-01, BR-02 | AT-F00.01 | No acreditado |
-| RF-00.02 | [F00.02](F00-especificaciones.md) | Alcance y prioridades | BR-01, BR-02 | AT-F00.02 | No acreditado |
-| RF-00.03 | [F00.03](F00-especificaciones.md) | Decisiones técnicas | BR-01, BR-02 | AT-F00.03 | No acreditado |
-| RF-00.04 | [F00.04](F00-especificaciones.md) | Privacidad y riesgos | BR-01, BR-02 | AT-F00.04 | No acreditado |
-| RF-00.05 | [F00.05](F00-especificaciones.md) | Contratos y requisitos cruzados | BR-01, BR-02 | AT-F00.05 | No acreditado |
-| RF-00.06 | [F00.06](F00-especificaciones.md) | Puerta de gobierno | BR-01, BR-02 | AT-F00.06 | No acreditado |
-| RF-01.01 | [F01.01](F01-arquitectura-base.md) | Estructura modular | BR-03, BR-04 | AT-F01.01 | Local aprobado; CI pendiente |
-| RF-01.02 | [F01.02](F01-arquitectura-base.md) | Toolchain reproducible | BR-03, BR-04 | AT-F01.02 | Local aprobado; CI pendiente |
-| RF-01.03 | [F01.03](F01-arquitectura-base.md) | Contratos base | BR-03, BR-04 | AT-F01.03 | Local aprobado; CI pendiente |
-| RF-01.04 | [F01.04](F01-arquitectura-base.md) | Ambientes e infraestructura | BR-03, BR-04 | AT-F01.04 | Parcial; CI pendiente |
-| RF-01.05 | [F01.05](F01-arquitectura-base.md) | Pipeline y suministro | BR-03, BR-04 | AT-F01.05 | Parcial; CI pendiente |
-| RF-01.06 | [F01.06](F01-arquitectura-base.md) | Observabilidad y cierre | BR-03, BR-04 | AT-F01.06 | Local aprobado; CI pendiente |
+| RF-00.01 | [F00.01](F00-especificaciones.md) | Discovery y archivos Excel | BR-01, BR-02 | AT-F00.01 | Aprobado interno |
+| RF-00.02 | [F00.02](F00-especificaciones.md) | Alcance y prioridades | BR-01, BR-02 | AT-F00.02 | Aprobado interno |
+| RF-00.03 | [F00.03](F00-especificaciones.md) | Decisiones técnicas | BR-01, BR-02 | AT-F00.03 | Aprobado interno |
+| RF-00.04 | [F00.04](F00-especificaciones.md) | Privacidad y riesgos | BR-01, BR-02 | AT-F00.04 | Aprobado interno |
+| RF-00.05 | [F00.05](F00-especificaciones.md) | Contratos y requisitos cruzados | BR-01, BR-02 | AT-F00.05 | Aprobado interno |
+| RF-00.06 | [F00.06](F00-especificaciones.md) | Puerta de gobierno | BR-01, BR-02 | AT-F00.06 | Aprobado interno |
+| RF-01.01 | [F01.01](F01-arquitectura-base.md) | Estructura modular | BR-03, BR-04 | AT-F01.01 | Aprobado por CI 9429433 |
+| RF-01.02 | [F01.02](F01-arquitectura-base.md) | Toolchain reproducible | BR-03, BR-04 | AT-F01.02 | Aprobado por CI 9429433 |
+| RF-01.03 | [F01.03](F01-arquitectura-base.md) | Contratos base | BR-03, BR-04 | AT-F01.03 | Aprobado por CI 9429433 |
+| RF-01.04 | [F01.04](F01-arquitectura-base.md) | Ambientes e infraestructura | BR-03, BR-04 | AT-F01.04 | Aprobado por CI 9429433 |
+| RF-01.05 | [F01.05](F01-arquitectura-base.md) | Pipeline y suministro | BR-03, BR-04 | AT-F01.05 | Aprobado por CI 9429433 |
+| RF-01.06 | [F01.06](F01-arquitectura-base.md) | Observabilidad y cierre | BR-03, BR-04 | AT-F01.06 | Aprobado por CI 9429433 |
 | RF-02.01 | [F02.01](F02-base-datos.md) | Migraciones por dominio | BR-05, BR-06, BR-07 | AT-F02.01 | No acreditado |
 | RF-02.02 | [F02.02](F02-base-datos.md) | Instituciones y jerarquía | BR-05, BR-06, BR-07 | AT-F02.02 | No acreditado |
 | RF-02.03 | [F02.03](F02-base-datos.md) | RLS y permisos mínimos | BR-05, BR-06, BR-07 | AT-F02.03 | No acreditado |
