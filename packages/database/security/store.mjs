@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { organizationTree, mutateOrganization } from "./organization.mjs";
 export const secret = () => randomBytes(32).toString("base64url");
 export const hash = (value) => createHash("sha256").update(value).digest("hex");
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -18,6 +19,8 @@ const permissions = {
     "membership.suspend",
     "invitation.create",
     "campus.read",
+    "organization.read",
+    "organization.write",
   ],
   designer: ["campus.read"],
   reviewer: ["campus.read"],
@@ -180,6 +183,9 @@ export function createSecurityStore(pool) {
   }
   return {
     login,
+    organization: (cookie) => session(cookie, organizationTree),
+    mutateOrganization: (cookie, kind, input) =>
+      session(cookie, (c, a) => mutateOrganization(c, a, kind, input)),
     consumeRate: async (key) => {
       const r = await pool.query(
         "SELECT aulentis.consume_security_rate($1) AS allowed",

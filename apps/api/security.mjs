@@ -222,6 +222,79 @@ function bounded(value, max) {
     throw bad();
   return value;
 }
+/** @param {import("@aulentis/database/security/store.mjs").OrganizationTree} tree */
+function renderOrganization(tree) {
+  /** @param {string} value */
+  const escape = (value) =>
+    value.replace(
+      /[&<>"']/g,
+      (c) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[c] ?? "",
+    );
+  /** @param {import("@aulentis/database/security/store.mjs").OrganizationRow} row */
+  const label = (row) =>
+    escape(row.name) + (row.active ? " (activo)" : " (inactivo)");
+  /** @param {string} content */
+  const list = (content) =>
+    content ? "<ul>" + content + "</ul>" : "<p>Sin elementos.</p>";
+  /** @param {import("@aulentis/database/security/store.mjs").OrganizationRow} dept @returns {string} */
+  const department = (dept) =>
+    "<li>" +
+    label(dept) +
+    (dept.building_id
+      ? " · Edificio: " +
+        escape(
+          tree.buildings.find((b) => b.id === dept.building_id)?.name ?? "",
+        )
+      : "") +
+    list(
+      tree.positions
+        .filter((p) => p.department_id === dept.id)
+        .map((p) => "<li>Puesto: " + label(p) + "</li>")
+        .join(""),
+    ) +
+    list(
+      tree.departments
+        .filter((d) => d.parent_id === dept.id)
+        .map(department)
+        .join(""),
+    ) +
+    "</li>";
+  return (
+    '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Organigrama institucional</title><main><h1>Organigrama institucional</h1><p><a href="/auth">Volver a sesión</a></p><p>Consulta administrativa. Las unidades inactivas conservan su historial.</p>' +
+    list(
+      tree.campuses
+        .map(
+          (c) =>
+            "<li><strong>Campus: " +
+            label(c) +
+            "</strong><h2>Edificios</h2>" +
+            list(
+              tree.buildings
+                .filter((b) => b.campus_id === c.id)
+                .map((b) => "<li>" + label(b) + "</li>")
+                .join(""),
+            ) +
+            "<h2>Departamentos y puestos</h2>" +
+            list(
+              tree.departments
+                .filter((d) => d.campus_id === c.id && !d.parent_id)
+                .map(department)
+                .join(""),
+            ) +
+            "</li>",
+        )
+        .join(""),
+    ) +
+    "</main></html>"
+  );
+}
 /** @param {Settings} settings @param {Store} store @param {ReturnType<typeof createProvider>} [provider] */
 export function securityHandler(
   settings,
@@ -327,7 +400,7 @@ export function securityHandler(
         });
         res.end(
           authenticated
-            ? '<!doctype html><html lang="es"><meta charset="utf-8"><title>AULENTIS · Sesión</title><h1>Sesión activa</h1><p><a href="/api/v1/me">Mi identidad</a> · <a href="/api/v1/security-notices">Avisos de seguridad</a></p><form method="post" action="/auth/logout"><button>Cerrar sesión</button></form></html>'
+            ? '<!doctype html><html lang="es"><meta charset="utf-8"><title>AULENTIS · Sesión</title><h1>Sesión activa</h1><p><a href="/api/v1/me">Mi identidad</a> · <a href="/auth/organization">Organigrama (administradores)</a> · <a href="/api/v1/security-notices">Avisos de seguridad</a></p><form method="post" action="/auth/logout"><button>Cerrar sesión</button></form></html>'
             : '<!doctype html><html lang="es"><meta charset="utf-8"><title>AULENTIS · Acceso</title><h1>Acceso institucional</h1><form method="post" action="/auth/login"><label>Institución (UUID) <input name="tenant" required></label><label>Invitación (opcional) <input name="invitation" autocomplete="off"></label><label><input type="checkbox" name="mfa" value="true"> Acceso privilegiado (MFA)</label><button>Ingresar con el proveedor</button></form><p>Para recuperar acceso, inicia sesión y usa la recuperación del proveedor. Si la cuenta existe, el proveedor procesa la solicitud.</p></html>',
         );
         return true;
@@ -411,9 +484,32 @@ export function securityHandler(
         return true;
       }
       const session = cookie(req, sessionName);
-      if (req.method === "GET" && url.pathname === "/api/v1/me")
+      if (req.method === "GET" && url.pathname === "/auth/organization") {
+        const tree = await store.organization(session);
+        res.writeHead(200, {
+          ...headers,
+          "content-type": "text/html; charset=utf-8",
+        });
+        res.end(renderOrganization(tree));
+      } else if (req.method === "GET" && url.pathname === "/api/v1/me")
         send(200, await store.me(session));
+      else if (req.method === "GET" && url.pathname === "/api/v1/organization")
+        send(200, await store.organization(session));
       else if (
+        req.method === "POST" &&
+        /^\/api\/v1\/organization\/(campuses|buildings|departments|positions)$/.test(
+          url.pathname,
+        )
+      ) {
+        send(
+          200,
+          await store.mutateOrganization(
+            session,
+            url.pathname.split("/").at(-1),
+            await body(req),
+          ),
+        );
+      } else if (
         req.method === "GET" &&
         url.pathname === "/api/v1/security-notices"
       )

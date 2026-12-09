@@ -16,7 +16,27 @@ export interface Actor {
   role: string;
   mfa: boolean;
 }
+export interface OrganizationRow {
+  id: string;
+  name: string;
+  active: boolean;
+  revision: number;
+  campus_id?: string;
+  parent_id?: string | null;
+  building_id?: string | null;
+  department_id?: string;
+}
+export type OrganizationTree = Record<
+  "campuses" | "buildings" | "departments" | "positions",
+  OrganizationRow[]
+>;
 export interface SecurityStore {
+  organization(cookie: string): Promise<OrganizationTree>;
+  mutateOrganization(
+    cookie: string,
+    kind: string | undefined,
+    input: unknown,
+  ): Promise<OrganizationRow>;
   consumeRate(key: string): Promise<boolean>;
   revokeProvider(
     receipt: string,

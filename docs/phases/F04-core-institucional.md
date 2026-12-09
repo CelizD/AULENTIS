@@ -3,7 +3,7 @@
 **AULENTIS · Plan de implementación v1.0 · Estado:** en desarrollo; fase no cerrada.
 **Base de referencia:** [Master Specification](../MASTER_SPECIFICATION.md), [Roadmap](../ROADMAP.md), [Arquitectura](../ARCHITECTURE.md), [Seguridad](../SECURITY.md).  
 **Dependencias:** F02, F03.  
-**Situación comprobada / alcance actual:** F04.01: servicio de alta, consola de operador local e invitación inicial en desarrollo; ver [evidencias](../progress/F04_INSTITUTIONAL.md). CRUD y UI de administración pendientes.
+**Situación comprobada / alcance actual:** F04.01: servicio de alta, consola de operador local e invitación inicial en desarrollo; ver [evidencias](../progress/F04_INSTITUTIONAL.md). F04.02 CRUD protegido y árbol de consulta en desarrollo; panel de edición completo pendiente F04.05.
 
 ## 01. Objetivo y alcance
 Permitir onboarding y administración institucional con separación de funciones y jerarquía válida.
@@ -71,7 +71,7 @@ Los identificadores F04.01–F04.06 son estables. Cada bloque requiere cambio re
 | Requisito | Bloque | Caso | Resultado |
 |---|---|---|---|
 | RF-04.01 | F04.01 | AT-F04.01: Onboarding institucional | Servicio y UI sintética implementados; CI pendiente |
-| RF-04.02 | F04.02 | AT-F04.02: Campus y organigrama | Pendiente |
+| RF-04.02 | F04.02 | AT-F04.02: Campus y organigrama | Implementado; CI pendiente |
 | RF-04.03 | F04.03 | AT-F04.03: Membresías y ámbito | Pendiente |
 | RF-04.04 | F04.04 | AT-F04.04: Preferencias institucionales | Pendiente |
 | RF-04.05 | F04.05 | AT-F04.05: Selector y panel de administración | Pendiente |
