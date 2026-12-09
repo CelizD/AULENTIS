@@ -258,8 +258,7 @@ export function securityHandler(
       "cache-control": "no-store",
       "x-content-type-options": "nosniff",
       "referrer-policy": "no-referrer",
-      "content-security-policy":
-        "default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+      "content-security-policy": `default-src 'none'; connect-src 'self'; form-action 'self' ${new URL(settings.issuer).origin}; frame-ancestors 'none'; base-uri 'none'`,
       "x-request-id": requestId,
     };
     /** @param {number} status @param {unknown} value @param {Record<string,string|string[]>} [extra] */
@@ -310,12 +309,24 @@ export function securityHandler(
         return true;
       }
       if (req.method === "GET" && url.pathname === "/auth") {
+        let authenticated = false;
+        const current = cookie(req, sessionName);
+        if (current) {
+          try {
+            await store.me(current);
+            authenticated = true;
+          } catch (e) {
+            if (!(e instanceof SecurityError) || e.status !== 401) throw e;
+          }
+        }
         res.writeHead(200, {
           ...headers,
           "content-type": "text/html; charset=utf-8",
         });
         res.end(
-          '<!doctype html><html lang="es"><meta charset="utf-8"><title>AULENTIS · Acceso</title><h1>Acceso institucional</h1><form method="post" action="/auth/login"><label>Institución (UUID) <input name="tenant" required></label><label>Invitación (opcional) <input name="invitation" autocomplete="off"></label><label><input type="checkbox" name="mfa" value="true"> Acceso privilegiado (MFA)</label><button>Ingresar con el proveedor</button></form><p>Para recuperar acceso, inicia sesión y usa la recuperación del proveedor. Si la cuenta existe, el proveedor procesa la solicitud.</p></html>',
+          authenticated
+            ? '<!doctype html><html lang="es"><meta charset="utf-8"><title>AULENTIS · Sesión</title><h1>Sesión activa</h1><p><a href="/api/v1/me">Mi identidad</a> · <a href="/api/v1/security-notices">Avisos de seguridad</a></p><form method="post" action="/auth/logout"><button>Cerrar sesión</button></form></html>'
+            : '<!doctype html><html lang="es"><meta charset="utf-8"><title>AULENTIS · Acceso</title><h1>Acceso institucional</h1><form method="post" action="/auth/login"><label>Institución (UUID) <input name="tenant" required></label><label>Invitación (opcional) <input name="invitation" autocomplete="off"></label><label><input type="checkbox" name="mfa" value="true"> Acceso privilegiado (MFA)</label><button>Ingresar con el proveedor</button></form><p>Para recuperar acceso, inicia sesión y usa la recuperación del proveedor. Si la cuenta existe, el proveedor procesa la solicitud.</p></html>',
         );
         return true;
       }

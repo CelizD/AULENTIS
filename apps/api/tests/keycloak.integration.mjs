@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { decodeJwt } from "jose";
 import { createHmac } from "node:crypto";
 import { createApi } from "../index.mjs";
+import { browserLogin } from "./browser-probe.mjs";
 import { createProvider, securityHandler } from "../security.mjs";
 import { createPool } from "@aulentis/database/security/pool.mjs";
 import { createSecurityStore } from "@aulentis/database/security/store.mjs";
@@ -267,6 +268,25 @@ test("F03.06 genuine Keycloak: Code+PKCE, MFA, recovery and provider revocation"
         );
         assert.equal(token.status, 200);
         const { access_token } = await token.json();
+        const actionUrl =
+          kcOrigin +
+          "/admin/realms/aulentis-test/authentication/required-actions/CONFIGURE_RECOVERY_AUTHN_CODES";
+        const action = await fetch(actionUrl, {
+          headers: { authorization: "Bearer " + access_token },
+        });
+        assert.equal(action.status, 200, "Recovery required action exists");
+        const definition = await action.json();
+        if (!definition.enabled) {
+          const enabled = await fetch(actionUrl, {
+            method: "PUT",
+            headers: {
+              authorization: "Bearer " + access_token,
+              "content-type": "application/json",
+            },
+            body: JSON.stringify({ ...definition, enabled: true }),
+          });
+          assert.equal(enabled.status, 204);
+        }
         const updated = await fetch(
           kcOrigin + "/admin/realms/aulentis-test/users/" + subject,
           {
@@ -295,6 +315,16 @@ test("F03.06 genuine Keycloak: Code+PKCE, MFA, recovery and provider revocation"
               /name="selectedCredentialId"[^>]*value="([^"]+)"/,
             )?.[1] ?? "",
         });
+        for (let i = 0; i < 5 && [302, 303].includes(response.status); i++) {
+          const next = new URL(response.headers.get("location"), issuer);
+          console.log(
+            "Recovery enrollment redirect",
+            next.origin === new URL(issuer).origin ? "provider" : "application",
+            next.pathname,
+          );
+          if (next.origin !== new URL(issuer).origin) break;
+          response = await visit(next.href);
+        }
         assert.equal(response.status, 200);
         const setup = await response.text();
         const field = (name) =>
@@ -472,6 +502,18 @@ test("F03.06 genuine Keycloak: Code+PKCE, MFA, recovery and provider revocation"
       const newSession = await login(newPassword, false, "recovery-user");
       assert.equal((await me(newSession)).status, 200);
     });
+    await t.test(
+      "Real browser login, HttpOnly session, notices and logout",
+      async () => {
+        await browserLogin({
+          origin,
+          issuer,
+          tenant: A,
+          username: "recovery-user",
+          password: newPassword,
+        });
+      },
+    );
   } finally {
     await new Promise((resolve) => api.close(resolve));
     await pool.end();
