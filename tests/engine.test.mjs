@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {normalizeRecord,parseMoney,multiplyMoney,transition,parseCSV,previewRows,safeCSV,scheduleConflicts} from "../src/lib/engine.mjs";
+const fields=[{id:"name",label:"Nombre",type:"text",required:true},{id:"amount",label:"Importe",type:"money",required:true}];
+test("money uses integer cents and rejects excess precision",()=>{assert.equal(parseMoney("1.01"),101);assert.equal(multiplyMoney(3,"12.34"),3702);assert.throws(()=>parseMoney("1.005"));});
+test("required fields and dates are validated",()=>{assert.throws(()=>normalizeRecord(fields,{name:""}));assert.throws(()=>normalizeRecord([{id:"date",label:"Fecha",type:"date",required:true}],{date:"2025-02-30"}));});
+test("CSV quotes, newlines and validation",()=>{assert.deepEqual(parseCSV('name,amount\r\n"A, B",2.50'),[["name","amount"],["A, B","2.50"]]);assert.equal(previewRows(fields,parseCSV("name,amount\nTest,2.50"))[0].values.amount,2.5);assert.ok(previewRows(fields,parseCSV("name,amount\n,2.50"))[0].error);assert.throws(()=>parseCSV('"unclosed'));});
+test("CSV exports neutralize formulas",()=>{assert.equal(safeCSV([["=1+1","  @cmd"]]),'"\'=1+1","\'  @cmd"');});
+test("ordered approval and rejection",()=>{let r={id:"x",values:{},status:"draft",step:0};assert.throws(()=>transition(r,"approve",["a"],"now"));r=transition(r,"submit",["a","b"],"now");r=transition(r,"approve",["a","b"],"now");assert.equal(r.status,"pending");r=transition(r,"approve",["a","b"],"now");assert.equal(r.status,"approved");assert.throws(()=>transition(r,"approve",["a","b"],"now"));});
+test("schedule detects overlap, not adjacency",()=>{const a={id:"a",day:"Mon",start:"09:00",end:"10:00",room:"R1"};assert.deepEqual(scheduleConflicts([a,{...a,id:"b",start:"09:30",end:"11:00"}]),[["a","b"]]);assert.deepEqual(scheduleConflicts([a,{...a,id:"b",start:"10:00",end:"11:00"}]),[]);});

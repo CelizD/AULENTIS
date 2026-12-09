@@ -1,0 +1,2 @@
+# Engineering rules
+Use fictional data in demo. Preserve tenant boundaries in all server-side changes. Never log credentials or personal data. No eval or execution of imported Excel macros. Validate before writes. Require tests for workflow transitions, money and access control. Do not report completed phases without evidence. Keep the roadmap and security notes updated. Do not merge when CI fails. Pin a reviewed dependency lockfile before any production release.
