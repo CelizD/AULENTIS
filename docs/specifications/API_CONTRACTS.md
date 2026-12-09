@@ -1,9 +1,9 @@
 # AULENTIS — Contratos API v1.0 (diseño candidato)
 
-No existe API de servidor implementada en la demo. Este documento fija las convenciones a validar en F00/F01 y completar por dominio; las rutas candidatas específicas se detallan en cada fase. No presentar estos endpoints como disponibles.
+F01 introduce únicamente health/live y health/ready; no existe API de negocio implementada en la demo. Este documento fija las convenciones a validar en F00/F01 y completar por dominio; las rutas candidatas específicas se detallan en cada fase. No presentar otros endpoints candidatos como disponibles.
 
 ## Contratos transversales
-- Base /api/v1; JSON UTF-8; OpenAPI y esquemas versionados. Identificadores UUID opacos. Instantes ISO 8601 UTC, fechas civiles YYYY-MM-DD, timezone IANA. Money = {amountMinor: entero seguro o string decimal entero según contrato, currency: ISO 4217}; nunca número flotante autoritativo.
+- Business routes base /api/v1; operational health endpoints remain /health/live and /health/ready as in OpenAPI 1.0; JSON UTF-8; OpenAPI y esquemas versionados. Identificadores UUID opacos. Instantes ISO 8601 UTC, fechas civiles YYYY-MM-DD, timezone IANA. Money = {amountMinor: entero seguro o string decimal entero según contrato, currency: ISO 4217}; nunca número flotante autoritativo.
 - Identidad de sesión verificada y contexto tenant/campus derivado del servidor. No aceptar un header o body como autorización. Validar campos permitidos, tamaños y scopes por operación.
 - GET con cursor estable y límite acotado; filtros y orden allowlist. No devolver columnas ocultas. Consultas agregadas aplican autorización antes de agrupar.
 - Mutaciones con idempotency key por tenant/actor/operación cuando haya reintento, revisión esperada/If-Match donde aplique, transacción y outbox. Conflicto 409; repetir misma clave y payload retorna resultado original; payload diferente con misma clave se rechaza.

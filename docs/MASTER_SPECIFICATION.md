@@ -1,4 +1,4 @@
-# AULENTIS — Master specification (draft v0.1)
+# AULENTIS — Master specification (v1.0 — internal scope approved)
 ## Product
 Multi-institution and multi-campus SaaS for digitizing Excel-based administrative workflows. CESUN is a prospective customer. Actual departments, workflows, policies, volumes and APIs must be validated; the examples are fictional.
 ## Target domains
@@ -10,7 +10,7 @@ Core (institutions, campuses, departments, memberships, entitlements); Studio (v
 ## Data lifecycle
 Obtain authorization and data inventory; stage imports; preview invalid records and duplicate keys; commit transactionally only after approval; record batch provenance; export safely; retain and delete per institutional policies. Reject macros, unsupported formulas and external connections unless separately reviewed. No live CESUN data in a public repository.
 ## Architecture decision
-Target: modular Next.js/React/TypeScript frontend, NestJS API, PostgreSQL, Redis/BullMQ worker, OIDC/Keycloak, object storage and observability. This initial prototype deliberately runs client-side in Next.js; it is not the target backend. Implement server auth and tenant-scoped API before adding live records. Use stable typed contracts and a migration strategy; no implicit trust of client identity.
+Target: modular Next.js/React/TypeScript frontend, NestJS API candidate (validate in F02/F03; F01 uses minimal HTTP API), PostgreSQL, Redis/BullMQ worker, OIDC/Keycloak, object storage and observability. This initial prototype deliberately runs client-side in Next.js; it is not the target backend. Implement server auth and tenant-scoped API before adding live records. Use stable typed contracts and a migration strategy; no implicit trust of client identity.
 ## Acceptance
 Functional E2E journeys and evidence, schema and workflow versioning, deterministic formulas, authorization tests for every tenant boundary, import limits, accessibility, secure deployment and recovery drill. Performance targets (p95 API <500ms, 500 concurrent users, 99.9% monthly availability, RPO 1h/RTO 4h) are proposals, not measured results.
 ## Pending discovery

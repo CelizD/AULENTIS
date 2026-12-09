@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {normalizeRecord,parseMoney,multiplyMoney,transition,parseCSV,previewRows,safeCSV,scheduleConflicts} from "../src/lib/engine.mjs";
+import {normalizeRecord,parseMoney,multiplyMoney,transition,parseCSV,previewRows,safeCSV,scheduleConflicts} from "@aulentis/domain";
 const fields=[{id:"name",label:"Nombre",type:"text",required:true},{id:"amount",label:"Importe",type:"money",required:true}];
 test("money uses integer cents and rejects excess precision",()=>{assert.equal(parseMoney("1.01"),101);assert.equal(multiplyMoney(3,"12.34"),3702);assert.throws(()=>parseMoney("1.005"));});
 test("required fields and dates are validated",()=>{assert.throws(()=>normalizeRecord(fields,{name:""}));assert.throws(()=>normalizeRecord([{id:"date",label:"Fecha",type:"date",required:true}],{date:"2025-02-30"}));});

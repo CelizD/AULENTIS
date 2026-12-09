@@ -1,0 +1,35 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile
+    command: ["node", "apps/web/node_modules/next/dist/bin/next", "start", "apps/web", "--hostname", "0.0.0.0"]
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      AULENTIS_MODE: demo
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  api:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile
+    command: ["node", "apps/api/index.mjs"]
+    environment:
+      AULENTIS_MODE: demo
+      PORT: "3001"
+    ports: ["127.0.0.1:3001:3001"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  worker:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile
+    command: ["node", "apps/worker/index.mjs"]
+    environment:
+      AULENTIS_MODE: demo

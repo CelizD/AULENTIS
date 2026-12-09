@@ -2,29 +2,39 @@
   "name": "aulentis",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.2",
   "engines": {
-    "node": ">=22 <23"
+    "node": ">=22 <23",
+    "pnpm": "10.28.2"
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
-    "test": "node --test tests/*.test.mjs"
+    "dev": "pnpm --filter @aulentis/web dev",
+    "start": "pnpm --filter @aulentis/web start",
+    "api": "pnpm --filter @aulentis/api start",
+    "worker": "pnpm --filter @aulentis/worker start",
+    "lint": "pnpm --filter @aulentis/web lint && node scripts/check-workspaces.mjs",
+    "typecheck": "pnpm --filter @aulentis/web typecheck && tsc -p tsconfig.json",
+    "test": "node --test tests/*.test.mjs",
+    "build": "pnpm --filter @aulentis/web build",
+    "format": "prettier --write packages/contracts packages/runtime apps/api apps/worker scripts tests/foundation.test.mjs tests/governance.test.mjs",
+    "format:check": "prettier --check packages/contracts packages/runtime apps/api apps/worker scripts tests/foundation.test.mjs tests/governance.test.mjs",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
-    "next": "^16.0.0",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "exceljs": "^4.4.0"
+    "@aulentis/domain": "workspace:*",
+    "@aulentis/contracts": "workspace:*",
+    "@aulentis/runtime": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
-    "typescript": "^5.9.0",
-    "eslint": "^9.0.0",
-    "eslint-config-next": "^16.0.0"
+    "typescript": "5.9.3",
+    "@types/node": "22.19.3",
+    "prettier": "3.7.4"
+  },
+  "pnpm": {
+    "overrides": {
+      "exceljs>unzipper": "0.12.4",
+      "exceljs>uuid": "11.1.1"
+    }
   }
 }

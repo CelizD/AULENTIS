@@ -1,0 +1,51 @@
+openapi: 3.1.0
+info:
+  title: AULENTIS local health API
+  version: 1.0.0
+  description: Synthetic demo only, no business data endpoints.
+paths:
+  /health/live:
+    get:
+      responses:
+        "200":
+          description: Process alive
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+  /health/ready:
+    get:
+      responses:
+        "200":
+          description: Process ready
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        "503":
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/Health" }
+                  - { $ref: "#/components/schemas/Error" }
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status, requestId]
+      additionalProperties: false
+      properties:
+        status: { type: string, enum: [ok, unavailable] }
+        requestId: { type: string, format: uuid }
+    Error:
+      type: object
+      required: [code, message, requestId]
+      additionalProperties: false
+      properties:
+        code:
+          {
+            type: string,
+            enum: [INVALID_REQUEST, NOT_FOUND, UNAVAILABLE, INTERNAL],
+          }
+        message: { type: string, maxLength: 120 }
+        requestId: { type: string, format: uuid }

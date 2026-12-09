@@ -7,14 +7,33 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    env:
+      AULENTIS_MODE: demo
+      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-      - run: npm install --no-audit --no-fund
-      - run: npm run test
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm run build
+          node-version-file: .node-version
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: bash scripts/check-negative-ci.sh
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm format:check
+      - run: pnpm build
+      - run: bash scripts/smoke-local.sh
+      - run: |
+          pnpm audit --audit-level high
+      - run: pnpm -r licenses list --json > licenses.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependency-licenses
+          path: licenses.json
+      - run: docker compose config --quiet
+      - run: docker compose up --build --wait --wait-timeout 180
+      - run: pnpm smoke
+      - if: always()
+        run: docker compose down --remove-orphans
