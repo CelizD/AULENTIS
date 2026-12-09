@@ -1,3 +1,8 @@
+import {
+  currentSettings,
+  settingsHistory,
+  updateSettings,
+} from "./settings.mjs";
 import { createHash, randomBytes } from "node:crypto";
 import { organizationTree, mutateOrganization } from "./organization.mjs";
 import {
@@ -27,11 +32,13 @@ const permissions = {
     "campus.read",
     "organization.read",
     "organization.write",
+    "settings.write",
+    "settings.history",
   ],
   designer: ["campus.read"],
   reviewer: ["campus.read"],
   requester: ["campus.read"],
-  auditor: ["membership.read", "campus.read"],
+  auditor: ["membership.read", "campus.read", "settings.history"],
 };
 export function authorize(actor, permission, privileged = false) {
   if (
@@ -194,6 +201,15 @@ export function createSecurityStore(pool) {
   }
   return {
     login,
+    settings: (cookie) =>
+      session(cookie, async (c, a) => {
+        const { actor_subject, ...config } = await currentSettings(c, a);
+        return config;
+      }),
+    settingsHistory: (cookie, before) =>
+      session(cookie, (c, a) => settingsHistory(c, a, before)),
+    updateSettings: (cookie, input) =>
+      session(cookie, (c, a) => updateSettings(c, a, input)),
     membershipDetails: (cookie) => session(cookie, membershipDetails),
     manageMembership: (cookie, input) =>
       session(cookie, (c, a) => manageMembership(c, a, input)),

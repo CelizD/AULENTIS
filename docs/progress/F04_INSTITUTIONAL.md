@@ -25,5 +25,13 @@ Base: main `29b664ad60816401380a301ff1e8ed432683e161`, F03 técnico integrado; F
 - Pantalla HTML /auth/memberships con escape, formularios y MFA; API JSON de detalles y gestión; GET departamento aplica scope exacto. Matriz: admin MFA gestión/detalles; admin sin MFA y auditor solo lectura básica conforme F03; diseñador/revisor/solicitante/auditor acceso campus/departamento por grants activos; cualquier otro permiso denegado. No se habilita producción.
 - Pruebas AT-F04.03 en apps/api/tests/memberships.integration.mjs y regresión F02/F03/F04.01–02. Conserva historial; rollback mediante retirar rutas, preservar DDL y auditoría; no restaurar permisos antiguos ni sesiones revocadas.
 
+## F04.04 — Preferencias institucionales
+- Base F04.03 a171f168755547cb7516e2e0a299285ffadec319; CI push 48370362401 (segundo intento) y PR 48370373452, 46/46.
+- Migración 010 aditiva: instantáneas append-only por tenant, versión secuencial, actor y fecha UTC. Configuración inicial del onboarding preservada; para tenants heredados sin fila, defaults sintéticos versión 0 no persistida hasta guardar. No se actualizan instantes históricos ni se convierten importes existentes.
+- Marca blanca básica: nombre, colores hexadecimales, nomenclatura campus/departamento, sin HTML, SVG aportado por usuario, URLs remotas ni cargas de archivos. Vista protegida bilingüe (es-MX/en-US), muestra colores y nombre. F05 aplica tokens a la UI global; carga de logos y dominios personalizados fuera de este bloque.
+- Calendario institucional mínimo: inicio de semana ISO (1–7) y hasta 50 fechas civiles inhábiles únicas, no instantes; períodos académicos y recurrencias F13/F14.
+- Lectura actual para miembros activos, historial admin/auditor, escritura admin con MFA y revisión esperada, bloqueo por tenant, Origin exacto y RLS. Sin tenant en payload; histórico incluye actor, instante y todas las preferencias. No se modifica ni borra una versión. Rollback funcional: guardar una nueva versión con valores anteriores.
+- AT-F04.04: apps/api/tests/settings.integration.mjs, test:db; CI del SHA de entrega pendiente.
+
 ## Restantes
- F04.04 versionado de preferencias y branding, F04.05 selector y panel, F04.06 auditoría integrada. No se marca la fase cerrada.
+ F04.05 selector y panel, F04.06 auditoría integrada. No se marca la fase cerrada.

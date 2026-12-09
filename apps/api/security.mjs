@@ -386,6 +386,115 @@ function renderMemberships(members) {
     "</main></html>"
   );
 }
+/** @param {Omit<import("@aulentis/database/security/store.mjs").InstitutionalSettings,"actor_subject">} config @param {boolean} editable */
+function renderSettings(config, editable) {
+  /** @param {string} value */
+  const escape = (value) =>
+    value.replace(
+      /[&<>"']/g,
+      (c) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[c] ?? "",
+    );
+  /** @param {string} name @param {string} label @param {string} value */
+  const field = (name, label, value) =>
+    "<p><label>" +
+    label +
+    ' <input name="' +
+    name +
+    '" value="' +
+    escape(value) +
+    '"' +
+    (editable ? "" : " readonly") +
+    " required></label></p>";
+  const english = config.locale === "en-US";
+  /** @param {string} es @param {string} en */
+  const t = (es, en) => (english ? en : es);
+  return (
+    '<!doctype html><html lang="' +
+    escape(config.locale) +
+    '"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
+    escape(config.brand_name) +
+    " · " +
+    t("Preferencias", "Settings") +
+    "</title><main><h1>" +
+    escape(config.brand_name) +
+    '</h1><svg width="96" height="24" viewBox="0 0 96 24" aria-hidden="true"><rect width="48" height="24" fill="' +
+    escape(config.primary_color) +
+    '"/><rect x="48" width="48" height="24" fill="' +
+    escape(config.secondary_color) +
+    '"/></svg><p><a href="/auth">' +
+    t("Volver a sesión", "Back to session") +
+    "</a></p><h2>" +
+    t("Preferencias institucionales", "Institutional settings") +
+    "</h2><p>" +
+    t("Versión", "Version") +
+    " " +
+    config.version +
+    '</p><form method="post" action="/auth/settings"><input type="hidden" name="version" value="' +
+    config.version +
+    '">' +
+    field("brand_name", t("Marca", "Brand"), config.brand_name) +
+    field(
+      "primary_color",
+      t("Color primario hexadecimal", "Primary hex color"),
+      config.primary_color,
+    ) +
+    field(
+      "secondary_color",
+      t("Color secundario hexadecimal", "Secondary hex color"),
+      config.secondary_color,
+    ) +
+    field(
+      "locale",
+      t("Idioma (es-MX / en-US)", "Locale (es-MX / en-US)"),
+      config.locale,
+    ) +
+    field(
+      "currency",
+      t("Moneda (MXN / USD)", "Currency (MXN / USD)"),
+      config.currency,
+    ) +
+    field("timezone", t("Zona IANA", "IANA time zone"), config.timezone) +
+    field(
+      "campus_label",
+      t("Nombre de campus", "Campus label"),
+      config.campus_label,
+    ) +
+    field(
+      "department_label",
+      t("Nombre de departamento", "Department label"),
+      config.department_label,
+    ) +
+    field(
+      "week_start",
+      t(
+        "Inicio de semana (1 lunes, 7 domingo)",
+        "Week start (1 Monday, 7 Sunday)",
+      ),
+      String(config.week_start),
+    ) +
+    field(
+      "holidays",
+      t(
+        "Días inhábiles (JSON YYYY-MM-DD)",
+        "Non-working dates (JSON YYYY-MM-DD)",
+      ),
+      JSON.stringify(config.holidays),
+    ) +
+    (editable
+      ? "<button>" +
+        t("Guardar nueva versión", "Save new version") +
+        "</button>"
+      : "<p>" + t("Solo lectura.", "Read only.") + "</p>") +
+    "</form></main></html>"
+  );
+}
 /** @param {Settings} settings @param {Store} store @param {ReturnType<typeof createProvider>} [provider] */
 export function securityHandler(
   settings,
@@ -491,7 +600,7 @@ export function securityHandler(
         });
         res.end(
           authenticated
-            ? '<!doctype html><html lang="es"><meta charset="utf-8"><title>AULENTIS · Sesión</title><h1>Sesión activa</h1><p><a href="/api/v1/me">Mi identidad</a> · <a href="/auth/organization">Organigrama (administradores)</a> · <a href="/auth/memberships">Miembros (administradores)</a> · <a href="/api/v1/security-notices">Avisos de seguridad</a></p><form method="post" action="/auth/logout"><button>Cerrar sesión</button></form></html>'
+            ? '<!doctype html><html lang="es"><meta charset="utf-8"><title>AULENTIS · Sesión</title><h1>Sesión activa</h1><p><a href="/api/v1/me">Mi identidad</a> · <a href="/auth/organization">Organigrama (administradores)</a> · <a href="/auth/memberships">Miembros (administradores)</a> · <a href="/auth/settings">Preferencias</a> · <a href="/api/v1/security-notices">Avisos de seguridad</a></p><form method="post" action="/auth/logout"><button>Cerrar sesión</button></form></html>'
             : '<!doctype html><html lang="es"><meta charset="utf-8"><title>AULENTIS · Acceso</title><h1>Acceso institucional</h1><form method="post" action="/auth/login"><label>Institución (UUID) <input name="tenant" required></label><label>Invitación (opcional) <input name="invitation" autocomplete="off"></label><label><input type="checkbox" name="mfa" value="true"> Acceso privilegiado (MFA)</label><button>Ingresar con el proveedor</button></form><p>Para recuperar acceso, inicia sesión y usa la recuperación del proveedor. Si la cuenta existe, el proveedor procesa la solicitud.</p></html>',
         );
         return true;
@@ -575,7 +684,50 @@ export function securityHandler(
         return true;
       }
       const session = cookie(req, sessionName);
-      if (req.method === "GET" && url.pathname === "/auth/memberships") {
+      if (req.method === "GET" && url.pathname === "/auth/settings") {
+        const actor = await store.me(session);
+        const config = await store.settings(session);
+        res.writeHead(200, {
+          ...headers,
+          "referrer-policy": "same-origin",
+          "content-type": "text/html; charset=utf-8",
+        });
+        res.end(renderSettings(config, actor.role === "admin" && actor.mfa));
+      } else if (req.method === "POST" && url.pathname === "/auth/settings") {
+        const data = await body(req);
+        if (
+          typeof data.version !== "string" ||
+          !/^\d+$/.test(data.version) ||
+          typeof data.week_start !== "string" ||
+          !/^\d+$/.test(data.week_start) ||
+          typeof data.holidays !== "string"
+        )
+          throw bad();
+        data.version = Number(data.version);
+        data.week_start = Number(data.week_start);
+        try {
+          data.holidays = JSON.parse(data.holidays);
+        } catch {
+          throw bad();
+        }
+        await store.updateSettings(session, data);
+        redirect(settings.origin + "/auth/settings", []);
+      } else if (req.method === "GET" && url.pathname === "/api/v1/settings")
+        send(200, await store.settings(session));
+      else if (
+        req.method === "GET" &&
+        url.pathname === "/api/v1/settings/history"
+      )
+        send(
+          200,
+          await store.settingsHistory(
+            session,
+            Number(url.searchParams.get("before") ?? 2147483647),
+          ),
+        );
+      else if (req.method === "POST" && url.pathname === "/api/v1/settings")
+        send(200, await store.updateSettings(session, await body(req)));
+      else if (req.method === "GET" && url.pathname === "/auth/memberships") {
         const members = await store.membershipDetails(session);
         res.writeHead(200, {
           ...headers,

@@ -37,7 +37,33 @@ export interface MembershipDetail {
   revision: number;
   scopes: { campus_id: string; department_id: string | null }[];
 }
+export interface InstitutionalSettings {
+  version: number;
+  locale: string;
+  timezone: string;
+  currency: string;
+  brand_name: string;
+  primary_color: string;
+  secondary_color: string;
+  campus_label: string;
+  department_label: string;
+  week_start: number;
+  holidays: string[];
+  created_at: Date | null;
+  actor_subject: string | null;
+}
 export interface SecurityStore {
+  settings(
+    cookie: string,
+  ): Promise<Omit<InstitutionalSettings, "actor_subject">>;
+  settingsHistory(
+    cookie: string,
+    before: number,
+  ): Promise<InstitutionalSettings[]>;
+  updateSettings(
+    cookie: string,
+    input: unknown,
+  ): Promise<InstitutionalSettings>;
   membershipDetails(cookie: string): Promise<MembershipDetail[]>;
   manageMembership(
     cookie: string,

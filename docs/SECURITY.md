@@ -15,3 +15,6 @@ API limitada a health, sin conexión a datos; logs de ruta allowlist, estado, du
 
 ## F03 — Frontera de identidad sintética
 API de seguridad opt-in en loopback, sesiones persistentes con hash/TTL, JWT RS256 + issuer/audience/state/nonce/PKCE, CSRF, permisos, revocación idempotente por JTI, recuperación por código de un uso, límites compartidos PostgreSQL y avisos de seguridad; no es servicio productivo. Ver [controles, threat model y pendientes](progress/F03_SECURITY.md).
+
+## F04.04 — Configuración institucional
+Snapshots inmutables con actor, fecha, RLS y revisión esperada; solo admin MFA escribe, admin/auditor consulta historial. Texto y colores validados, escape contextual, CSP estricta sin recursos de marca externos; no se permite cargar HTML/SVG ni URL de marca. No se habilita producción.
