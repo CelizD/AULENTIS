@@ -22,3 +22,6 @@ Todas son decisiones candidatas salvo hechos de implementación observados. F00 
 | 016 | Marca blanca y multi-campus | instancia dedicada según contrato | Propuesto |
 | 017 | Seguridad y privacidad por diseño | revisión legal, clasificación y retención | Propuesto |
 | 018 | Prototipo local aislado de datos reales | migrar a servidor antes de piloto; no confundir con arquitectura final | Hecho actual: demo local; transición propuesta |
+
+## Ejecución F01
+ADR-001, 002, 011 y 018: aplicados a fundación sintética en rama F01 bajo solicitud de implementación; aprobación formal F00 pendiente. Ver [acta técnica](../progress/F01_FOUNDATION.md). No se activaron otros ADR.

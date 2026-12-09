@@ -21,7 +21,7 @@ Ruta canónica F00→F01→…→F25. Las dependencias mínimas permiten cortes 
 | Fase | Entrega | Dependencias mínimas | Reglas | Puerta específica | Situación inicial |
 |---|---|---|---|---|---|
 | [F00](phases/F00-especificaciones.md) | Gobierno y alcance | — | BR-01, BR-02 | Acta, ADR, alcance y trazabilidad aprobados | Borradores; discovery externo pendiente |
-| [F01](phases/F01-arquitectura-base.md) | Repositorio y arquitectura | 00 | BR-03, BR-04 | Instalación congelada, CI y smoke | Prototipo y CI inicial; sin lockfile/monorepo |
+| [F01](phases/F01-arquitectura-base.md) | Repositorio y arquitectura | 00 | BR-03, BR-04 | Instalación congelada, CI y smoke | Fundación modular implementada en rama; ver acta F01, evidencia y aprobación pendientes |
 | [F02](phases/F02-base-datos.md) | Persistencia y aislamiento | 01 | BR-05, BR-06, BR-07 | AT-X01/09, roles y migraciones reproducibles | SQL borrador sin ejecución acreditada |
 | [F03](phases/F03-seguridad-identidad.md) | Identidad y permisos | 02 | BR-05, BR-08, BR-09 | AT-X01/02/10, OIDC, MFA y revocación | Sin autenticación de servidor |
 | [F04](phases/F04-core-institucional.md) | Core institucional | 02,03 | BR-05, BR-10, BR-11 | Onboarding, scopes y auditoría | Áreas de demo únicamente |

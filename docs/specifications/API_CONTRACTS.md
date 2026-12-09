@@ -1,6 +1,6 @@
 # AULENTIS — Contratos API v1.0 (diseño candidato)
 
-No existe API de servidor implementada en la demo. Este documento fija las convenciones a validar en F00/F01 y completar por dominio; las rutas candidatas específicas se detallan en cada fase. No presentar estos endpoints como disponibles.
+F01 introduce únicamente health/live y health/ready; no existe API de negocio implementada en la demo. Este documento fija las convenciones a validar en F00/F01 y completar por dominio; las rutas candidatas específicas se detallan en cada fase. No presentar otros endpoints candidatos como disponibles.
 
 ## Contratos transversales
 - Base /api/v1; JSON UTF-8; OpenAPI y esquemas versionados. Identificadores UUID opacos. Instantes ISO 8601 UTC, fechas civiles YYYY-MM-DD, timezone IANA. Money = {amountMinor: entero seguro o string decimal entero según contrato, currency: ISO 4217}; nunca número flotante autoritativo.

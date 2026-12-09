@@ -9,3 +9,6 @@ Reject unsupported formulas, macros and external connections. Do not execute spr
 Opt-in, minimum necessary data, allowlisted tools, context-bound permissions and human confirmation for writes. No payment approval, grade edits or destructive actions by AI. Verify vendor data processing and residency terms.
 ## Release blockers
 Threat model; dependency lock and audit; cross-tenant and field authorization tests; session tests; restore drill; external security review; legal review of Mexico privacy obligations; university agreement and approved retention.
+
+## F01 — Fundación sintética
+API limitada a health, sin conexión a datos; logs de ruta allowlist, estado, duración y UUID de correlación. El modo no demo se rechaza. No se aceptan headers de identidad ni se habilitan datos reales. CI requiere lockfile, auditoría y licencias; la auditoría y revisión formal deben verificarse antes del cierre.

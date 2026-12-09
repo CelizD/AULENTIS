@@ -9,7 +9,7 @@ Formato: objetivo, condiciones de entrada, alcance y exclusiones, diseño/contra
 | Fase | Plan | Bloques | Estado inicial |
 |---|---|---:|---|
 | F00 | [Gobierno y alcance](F00-especificaciones.md) | 6 | Borradores; discovery externo pendiente |
-| F01 | [Repositorio y arquitectura](F01-arquitectura-base.md) | 6 | Prototipo y CI inicial; sin lockfile/monorepo |
+| F01 | [Repositorio y arquitectura](F01-arquitectura-base.md) | 6 | Fundación modular en validación (ver acta F01) |
 | F02 | [Persistencia y aislamiento](F02-base-datos.md) | 6 | SQL borrador sin ejecución acreditada |
 | F03 | [Identidad y permisos](F03-seguridad-identidad.md) | 6 | Sin autenticación de servidor |
 | F04 | [Core institucional](F04-core-institucional.md) | 6 | Áreas de demo únicamente |

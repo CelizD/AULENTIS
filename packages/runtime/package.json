@@ -1,0 +1,10 @@
+{
+  "name": "@aulentis/runtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./index.mjs",
+  "dependencies": {
+    "@aulentis/contracts": "workspace:*"
+  }
+}

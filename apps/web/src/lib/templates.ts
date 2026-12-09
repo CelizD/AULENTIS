@@ -1,4 +1,4 @@
-import type {Field,Entry} from "./engine.mjs";
+import type {Field,Entry} from "@aulentis/domain";
 export type AppDefinition={id:string;name:string;area:string;fields:Field[];steps:string[];records:Entry[]};
 const f=(id:string,label:string,type:Field["type"]="text",required=true):Field=>({id,label,type,required});
 export const templates:AppDefinition[]=[

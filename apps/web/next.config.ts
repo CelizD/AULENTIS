@@ -1,5 +1,7 @@
+import path from "node:path";
 import type { NextConfig } from "next";
-const config: NextConfig = { poweredByHeader: false, async headers() {
+if ((process.env.AULENTIS_MODE ?? "demo") !== "demo") throw new Error("Only synthetic demo mode is supported");
+const config: NextConfig = { turbopack: { root: path.resolve(__dirname, "../..") }, poweredByHeader: false, async headers() {
   return [{ source: "/:path*", headers: [
     {key:"X-Content-Type-Options",value:"nosniff"},
     {key:"Referrer-Policy",value:"strict-origin-when-cross-origin"},

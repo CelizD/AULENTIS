@@ -5,7 +5,7 @@ Referencia comprobada: main SHA 61f8790934fcda8b08133a473076442959ed56dc, [CI 48
 | Fase | Estado | Observación |
 |---|---|---|
 | F00 | PARCIAL | Borradores; discovery externo pendiente |
-| F01 | PARCIAL | Prototipo y CI inicial; sin lockfile/monorepo |
+| F01 | CANDIDATO | Fundación modular; 11/11 tests locales; Compose/CI y aprobación pendientes. Ver [acta](F01_FOUNDATION.md). |
 | F02 | PARCIAL | SQL borrador sin ejecución acreditada |
 | F03 | PLANIFICADO | Sin autenticación de servidor |
 | F04 | PARCIAL | Áreas de demo únicamente |
@@ -33,8 +33,8 @@ Referencia comprobada: main SHA 61f8790934fcda8b08133a473076442959ed56dc, [CI 48
 
 ## Evidencia existente
 - tests/engine.test.mjs: seis unitarias para motor simple (dinero, campos/fechas, CSV, escape, workflow secuencial y conflictos horarios).
-- src/app/page.tsx, src/lib/templates.ts: demostración con datos ficticios y localStorage; no hay roles ni backend compartido.
-- database/001_core_draft.sql: diseño propuesto, no ejecución PostgreSQL acreditada.
+- apps/web/src/app/page.tsx, apps/web/src/lib/templates.ts: demostración con datos ficticios y localStorage; no hay roles ni backend compartido.
+- packages/database/001_core_draft.sql: diseño propuesto, no ejecución PostgreSQL acreditada.
 - .github/workflows/ci.yml: CI inicial exitoso; dependencias sin lockfile. No acredita carga, seguridad, integración, E2E ni piloto.
 
 ## Siguiente orden

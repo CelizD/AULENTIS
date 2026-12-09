@@ -9,3 +9,6 @@
 - ADR-008: Production APIs use OpenAPI, typed contracts, versioning, pagination, idempotency and audited mutations.
 - ADR-009: Future worker with Redis/BullMQ, bounded retries and dead-letter handling. Object storage uses tenant-prefixed keys and access-controlled download.
 - ADR-010: Separate environments; no production secrets in public GitHub; infrastructure configuration and recovery evidence before go-live.
+
+## Foundation implementation (F01 candidate)
+Workspace boundaries: web imports only browser-safe domain and UI; contracts are independent; API and worker can import runtime and contracts; database holds SQL draft only. Runtime owns configuration and logging. Health is the sole HTTP surface. See [F01 technical record](progress/F01_FOUNDATION.md). The ADR register is canonical for phase numbering.
