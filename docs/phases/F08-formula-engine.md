@@ -1,28 +1,104 @@
-# F08 — Motor de fórmulas
+# F08 — Motor de fórmulas y reglas de cálculo
 
-**Estado inicial:** Parcial: cálculo monetario en centavos y validaciones; no hay lenguaje general.
+**AULENTIS · Plan de implementación v1.0 · Estado:** propuesta técnica; fase no cerrada.  
+**Base de referencia:** [Master Specification](../MASTER_SPECIFICATION.md), [Roadmap](../ROADMAP.md), [Arquitectura](../ARCHITECTURE.md), [Seguridad](../SECURITY.md).  
+**Dependencias:** F06, F07.  
+**Situación comprobada / alcance actual:** Existe parseMoney y multiplyMoney básico; no hay AST ni fórmulas persistentes.
 
-**Dependencias:** F06, F07
+## 01. Objetivo y alcance
+Ejecutar cálculos reproducibles y explicables equivalentes a las reglas aprobadas en las hojas de cálculo.
 
-## Trabajo de implementación
-- [ ] F08.01 Definir AST de operadores y funciones permitidas, tipos y coerciones.
-- [ ] F08.02 Validar dependencias, ciclos, precisión decimal y redondeos.
-- [ ] F08.03 Versionar fórmulas y recalcular de forma determinista.
-- [ ] F08.04 Pruebas de límites, división cero, moneda y resultados comparados con ejemplos aprobados.
+**Incluye / límites:** Operadores y funciones deterministas; no JavaScript arbitrario, macros ni llamadas externas.
 
-## Entregables obligatorios
-- Motor tipado sin eval
-- Catálogo de funciones y reglas de redondeo
-- Pruebas de precisión
+## 02. Condiciones de entrada
+- Revisión del SHA base, interfaces existentes y estado real de dependencias (F06, F07).
+- Decisiones técnicas y de negocio necesarias documentadas; fixtures sintéticos y responsables identificados.
+- No inferir requisitos de CESUN ni introducir datos reales. Si existe bloqueo crítico, registrarlo antes de implementar.
 
-## Criterios de aceptación
-- [ ] Expresiones inválidas o cíclicas son rechazadas
-- [ ] Misma entrada y versión producen mismo resultado
-- [ ] Revisar código, documentación, pruebas aplicables y CI del commit de cierre.
+## 03. Diseño técnico y contratos
+**Modelo o artefactos objetivo:** formula_definitions, formula_versions, dependency_edges, calculation_runs, calculation_errors.
 
-## Registro de evidencias
-- Commit/PR de implementación: pendiente de vincular.
-- Pruebas y resultados: pendientes de acreditar para el cierre.
-- Responsable de aceptación: por designar.
+**Interfaces candidatas:** /formulas/validate, /evaluate, /publish, /recalculate; AST tipado, inputs y salida con versión y precisión. Las rutas son propuestas, no endpoints implementados; su contrato debe quedar versionado antes de integrarse.
 
-Esta ficha define trabajo y criterios de cierre; no certifica que la fase esté terminada. No utilizar información real de CESUN sin autorización.
+**Reglas e invariantes:** Sin eval/Function; ciclos rechazados; moneda en unidades menores con código ISO; precisión decimal explícita; errores no se convierten a cero.
+
+## 04. Work breakdown y aceptación por bloque
+Los identificadores F08.01–F08.06 son estables. Cada bloque requiere cambio real, prueba y referencia a evidencia. Prioridad Must; no introducir Should/Could hasta verificar el mínimo.
+
+### F08.01 — Lenguaje y tipos
+- **RF-08.01 / prioridad:** Must.
+- **Implementación:** Definir AST con literales, referencias, aritmética, comparación, IF, SUM/ROUND y funciones permitidas; gramática y límites.
+- **Entregable:** Especificación y parser/validador.
+- **AT-F08.01:** Operador no permitido, referencia desconocida y AST profundo se rechazan.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+
+### F08.02 — Dinero y precisión
+- **RF-08.02 / prioridad:** Must.
+- **Implementación:** Definir decimal exacto y reglas de redondeo por dominio, moneda explícita y no mezcla sin conversión aprobada.
+- **Entregable:** Money/Decimal del dominio y casos de frontera.
+- **AT-F08.02:** 0.1+0.2 monetario exacto; exceso de precisión o mezcla MXN/USD devuelve error.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+
+### F08.03 — Dependencias
+- **RF-08.03 / prioridad:** Must.
+- **Implementación:** Construir grafo, orden topológico, validación de ciclos y dependencias de versión; invalidación selectiva.
+- **Entregable:** Compilador y pruebas de grafos.
+- **AT-F08.03:** Ciclo directo/indirecto detectado; cambios recalculan solo dependientes.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+
+### F08.04 — Evaluación y errores
+- **RF-08.04 / prioridad:** Must.
+- **Implementación:** Evaluador puro con presupuesto de operaciones, división cero y null explícitos; explicar entradas y resultado.
+- **Entregable:** Evaluador y errores tipados.
+- **AT-F08.04:** Mismas entradas/versiones producen mismo resultado; límite de operaciones interrumpe evaluación segura.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+
+### F08.05 — Publicación y recalculación
+- **RF-08.05 / prioridad:** Must.
+- **Implementación:** Versionar fórmulas, conservar snapshots, recalcular por trabajo idempotente con revisión y reporte de diferencias.
+- **Entregable:** API, worker y UI de explicación.
+- **AT-F08.05:** Publicación nueva no sobrescribe resultados históricos; lote interrumpido se reanuda sin duplicar.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+
+### F08.06 — Paridad y aceptación
+- **RF-08.06 / prioridad:** Must · puerta de cierre.
+- **Implementación:** Comparar fixtures anonimizados aprobados y ejemplos sintéticos de pago docente, totales y porcentajes.
+- **Entregable:** Golden tests y reporte de discrepancias.
+- **AT-F08.06:** AT-X05: resultados coinciden con reglas aprobadas; discrepancia no explicada bloquea cierre.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+
+## 05. Casos de prueba y trazabilidad
+| Requisito | Bloque | Caso | Resultado |
+|---|---|---|---|
+| RF-08.01 | F08.01 | AT-F08.01: Lenguaje y tipos | Pendiente |
+| RF-08.02 | F08.02 | AT-F08.02: Dinero y precisión | Pendiente |
+| RF-08.03 | F08.03 | AT-F08.03: Dependencias | Pendiente |
+| RF-08.04 | F08.04 | AT-F08.04: Evaluación y errores | Pendiente |
+| RF-08.05 | F08.05 | AT-F08.05: Publicación y recalculación | Pendiente |
+| RF-08.06 | F08.06 | AT-F08.06: Paridad y aceptación | Pendiente |
+
+Aplicar casos transversales de [Testing Specification](../specifications/TESTING_SPECIFICATION.md) según el dominio y las puertas comunes de [Release gates](../specifications/RELEASE_GATES.md). Las unitarias del prototipo no acreditan escenarios de integración, concurrencia, aislamiento ni piloto.
+
+## 06. Entrega, migración y reversión
+- Implementar en rama corta desde main; PR enlazado a bloques; versionar contratos, migraciones, documentación y pruebas.
+- Antes de cualquier cambio de datos, probar upgrade y reversión en entorno aislado; nunca revertir destruyendo datos históricos. Feature flag de servidor si el módulo está incompleto.
+- Ejecutar lint, typecheck, build, unitarias e integración/E2E según riesgo; adjuntar CI del SHA exacto, evidencia de pruebas negativas y revisión de dependencias.
+
+## 07. Puerta de salida / acta
+- [ ] Bloques F08.01–F08.06 implementados y trazados.
+- [ ] Casos AT de esta fase y transversales aplicables ejecutados y aprobados.
+- [ ] Contratos, riesgos, auditoría, permisos y documentación revisados.
+- [ ] CI verde en SHA de cierre; rollback y soporte documentados.
+- [ ] Acta con propietario, ingeniería y seguridad cuando corresponda; pendientes aceptados no pueden incluir riesgos críticos.
+
+## 08. Registro de evidencias
+| Bloque | PR / SHA | Pruebas | Estado | Responsable |
+|---|---|---|---|---|
+| F08.01 | — | — | No acreditado | Por asignar |
+| F08.02 | — | — | No acreditado | Por asignar |
+| F08.03 | — | — | No acreditado | Por asignar |
+| F08.04 | — | — | No acreditado | Por asignar |
+| F08.05 | — | — | No acreditado | Por asignar |
+| F08.06 | — | — | No acreditado | Por asignar |
+
+No marcar una fase cerrada por la presencia de esta especificación. El código existente debe auditarse contra estos criterios antes de reclasificar cualquier bloque.

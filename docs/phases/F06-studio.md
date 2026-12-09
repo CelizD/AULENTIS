@@ -1,28 +1,104 @@
-# F06 — Constructor de aplicaciones
+# F06 — Studio: constructor low-code de aplicaciones
 
-**Estado inicial:** Parcial: formulario dinámico local con tipos básicos y plantillas.
+**AULENTIS · Plan de implementación v1.0 · Estado:** propuesta técnica; fase no cerrada.  
+**Base de referencia:** [Master Specification](../MASTER_SPECIFICATION.md), [Roadmap](../ROADMAP.md), [Arquitectura](../ARCHITECTURE.md), [Seguridad](../SECURITY.md).  
+**Dependencias:** F02–F05.  
+**Situación comprobada / alcance actual:** Constructor básico local y motor de validación; sin persistencia ni versiones reales.
 
-**Dependencias:** F02–F05
+## 01. Objetivo y alcance
+Crear aplicaciones internas con esquemas, formularios y registros versionados, evitando programación arbitraria.
 
-## Trabajo de implementación
-- [ ] F06.01 Diseñar entidades, campos, relaciones y vistas con esquemas validados.
-- [ ] F06.02 Crear editor, previsualización, borrador y publicación inmutable por versión.
-- [ ] F06.03 Gestionar permisos por campo y registro y migraciones compatibles.
-- [ ] F06.04 Implementar API de registros, edición, paginación y auditoría.
+**Incluye / límites:** Campos, relaciones, vistas y registros. Las fórmulas generales llegan en F08 y los flujos durables en F09.
 
-## Entregables obligatorios
-- Editor de aplicaciones persistente
-- Esquemas versionados y motor de validación
-- Pruebas de compatibilidad
+## 02. Condiciones de entrada
+- Revisión del SHA base, interfaces existentes y estado real de dependencias (F02–F05).
+- Decisiones técnicas y de negocio necesarias documentadas; fixtures sintéticos y responsables identificados.
+- No inferir requisitos de CESUN ni introducir datos reales. Si existe bloqueo crítico, registrarlo antes de implementar.
 
-## Criterios de aceptación
-- [ ] Una modificación no altera registros históricos
-- [ ] Campos obligatorios se validan también en servidor
-- [ ] Revisar código, documentación, pruebas aplicables y CI del commit de cierre.
+## 03. Diseño técnico y contratos
+**Modelo o artefactos objetivo:** apps, entities, schema_versions, fields, form_versions, views, records, record_revisions, relations.
 
-## Registro de evidencias
-- Commit/PR de implementación: pendiente de vincular.
-- Pruebas y resultados: pendientes de acreditar para el cierre.
-- Responsable de aceptación: por designar.
+**Interfaces candidatas:** /studio/apps, /schemas, /publish, /records, /views; revisión esperada y paginación. Las rutas son propuestas, no endpoints implementados; su contrato debe quedar versionado antes de integrarse.
 
-Esta ficha define trabajo y criterios de cierre; no certifica que la fase esté terminada. No utilizar información real de CESUN sin autorización.
+**Reglas e invariantes:** Schema publicado es inmutable; cada registro referencia versión; cambios incompatibles exigen migración explícita; validación y permisos siempre en servidor.
+
+## 04. Work breakdown y aceptación por bloque
+Los identificadores F06.01–F06.06 son estables. Cada bloque requiere cambio real, prueba y referencia a evidencia. Prioridad Must; no introducir Should/Could hasta verificar el mínimo.
+
+### F06.01 — Modelo y tipos
+- **RF-06.01 / prioridad:** Must.
+- **Implementación:** Definir campos text, integer, decimal, money, date, boolean, enum, relation, attachment y restricciones; limitar profundidad y tamaños.
+- **Entregable:** Contrato de schema y catálogo de tipos.
+- **AT-F06.01:** Rechazar claves duplicadas, campos reservados, relaciones externas y valores fuera de rango.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+
+### F06.02 — Editor y previsualización
+- **RF-06.02 / prioridad:** Must.
+- **Implementación:** Construir editor de campos, secciones, orden, validaciones, dependencias y visibilidad condicional con operadores allowlist.
+- **Entregable:** UI Studio con borrador guardado.
+- **AT-F06.02:** Previsualizar no crea registros reales; guardar conserva orden y validaciones.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+
+### F06.03 — Publicación y versiones
+- **RF-06.03 / prioridad:** Must.
+- **Implementación:** Separar draft/published/retired; snapshot inmutable; comparar cambios compatibles y bloquear incompatibles sin plan.
+- **Entregable:** Servicio publish y diff de versiones.
+- **AT-F06.03:** Editar borrador no altera formulario publicado; registro antiguo se interpreta con su versión.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+
+### F06.04 — Registros y relaciones
+- **RF-06.04 / prioridad:** Must.
+- **Implementación:** CRUD autorizado, soft-delete según política, revisiones, relación tenant-safe, búsqueda y vistas tabla/Kanban/calendario.
+- **Entregable:** API y UI de registro con historial.
+- **AT-F06.04:** Validación idéntica para API e importador; revisión obsoleta devuelve conflicto sin pérdida.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+
+### F06.05 — Permisos y cuotas
+- **RF-06.05 / prioridad:** Must.
+- **Implementación:** Aplicar lectura/escritura por app/registro/campo, límites de tamaño y número; ocultar campos en exportación.
+- **Entregable:** Policies y pruebas negativas.
+- **AT-F06.05:** Usuario no autorizado no accede a valor oculto ni mediante filtros o exportación.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+
+### F06.06 — Migración y pruebas
+- **RF-06.06 / prioridad:** Must · puerta de cierre.
+- **Implementación:** Definir mapeo versionado, simulación, ejecución por lote y rollback; probar ciclo crear→publicar→capturar→editar.
+- **Entregable:** E2E y reporte de migración.
+- **AT-F06.06:** AT-X03: nuevo schema no modifica historia; conflicto y acceso cruzado se rechazan.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+
+## 05. Casos de prueba y trazabilidad
+| Requisito | Bloque | Caso | Resultado |
+|---|---|---|---|
+| RF-06.01 | F06.01 | AT-F06.01: Modelo y tipos | Pendiente |
+| RF-06.02 | F06.02 | AT-F06.02: Editor y previsualización | Pendiente |
+| RF-06.03 | F06.03 | AT-F06.03: Publicación y versiones | Pendiente |
+| RF-06.04 | F06.04 | AT-F06.04: Registros y relaciones | Pendiente |
+| RF-06.05 | F06.05 | AT-F06.05: Permisos y cuotas | Pendiente |
+| RF-06.06 | F06.06 | AT-F06.06: Migración y pruebas | Pendiente |
+
+Aplicar casos transversales de [Testing Specification](../specifications/TESTING_SPECIFICATION.md) según el dominio y las puertas comunes de [Release gates](../specifications/RELEASE_GATES.md). Las unitarias del prototipo no acreditan escenarios de integración, concurrencia, aislamiento ni piloto.
+
+## 06. Entrega, migración y reversión
+- Implementar en rama corta desde main; PR enlazado a bloques; versionar contratos, migraciones, documentación y pruebas.
+- Antes de cualquier cambio de datos, probar upgrade y reversión en entorno aislado; nunca revertir destruyendo datos históricos. Feature flag de servidor si el módulo está incompleto.
+- Ejecutar lint, typecheck, build, unitarias e integración/E2E según riesgo; adjuntar CI del SHA exacto, evidencia de pruebas negativas y revisión de dependencias.
+
+## 07. Puerta de salida / acta
+- [ ] Bloques F06.01–F06.06 implementados y trazados.
+- [ ] Casos AT de esta fase y transversales aplicables ejecutados y aprobados.
+- [ ] Contratos, riesgos, auditoría, permisos y documentación revisados.
+- [ ] CI verde en SHA de cierre; rollback y soporte documentados.
+- [ ] Acta con propietario, ingeniería y seguridad cuando corresponda; pendientes aceptados no pueden incluir riesgos críticos.
+
+## 08. Registro de evidencias
+| Bloque | PR / SHA | Pruebas | Estado | Responsable |
+|---|---|---|---|---|
+| F06.01 | — | — | No acreditado | Por asignar |
+| F06.02 | — | — | No acreditado | Por asignar |
+| F06.03 | — | — | No acreditado | Por asignar |
+| F06.04 | — | — | No acreditado | Por asignar |
+| F06.05 | — | — | No acreditado | Por asignar |
+| F06.06 | — | — | No acreditado | Por asignar |
+
+No marcar una fase cerrada por la presencia de esta especificación. El código existente debe auditarse contra estos criterios antes de reclasificar cualquier bloque.

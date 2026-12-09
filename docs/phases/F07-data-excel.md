@@ -1,28 +1,104 @@
-# F07 — Importación y exportación de Excel
+# F07 — Data: importaciones y exportaciones Excel
 
-**Estado inicial:** Parcial: primera hoja XLSX/CSV, previsualización y exportación CSV local.
+**AULENTIS · Plan de implementación v1.0 · Estado:** propuesta técnica; fase no cerrada.  
+**Base de referencia:** [Master Specification](../MASTER_SPECIFICATION.md), [Roadmap](../ROADMAP.md), [Arquitectura](../ARCHITECTURE.md), [Seguridad](../SECURITY.md).  
+**Dependencias:** F06.  
+**Situación comprobada / alcance actual:** Demo importa primera hoja XLSX/CSV con vista previa; no hay staging durable, mapeo avanzado ni reconciliación.
 
-**Dependencias:** F06
+## 01. Objetivo y alcance
+Migrar hojas de cálculo a datos validados, trazables y reconciliados sin ejecutar contenido activo.
 
-## Trabajo de implementación
-- [ ] F07.01 Analizar hojas, encabezados, tipos y fórmulas sin ejecutar macros.
-- [ ] F07.02 Mapear columnas, previsualizar errores y deduplicar mediante claves aprobadas.
-- [ ] F07.03 Procesar lotes con cuotas, staging, huella, idempotencia y confirmación.
-- [ ] F07.04 Registrar reconciliación, exportación segura y reversión autorizada.
+**Incluye / límites:** XLSX/CSV y exportaciones; no ejecutar VBA, DDE, fórmulas, conexiones remotas ni archivos con macros.
 
-## Entregables obligatorios
-- Importador XLSX/CSV con mapeos
-- Reporte de errores y trazabilidad de lote
-- Pruebas con archivos inválidos y repetidos
+## 02. Condiciones de entrada
+- Revisión del SHA base, interfaces existentes y estado real de dependencias (F06).
+- Decisiones técnicas y de negocio necesarias documentadas; fixtures sintéticos y responsables identificados.
+- No inferir requisitos de CESUN ni introducir datos reales. Si existe bloqueo crítico, registrarlo antes de implementar.
 
-## Criterios de aceptación
-- [ ] Nada se persiste antes de confirmar
-- [ ] No se ejecuta contenido activo; totales reconciliados
-- [ ] Revisar código, documentación, pruebas aplicables y CI del commit de cierre.
+## 03. Diseño técnico y contratos
+**Modelo o artefactos objetivo:** import_jobs, import_files, sheet_mappings, staged_rows, import_errors, batches, record_links, exports.
 
-## Registro de evidencias
-- Commit/PR de implementación: pendiente de vincular.
-- Pruebas y resultados: pendientes de acreditar para el cierre.
-- Responsable de aceptación: por designar.
+**Interfaces candidatas:** POST /imports, /mapping, /preview, /commit, /cancel; GET /imports/{id}/errors; /exports. Estado uploaded→mapped→validated→committing→committed/failed/cancelled. Las rutas son propuestas, no endpoints implementados; su contrato debe quedar versionado antes de integrarse.
 
-Esta ficha define trabajo y criterios de cierre; no certifica que la fase esté terminada. No utilizar información real de CESUN sin autorización.
+**Reglas e invariantes:** Previsualizar no escribe registros; commit idempotente con revisión de schema; fila y lote trazables; límites antes/después de descompresión; neutralizar fórmulas en CSV.
+
+## 04. Work breakdown y aceptación por bloque
+Los identificadores F07.01–F07.06 son estables. Cada bloque requiere cambio real, prueba y referencia a evidencia. Prioridad Must; no introducir Should/Could hasta verificar el mínimo.
+
+### F07.01 — Ingesta segura
+- **RF-07.01 / prioridad:** Must.
+- **Implementación:** Validar extensión y firma, MIME, tamaño, ZIP expandido, hojas/filas/celdas, contraseña y macros; cuarentena y hash SHA-256.
+- **Entregable:** Adaptador streaming con cuotas configurables.
+- **AT-F07.01:** Archivo excedido, cifrado, macro o estructura maliciosa se rechaza sin persistir registros.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+
+### F07.02 — Análisis y mapeo
+- **RF-07.02 / prioridad:** Must.
+- **Implementación:** Detectar hojas, encabezados duplicados, fechas Excel 1900/1904, separadores, números, celdas complejas y fórmulas no admitidas; mapeo explícito.
+- **Entregable:** UI de selección de hoja, mapa versionado y diagnóstico.
+- **AT-F07.02:** Fixture multihoja con fecha y decimal ambiguos pide decisión; no convierte silenciosamente.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+
+### F07.03 — Staging y validación
+- **RF-07.03 / prioridad:** Must.
+- **Implementación:** Normalizar mediante schema_version, claves naturales aprobadas y estrategia duplicados (rechazar/actualizar explícito); mostrar errores por celda.
+- **Entregable:** Staging por lote y reporte descargable.
+- **AT-F07.03:** Fila inválida informa hoja/fila/columna/código; previsualizar no altera destino.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+
+### F07.04 — Confirmación transaccional
+- **RF-07.04 / prioridad:** Must.
+- **Implementación:** Verificar versión, permisos y hash; usar idempotency key, modo atómico por defecto y política de parcialidad aprobada.
+- **Entregable:** Worker y API commit/cancel, control de concurrencia.
+- **AT-F07.04:** Repetir solicitud no duplica; versión obsoleta o fallo transaccional impide escrituras parciales no autorizadas.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+
+### F07.05 — Reconciliación y reversión
+- **RF-07.05 / prioridad:** Must.
+- **Implementación:** Relacionar origen-destino, conteos, importes exactos, errores, ajustes y procedencia; revertir solo sin cambios posteriores o mediante compensación.
+- **Entregable:** Reporte de lote, historial y acción rollback autorizada.
+- **AT-F07.05:** Conteos e importes fuente/destino coinciden; reversión insegura se bloquea.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+
+### F07.06 — Exportaciones y pruebas
+- **RF-07.06 / prioridad:** Must · puerta de cierre.
+- **Implementación:** CSV/XLSX con filtros autorizados, límites, formatos locales explícitos, escapado de fórmulas y descargas auditadas.
+- **Entregable:** Export worker, fixtures válidos/invalidos y E2E Excel→Studio.
+- **AT-F07.06:** AT-X04: reintento idempotente, exportación sin datos ajenos ni fórmulas ejecutables.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+
+## 05. Casos de prueba y trazabilidad
+| Requisito | Bloque | Caso | Resultado |
+|---|---|---|---|
+| RF-07.01 | F07.01 | AT-F07.01: Ingesta segura | Pendiente |
+| RF-07.02 | F07.02 | AT-F07.02: Análisis y mapeo | Pendiente |
+| RF-07.03 | F07.03 | AT-F07.03: Staging y validación | Pendiente |
+| RF-07.04 | F07.04 | AT-F07.04: Confirmación transaccional | Pendiente |
+| RF-07.05 | F07.05 | AT-F07.05: Reconciliación y reversión | Pendiente |
+| RF-07.06 | F07.06 | AT-F07.06: Exportaciones y pruebas | Pendiente |
+
+Aplicar casos transversales de [Testing Specification](../specifications/TESTING_SPECIFICATION.md) según el dominio y las puertas comunes de [Release gates](../specifications/RELEASE_GATES.md). Las unitarias del prototipo no acreditan escenarios de integración, concurrencia, aislamiento ni piloto.
+
+## 06. Entrega, migración y reversión
+- Implementar en rama corta desde main; PR enlazado a bloques; versionar contratos, migraciones, documentación y pruebas.
+- Antes de cualquier cambio de datos, probar upgrade y reversión en entorno aislado; nunca revertir destruyendo datos históricos. Feature flag de servidor si el módulo está incompleto.
+- Ejecutar lint, typecheck, build, unitarias e integración/E2E según riesgo; adjuntar CI del SHA exacto, evidencia de pruebas negativas y revisión de dependencias.
+
+## 07. Puerta de salida / acta
+- [ ] Bloques F07.01–F07.06 implementados y trazados.
+- [ ] Casos AT de esta fase y transversales aplicables ejecutados y aprobados.
+- [ ] Contratos, riesgos, auditoría, permisos y documentación revisados.
+- [ ] CI verde en SHA de cierre; rollback y soporte documentados.
+- [ ] Acta con propietario, ingeniería y seguridad cuando corresponda; pendientes aceptados no pueden incluir riesgos críticos.
+
+## 08. Registro de evidencias
+| Bloque | PR / SHA | Pruebas | Estado | Responsable |
+|---|---|---|---|---|
+| F07.01 | — | — | No acreditado | Por asignar |
+| F07.02 | — | — | No acreditado | Por asignar |
+| F07.03 | — | — | No acreditado | Por asignar |
+| F07.04 | — | — | No acreditado | Por asignar |
+| F07.05 | — | — | No acreditado | Por asignar |
+| F07.06 | — | — | No acreditado | Por asignar |
+
+No marcar una fase cerrada por la presencia de esta especificación. El código existente debe auditarse contra estos criterios antes de reclasificar cualquier bloque.
