@@ -17,8 +17,8 @@
     "typecheck": "pnpm --filter @aulentis/web typecheck && tsc -p tsconfig.json",
     "test": "node --test tests/*.test.mjs",
     "build": "pnpm --filter @aulentis/web build",
-    "format": "prettier --write packages/contracts packages/runtime apps/api apps/worker scripts tests/foundation.test.mjs tests/governance.test.mjs packages/database/*.mjs packages/database/tests/*.mjs",
-    "format:check": "prettier --check packages/contracts packages/runtime apps/api apps/worker scripts tests/foundation.test.mjs tests/governance.test.mjs packages/database/*.mjs packages/database/tests/*.mjs",
+    "format": "prettier --write packages/contracts packages/runtime apps/api apps/worker scripts tests/foundation.test.mjs tests/governance.test.mjs packages/database/*.mjs packages/database/tests/*.mjs packages/database/security",
+    "format:check": "prettier --check packages/contracts packages/runtime apps/api apps/worker scripts tests/foundation.test.mjs tests/governance.test.mjs packages/database/*.mjs packages/database/tests/*.mjs packages/database/security",
     "smoke": "node scripts/smoke.mjs",
     "test:db": "bash scripts/test-database.sh"
   },

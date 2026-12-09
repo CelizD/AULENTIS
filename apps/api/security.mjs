@@ -1,0 +1,460 @@
+import { createHash } from "node:crypto";
+import { createRemoteJWKSet, jwtVerify } from "jose";
+import {
+  secret,
+  hash,
+  validTenant,
+  SecurityError,
+} from "@aulentis/database/security/store.mjs";
+/** @typedef {import("@aulentis/database/security/store.mjs").SecurityStore} Store */
+/** @typedef {import("node:http").IncomingMessage} Req */
+/** @typedef {import("node:http").ServerResponse} Res */
+/** @typedef {{issuer:string,clientId:string,origin:string,synthetic?:boolean}} Settings */
+const bad = () => new SecurityError(400, "INVALID_REQUEST");
+const unauthorized = () => new SecurityError(401, "UNAUTHENTICATED");
+/** @param {Settings} settings */
+export function createProvider(settings) {
+  const issuer = new URL(settings.issuer);
+  const origin = new URL(settings.origin);
+  const safe = (/** @type {URL} */ url) =>
+    url.protocol === "https:" ||
+    (settings.synthetic === true &&
+      url.protocol === "http:" &&
+      ["127.0.0.1", "localhost"].includes(url.hostname));
+  if (
+    !safe(issuer) ||
+    !safe(origin) ||
+    origin.origin !== settings.origin ||
+    issuer.search ||
+    issuer.hash ||
+    issuer.username ||
+    issuer.password ||
+    issuer.href.endsWith("/") ||
+    !settings.clientId
+  )
+    throw new Error("Invalid OIDC configuration");
+  const endpoint = issuer.href + "/protocol/openid-connect";
+  const jwks = createRemoteJWKSet(new URL(endpoint + "/certs"), {
+    timeoutDuration: 3000,
+  });
+  const redirectUri = settings.origin + "/auth/callback";
+  return {
+    /** @param {{state:string,nonce:string,challenge:string,mfa?:boolean}} attempt */
+    start(attempt) {
+      const url = new URL(endpoint + "/auth");
+      url.search = new URLSearchParams({
+        client_id: settings.clientId,
+        redirect_uri: redirectUri,
+        response_type: "code",
+        scope: "openid",
+        state: attempt.state,
+        nonce: attempt.nonce,
+        code_challenge: attempt.challenge,
+        code_challenge_method: "S256",
+        prompt: "login",
+        acr_values: attempt.mfa ? "2" : "1",
+      }).toString();
+      if (attempt.mfa)
+        url.searchParams.set(
+          "claims",
+          JSON.stringify({
+            id_token: { acr: { essential: true, values: ["2"] } },
+          }),
+        );
+      return url.href;
+    },
+    /** @param {string} token @param {string} nonce */
+    async verify(token, nonce) {
+      try {
+        const { payload } = await jwtVerify(token, jwks, {
+          issuer: settings.issuer,
+          audience: settings.clientId,
+          algorithms: ["RS256"],
+          requiredClaims: ["sub", "exp", "iat", "nonce", "sid"],
+          maxTokenAge: "5m",
+          clockTolerance: 5,
+        });
+        if (
+          payload.nonce !== nonce ||
+          typeof payload.sub !== "string" ||
+          !payload.sub ||
+          payload.sub.length > 200 ||
+          typeof payload.sid !== "string" ||
+          !payload.sid ||
+          payload.sid.length > 200 ||
+          (Array.isArray(payload.aud) &&
+            payload.aud.length > 1 &&
+            payload.azp !== settings.clientId)
+        )
+          throw unauthorized();
+        // Only provider-configured ACR level 2 qualifies; no client-supplied role or MFA.
+        return {
+          subject: payload.sub,
+          sid: payload.sid,
+          mfa: payload.acr === "2",
+        };
+      } catch {
+        throw unauthorized();
+      }
+    },
+    /** @param {string} code @param {string} verifier @param {string} nonce */
+    async exchange(code, verifier, nonce) {
+      const response = await fetch(endpoint + "/token", {
+        method: "POST",
+        redirect: "error",
+        signal: AbortSignal.timeout(5000),
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          client_id: settings.clientId,
+          redirect_uri: redirectUri,
+          code,
+          code_verifier: verifier,
+        }),
+      });
+      if (!response.ok) throw unauthorized();
+      const data = await response.json();
+      if (typeof data.id_token !== "string") throw unauthorized();
+      return this.verify(data.id_token, nonce);
+    },
+    /** @param {string} token */
+    async verifyLogout(token) {
+      try {
+        const { payload } = await jwtVerify(token, jwks, {
+          issuer: settings.issuer,
+          audience: settings.clientId,
+          algorithms: ["RS256"],
+          requiredClaims: ["iat", "jti", "events"],
+          maxTokenAge: "5m",
+          clockTolerance: 5,
+        });
+        const events = payload.events;
+        const event =
+          events && typeof events === "object"
+            ? /** @type {Record<string,unknown>} */ (events)[
+                "http://schemas.openid.net/event/backchannel-logout"
+              ]
+            : undefined;
+        if (
+          payload.nonce !== undefined ||
+          typeof payload.jti !== "string" ||
+          !payload.jti ||
+          payload.jti.length > 200 ||
+          !(
+            (typeof payload.sid === "string" &&
+              payload.sid.length > 0 &&
+              payload.sid.length <= 200) ||
+            (typeof payload.sub === "string" &&
+              payload.sub.length > 0 &&
+              payload.sub.length <= 200)
+          ) ||
+          !events ||
+          typeof events !== "object" ||
+          !event ||
+          typeof event !== "object" ||
+          Array.isArray(event)
+        )
+          throw unauthorized();
+        return {
+          receipt: hash(
+            JSON.stringify([settings.issuer, settings.clientId, payload.jti]),
+          ),
+          sid:
+            typeof payload.sid === "string" && payload.sid.length <= 200
+              ? payload.sid
+              : undefined,
+          subject:
+            typeof payload.sub === "string" && payload.sub.length <= 200
+              ? payload.sub
+              : undefined,
+        };
+      } catch {
+        throw unauthorized();
+      }
+    },
+    logout() {
+      const url = new URL(endpoint + "/logout");
+      url.search = new URLSearchParams({
+        client_id: settings.clientId,
+        post_logout_redirect_uri: settings.origin + "/auth",
+      }).toString();
+      return url.href;
+    },
+  };
+}
+/** @param {Req} req @param {string} name */
+function cookie(req, name) {
+  const matches = (req.headers.cookie ?? "")
+    .split(";")
+    .map((v) => v.trim())
+    .filter((v) => v.startsWith(name + "="));
+  return matches.length === 1 ? matches[0].slice(name.length + 1) : "";
+}
+/** @param {Req} req */
+async function body(req) {
+  const type = req.headers["content-type"]?.split(";")[0];
+  if (
+    type !== "application/json" &&
+    type !== "application/x-www-form-urlencoded"
+  )
+    throw bad();
+  let bytes = 0;
+  const chunks = [];
+  for await (const chunk of req) {
+    bytes += chunk.length;
+    if (bytes > 4096) throw new SecurityError(413, "TOO_LARGE");
+    chunks.push(chunk);
+  }
+  const raw = Buffer.concat(chunks).toString("utf8");
+  try {
+    const data =
+      type === "application/json"
+        ? JSON.parse(raw)
+        : Object.fromEntries(new URLSearchParams(raw));
+    if (!data || typeof data !== "object" || Array.isArray(data)) throw bad();
+    return data;
+  } catch {
+    throw bad();
+  }
+}
+/** @param {unknown} value @param {number} max */
+function bounded(value, max) {
+  if (typeof value !== "string" || !value.length || value.length > max)
+    throw bad();
+  return value;
+}
+/** @param {Settings} settings @param {Store} store @param {ReturnType<typeof createProvider>} [provider] */
+export function securityHandler(
+  settings,
+  store,
+  provider = createProvider(settings),
+) {
+  const attemptName = settings.synthetic ? "aul-attempt" : "__Host-aul-attempt";
+  const sessionName = settings.synthetic ? "aul-session" : "__Host-aul-session";
+  const ttl = 300000;
+  /** @type {Map<string,{tenant:string,invitation?:string,state:string,nonce:string,verifier:string,expires:number,mfa?:boolean}>} */
+  const attempts = new Map();
+  /** @param {string} name @param {string} value @param {number} age */
+  const setCookie = (name, value, age) =>
+    name +
+    "=" +
+    value +
+    "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" +
+    age +
+    (settings.synthetic ? "" : "; Secure");
+  /** @param {Req} req @param {Res} res @param {string} requestId */
+  return async (req, res, requestId) => {
+    let url;
+    try {
+      url = new URL(req.url ?? "/", settings.origin);
+    } catch {
+      return false;
+    }
+    if (
+      !url.pathname.startsWith("/auth") &&
+      !url.pathname.startsWith("/api/v1/")
+    )
+      return false;
+    const headers = {
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+      "content-security-policy": `default-src 'none'; connect-src 'self'; form-action 'self' ${new URL(settings.issuer).origin}; frame-ancestors 'none'; base-uri 'none'`,
+      "x-request-id": requestId,
+    };
+    /** @param {number} status @param {unknown} value @param {Record<string,string|string[]>} [extra] */
+    const send = (status, value, extra = {}) => {
+      res.writeHead(status, {
+        ...headers,
+        "content-type": "application/json; charset=utf-8",
+        ...extra,
+      });
+      res.end(JSON.stringify(value));
+    };
+    /** @param {string} location @param {string[]} cookies */
+    const redirect = (location, cookies) => {
+      res.writeHead(303, { ...headers, location, "set-cookie": cookies });
+      res.end();
+    };
+    try {
+      const now = Date.now();
+      for (const [k, v] of attempts) if (v.expires <= now) attempts.delete(k);
+      const key =
+        (url.pathname === "/auth/backchannel-logout"
+          ? "backchannel:"
+          : "client:") + (req.socket.remoteAddress ?? "unknown");
+      if (
+        !(await store.consumeRate(hash(JSON.stringify([settings.origin, key]))))
+      )
+        throw new SecurityError(429, "RATE_LIMITED");
+      if (
+        req.method === "POST" &&
+        url.pathname !== "/auth/backchannel-logout" &&
+        req.headers.origin !== settings.origin
+      )
+        throw new SecurityError(403, "ACCESS_DENIED");
+      if (
+        req.method === "POST" &&
+        url.pathname === "/auth/backchannel-logout"
+      ) {
+        const data = await body(req);
+        const identity = await provider.verifyLogout(
+          bounded(data.logout_token, 4000),
+        );
+        await store.revokeProvider(
+          identity.receipt,
+          identity.sid,
+          identity.subject,
+        );
+        send(200, { ok: true });
+        return true;
+      }
+      if (req.method === "GET" && url.pathname === "/auth") {
+        let authenticated = false;
+        const current = cookie(req, sessionName);
+        if (current) {
+          try {
+            await store.me(current);
+            authenticated = true;
+          } catch (e) {
+            if (!(e instanceof SecurityError) || e.status !== 401) throw e;
+          }
+        }
+        res.writeHead(200, {
+          ...headers,
+          // Same-origin form submissions must carry Origin; never send referrers to IdP.
+          "referrer-policy": "same-origin",
+          "content-type": "text/html; charset=utf-8",
+        });
+        res.end(
+          authenticated
+            ? '<!doctype html><html lang="es"><meta charset="utf-8"><title>AULENTIS · Sesión</title><h1>Sesión activa</h1><p><a href="/api/v1/me">Mi identidad</a> · <a href="/api/v1/security-notices">Avisos de seguridad</a></p><form method="post" action="/auth/logout"><button>Cerrar sesión</button></form></html>'
+            : '<!doctype html><html lang="es"><meta charset="utf-8"><title>AULENTIS · Acceso</title><h1>Acceso institucional</h1><form method="post" action="/auth/login"><label>Institución (UUID) <input name="tenant" required></label><label>Invitación (opcional) <input name="invitation" autocomplete="off"></label><label><input type="checkbox" name="mfa" value="true"> Acceso privilegiado (MFA)</label><button>Ingresar con el proveedor</button></form><p>Para recuperar acceso, inicia sesión y usa la recuperación del proveedor. Si la cuenta existe, el proveedor procesa la solicitud.</p></html>',
+        );
+        return true;
+      }
+      if (req.method === "POST" && url.pathname === "/auth/login") {
+        const data = await body(req);
+        if (!validTenant(data.tenant) || attempts.size >= 1000) throw bad();
+        const invitation = data.invitation
+          ? bounded(data.invitation, 43)
+          : undefined;
+        const id = secret(),
+          state = secret(),
+          nonce = secret(),
+          verifier = secret();
+        attempts.set(id, {
+          tenant: data.tenant,
+          invitation,
+          state,
+          nonce,
+          verifier,
+          mfa: data.mfa === true || data.mfa === "true",
+          expires: now + ttl,
+        });
+        redirect(
+          provider.start({
+            state,
+            nonce,
+            mfa: data.mfa === true || data.mfa === "true",
+            challenge: createHash("sha256")
+              .update(verifier)
+              .digest("base64url"),
+          }),
+          [setCookie(attemptName, id, 300)],
+        );
+        return true;
+      }
+      if (req.method === "GET" && url.pathname === "/auth/callback") {
+        const id = cookie(req, attemptName),
+          attempt = attempts.get(id);
+        attempts.delete(id);
+        if (
+          !attempt ||
+          attempt.expires <= now ||
+          url.searchParams.getAll("state").length !== 1 ||
+          url.searchParams.get("state") !== attempt.state ||
+          url.searchParams.getAll("code").length !== 1 ||
+          url.searchParams.has("error")
+        )
+          throw unauthorized();
+        const identity = await provider.exchange(
+          bounded(url.searchParams.get("code"), 2048),
+          attempt.verifier,
+          attempt.nonce,
+        );
+        if (attempt.mfa && !identity.mfa) throw unauthorized();
+        // Revoke the prior local session on reauthentication before issuing a new token.
+        const previous = cookie(req, sessionName);
+        if (previous)
+          try {
+            await store.logout(previous);
+          } catch (e) {
+            if (!(e instanceof SecurityError) || e.status !== 401) throw e;
+          }
+        const session = await store.login(
+          attempt.tenant,
+          identity,
+          attempt.invitation,
+        );
+        redirect(settings.origin + "/auth", [
+          setCookie(attemptName, "", 0),
+          setCookie(sessionName, session, 1800),
+        ]);
+        return true;
+      }
+      if (req.method === "POST" && url.pathname === "/auth/recovery") {
+        await body(req);
+        send(202, {
+          message: "Si la cuenta existe, sigue el proceso del proveedor.",
+          login: "/auth",
+        });
+        return true;
+      }
+      const session = cookie(req, sessionName);
+      if (req.method === "GET" && url.pathname === "/api/v1/me")
+        send(200, await store.me(session));
+      else if (
+        req.method === "GET" &&
+        url.pathname === "/api/v1/security-notices"
+      )
+        send(200, await store.notices(session));
+      else if (req.method === "GET" && url.pathname === "/api/v1/memberships")
+        send(200, await store.memberships(session));
+      else if (
+        req.method === "GET" &&
+        url.pathname.startsWith("/api/v1/campuses/")
+      )
+        send(200, await store.campus(session, url.pathname.slice(17)));
+      else if (
+        req.method === "POST" &&
+        url.pathname === "/api/v1/invitations"
+      ) {
+        const data = await body(req);
+        send(
+          201,
+          await store.invite(
+            session,
+            bounded(data.subject, 200),
+            bounded(data.role, 20),
+          ),
+        );
+      } else if (
+        req.method === "POST" &&
+        url.pathname === "/api/v1/memberships/suspend"
+      ) {
+        const data = await body(req);
+        send(200, await store.suspend(session, bounded(data.subject, 200)));
+      } else if (req.method === "POST" && url.pathname === "/auth/logout") {
+        await store.logout(session);
+        redirect(provider.logout(), [setCookie(sessionName, "", 0)]);
+      } else send(404, { code: "NOT_FOUND", requestId });
+    } catch (e) {
+      const status = e instanceof SecurityError ? e.status : 503;
+      send(status, {
+        code: e instanceof SecurityError ? e.message : "UNAVAILABLE",
+        requestId,
+      });
+    }
+    return true;
+  };
+}

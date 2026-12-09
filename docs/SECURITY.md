@@ -12,3 +12,6 @@ Threat model; dependency lock and audit; cross-tenant and field authorization te
 
 ## F01 — Fundación sintética
 API limitada a health, sin conexión a datos; logs de ruta allowlist, estado, duración y UUID de correlación. El modo no demo se rechaza. No se aceptan headers de identidad ni se habilitan datos reales. CI requiere lockfile, auditoría y licencias; la auditoría y revisión formal deben verificarse antes del cierre.
+
+## F03 — Frontera de identidad sintética
+API de seguridad opt-in en loopback, sesiones persistentes con hash/TTL, JWT RS256 + issuer/audience/state/nonce/PKCE, CSRF, permisos, revocación idempotente por JTI, recuperación por código de un uso, límites compartidos PostgreSQL y avisos de seguridad; no es servicio productivo. Ver [controles, threat model y pendientes](progress/F03_SECURITY.md).

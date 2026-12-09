@@ -17,18 +17,18 @@ Matriz de especificación y aceptación, no reporte de pruebas ejecutadas. RF id
 | RF-01.04 | [F01.04](F01-arquitectura-base.md) | Ambientes e infraestructura | BR-03, BR-04 | AT-F01.04 | Aprobado por CI 9429433 |
 | RF-01.05 | [F01.05](F01-arquitectura-base.md) | Pipeline y suministro | BR-03, BR-04 | AT-F01.05 | Aprobado por CI 9429433 |
 | RF-01.06 | [F01.06](F01-arquitectura-base.md) | Observabilidad y cierre | BR-03, BR-04 | AT-F01.06 | Aprobado por CI 9429433 |
-| RF-02.01 | [F02.01](F02-base-datos.md) | Migraciones por dominio | BR-05, BR-06, BR-07 | AT-F02.01 | No acreditado |
-| RF-02.02 | [F02.02](F02-base-datos.md) | Instituciones y jerarquía | BR-05, BR-06, BR-07 | AT-F02.02 | No acreditado |
-| RF-02.03 | [F02.03](F02-base-datos.md) | RLS y permisos mínimos | BR-05, BR-06, BR-07 | AT-F02.03 | No acreditado |
-| RF-02.04 | [F02.04](F02-base-datos.md) | Transacciones y concurrencia | BR-05, BR-06, BR-07 | AT-F02.04 | No acreditado |
-| RF-02.05 | [F02.05](F02-base-datos.md) | Auditoría y retención base | BR-05, BR-06, BR-07 | AT-F02.05 | No acreditado |
-| RF-02.06 | [F02.06](F02-base-datos.md) | Migración y recuperación | BR-05, BR-06, BR-07 | AT-F02.06 | No acreditado |
-| RF-03.01 | [F03.01](F03-seguridad-identidad.md) | Autenticación e identidad | BR-05, BR-08, BR-09 | AT-F03.01 | No acreditado |
-| RF-03.02 | [F03.02](F03-seguridad-identidad.md) | RBAC/ABAC y contexto | BR-05, BR-08, BR-09 | AT-F03.02 | No acreditado |
-| RF-03.03 | [F03.03](F03-seguridad-identidad.md) | MFA y revocación | BR-05, BR-08, BR-09 | AT-F03.03 | No acreditado |
-| RF-03.04 | [F03.04](F03-seguridad-identidad.md) | Invitaciones y recuperación | BR-05, BR-08, BR-09 | AT-F03.04 | No acreditado |
-| RF-03.05 | [F03.05](F03-seguridad-identidad.md) | Auditoría y protección de borde | BR-05, BR-08, BR-09 | AT-F03.05 | No acreditado |
-| RF-03.06 | [F03.06](F03-seguridad-identidad.md) | Verificación integrada | BR-05, BR-08, BR-09 | AT-F03.06 | No acreditado |
+| RF-02.01 | [F02.01](F02-base-datos.md) | Migraciones por dominio | BR-05, BR-06, BR-07 | AT-F02.01 | PASS sintético / PR #10 |
+| RF-02.02 | [F02.02](F02-base-datos.md) | Instituciones y jerarquía | BR-05, BR-06, BR-07 | AT-F02.02 | PASS sintético / PR #10 |
+| RF-02.03 | [F02.03](F02-base-datos.md) | RLS y permisos mínimos | BR-05, BR-06, BR-07 | AT-F02.03 | PASS sintético / PR #10 |
+| RF-02.04 | [F02.04](F02-base-datos.md) | Transacciones y concurrencia | BR-05, BR-06, BR-07 | AT-F02.04 | PASS sintético / PR #10 |
+| RF-02.05 | [F02.05](F02-base-datos.md) | Auditoría y retención base | BR-05, BR-06, BR-07 | AT-F02.05 | PASS sintético / PR #10 |
+| RF-02.06 | [F02.06](F02-base-datos.md) | Migración y recuperación | BR-05, BR-06, BR-07 | AT-F02.06 | PASS sintético / PR #10 |
+| RF-03.01 | [F03.01](F03-seguridad-identidad.md) | Autenticación e identidad | BR-05, BR-08, BR-09 | AT-F03.01 | Prueba del bloque PASS; alcance parcial |
+| RF-03.02 | [F03.02](F03-seguridad-identidad.md) | RBAC/ABAC y contexto | BR-05, BR-08, BR-09 | AT-F03.02 | Prueba del bloque PASS; alcance parcial |
+| RF-03.03 | [F03.03](F03-seguridad-identidad.md) | MFA y revocación | BR-05, BR-08, BR-09 | AT-F03.03 | Prueba del bloque PASS; alcance parcial |
+| RF-03.04 | [F03.04](F03-seguridad-identidad.md) | Invitaciones y recuperación | BR-05, BR-08, BR-09 | AT-F03.04 | Prueba del bloque PASS; alcance parcial |
+| RF-03.05 | [F03.05](F03-seguridad-identidad.md) | Auditoría y protección de borde | BR-05, BR-08, BR-09 | AT-F03.05 | Prueba del bloque PASS; alcance parcial |
+| RF-03.06 | [F03.06](F03-seguridad-identidad.md) | Verificación integrada | BR-05, BR-08, BR-09 | AT-F03.06 | Bloqueado; AT transversales pendientes |
 | RF-04.01 | [F04.01](F04-core-institucional.md) | Onboarding institucional | BR-05, BR-10, BR-11 | AT-F04.01 | No acreditado |
 | RF-04.02 | [F04.02](F04-core-institucional.md) | Campus y organigrama | BR-05, BR-10, BR-11 | AT-F04.02 | No acreditado |
 | RF-04.03 | [F04.03](F04-core-institucional.md) | Membresías y ámbito | BR-05, BR-10, BR-11 | AT-F04.03 | No acreditado |

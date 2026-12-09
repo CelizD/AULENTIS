@@ -1,1 +1,18 @@
-{"extends":"./tsconfig.base.json","compilerOptions":{"module":"NodeNext","moduleResolution":"NodeNext","allowJs":true,"checkJs":true},"include":["apps/api/**/*.mjs","apps/worker/**/*.mjs","packages/contracts/**/*.mjs","packages/runtime/**/*.mjs"]}
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "allowJs": true,
+    "checkJs": true
+  },
+  "include": [
+    "apps/api/**/*.mjs",
+    "apps/worker/**/*.mjs",
+    "packages/contracts/**/*.mjs",
+    "packages/runtime/**/*.mjs"
+  ],
+  "exclude": [
+    "apps/api/tests/**"
+  ]
+}

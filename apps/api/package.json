@@ -7,7 +7,9 @@
     "start": "node index.mjs"
   },
   "dependencies": {
+    "@aulentis/contracts": "workspace:*",
+    "@aulentis/database": "workspace:*",
     "@aulentis/runtime": "workspace:*",
-    "@aulentis/contracts": "workspace:*"
+    "jose": "6.1.3"
   }
 }

@@ -49,8 +49,8 @@ test("F02 PostgreSQL integration", async (t) => {
         await admin.query(await sql("bootstrap.sql"));
         assert.equal((await migrate(adminUrl, { through: 3 })).length, 3);
         await admin.query(await sql("fixture.sql"));
-        assert.equal((await migrate(adminUrl)).length, 1);
-        assert.deepEqual(await migrate(adminUrl), []);
+        assert.equal((await migrate(adminUrl, { through: 4 })).length, 1);
+        assert.deepEqual(await migrate(adminUrl, { through: 4 }), []);
         const ledger = (
           await admin.query(
             "SELECT name,checksum FROM aulentis.schema_migrations ORDER BY name",

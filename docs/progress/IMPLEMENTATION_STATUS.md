@@ -1,13 +1,13 @@
 # AULENTIS — Estado de implementación
 
-Referencia comprobada: main SHA 61f8790934fcda8b08133a473076442959ed56dc, [CI 48235586515](https://github.com/CelizD/AULENTIS/actions/runs/48235586515) exitoso. Se trata de un prototipo local, no de una plataforma productiva. La ampliación v1.0 es documentación, no ejecución de fases. Estado de cada bloque: no acreditado hasta contrastar evidencia específica.
+Referencia comprobada: main SHA 4e55db6f208af44da3b6628a91ec3ea39a22b5d7, [CI 48304049356](https://github.com/CelizD/AULENTIS/actions/runs/48304049356) exitoso. Se trata de un prototipo local, no de una plataforma productiva. La ampliación v1.0 es documentación, no ejecución de fases. Estado de cada bloque: no acreditado hasta contrastar evidencia específica.
 
 | Fase | Estado | Observación |
 |---|---|---|
 | F00 | CERRADO INTERNO* | Gobierno/alcance sintético aprobado; [acta](F00_GOVERNANCE.md); discovery externo pendiente |
 | F01 | CERRADO TÉCNICO* | 6/6 AT, CI y Compose aprobados; [acta](F01_FOUNDATION.md). |
-| F02 | IMPLEMENTADO EN RAMA | 6 bloques, validación PostgreSQL CI pendiente |
-| F03 | PLANIFICADO | Sin autenticación de servidor |
+| F02 | INTEGRADO A MAIN | 6 bloques, CI 69/69 pasos incluyendo main; [acta técnica](F02_PERSISTENCE.md) |
+| F03 | BLOQUEADO PARA CIERRE | CI 46/46 pasos; F03.06 y aceptación pendientes; [evidencia y pendientes](F03_SECURITY.md) |
 | F04 | PARCIAL | Áreas de demo únicamente |
 | F05 | PARCIAL | CSS responsive inicial |
 | F06 | PARCIAL | Constructor local |
@@ -34,7 +34,7 @@ Referencia comprobada: main SHA 61f8790934fcda8b08133a473076442959ed56dc, [CI 48
 ## Evidencia existente
 - tests/engine.test.mjs: seis unitarias para motor simple (dinero, campos/fechas, CSV, escape, workflow secuencial y conflictos horarios).
 - apps/web/src/app/page.tsx, apps/web/src/lib/templates.ts: demostración con datos ficticios y localStorage; no hay roles ni backend compartido.
-- packages/database/migrations: DDL numerado y prueba PostgreSQL CI pendiente.
+- packages/database/migrations: DDL numerado y prueba PostgreSQL CI aprobada (PR #10 y #11).
 - .github/workflows/ci.yml: CI F01 exitoso; lockfile versionado. No acredita carga, seguridad, integración, E2E ni piloto.
 
 ## Siguiente orden
