@@ -22,7 +22,7 @@ const formAction = (html, id) => {
 const totp = () => {
   const buf = Buffer.alloc(8);
   buf.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
-  const h = createHmac("sha1", Buffer.from("48656c6c6f21deadbeef", "hex"))
+  const h = createHmac("sha1", Buffer.from("JBSWY3DPEHPK3PXP", "utf8"))
     .update(buf)
     .digest();
   return String((h.readUInt32BE(h[19] & 15) & 0x7fffffff) % 1000000).padStart(
@@ -106,10 +106,25 @@ test("F03.06 genuine Keycloak: Code+PKCE, MFA, recovery and provider revocation"
     });
     if (mfa) {
       assert.equal(response.status, 200);
-      response = await formPost(
-        formAction(await response.text(), "kc-otp-login-form"),
-        { otp: totp(), selectedCredentialId: "" },
-      );
+      const otpHtml = await response.text();
+      const selected =
+        otpHtml.match(/name="selectedCredentialId"[^>]*value="([^"]+)"/)?.[1] ??
+        "";
+      response = await formPost(formAction(otpHtml, "kc-otp-login-form"), {
+        otp: totp(),
+        selectedCredentialId: selected,
+      });
+      if (response.status === 200) {
+        const page = await response.text();
+        throw new Error(
+          "OTP did not complete; invalid challenge=" +
+            page.includes("Invalid authenticator code") +
+            ", OTP form=" +
+            page.includes("kc-otp-login-form") +
+            ", required action=" +
+            page.includes("kc-totp-settings-form"),
+        );
+      }
     }
     return finish(response, attempt);
   };
@@ -123,6 +138,7 @@ test("F03.06 genuine Keycloak: Code+PKCE, MFA, recovery and provider revocation"
       "Password-only denied privilege; real OTP step-up succeeds",
       async () => {
         const weak = await login(password);
+        session = weak;
         assert.deepEqual(await (await me(weak)).json(), {
           institutionId: A,
           subject,
@@ -148,6 +164,8 @@ test("F03.06 genuine Keycloak: Code+PKCE, MFA, recovery and provider revocation"
     await t.test(
       "Actual IdP logout revokes local session through backchannel",
       async () => {
+        assert.ok(session);
+        assert.equal((await me(session)).status, 200);
         const kcOrigin = new URL(issuer).origin;
         const result = await fetch(
           kcOrigin + "/realms/master/protocol/openid-connect/token",
@@ -210,7 +228,12 @@ test("F03.06 genuine Keycloak: Code+PKCE, MFA, recovery and provider revocation"
         )?.[1]?.replaceAll("&amp;", "&") ??
         mail.Text?.match(/http[^\s]+login-actions\/action-token[^\s]+/)?.[0];
       assert.ok(action, "Reset action link missing");
-      const change = await visit(action);
+      let change = await visit(action);
+      for (let i = 0; i < 5 && [302, 303].includes(change.status); i++) {
+        const next = new URL(change.headers.get("location"), issuer);
+        assert.equal(next.origin, new URL(issuer).origin);
+        change = await visit(next.href);
+      }
       assert.equal(change.status, 200);
       const updated = await formPost(
         formAction(await change.text(), "kc-passwd-update-form"),
