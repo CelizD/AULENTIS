@@ -24,8 +24,34 @@ const [steps,setSteps]=useState("Responsable");
 const [hours,setHours]=useState("10");
 const [rate,setRate]=useState("200.00");
 const [moneyResult,setMoneyResult]=useState<number|null>(null);
-useEffect(()=>{try{const raw=localStorage.getItem(STORAGE);if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed)&&parsed.length&&parsed.every((x:AppDefinition)=>Array.isArray(x.fields)&&Array.isArray(x.records)&&Array.isArray(x.steps)))setApps(parsed);}}catch{setError("No se pudo recuperar la sesión local.");}finally{setReady(true);}},[]);
-useEffect(()=>{if(ready)try{localStorage.setItem(STORAGE,JSON.stringify(apps));}catch{setError("No se pudo guardar: almacenamiento local lleno o desactivado.");}},[apps,ready]);
+// Load after hydration, in a cancellable browser task. Never overwrite the saved
+// snapshot before the initial read completes.
+useEffect(()=>{
+  const timer=window.setTimeout(()=>{
+    try{
+      const raw=localStorage.getItem(STORAGE);
+      if(raw){
+        const parsed:unknown=JSON.parse(raw);
+        if(!Array.isArray(parsed)||!parsed.length||!parsed.every((x:AppDefinition)=>x&&Array.isArray(x.fields)&&Array.isArray(x.records)&&Array.isArray(x.steps))){
+          throw Error("Formato local inválido");
+        }
+        setApps(parsed);
+      }
+      setReady(true);
+    }catch{
+      setError("No se pudo recuperar la sesión local. Los datos guardados no se sobrescribirán. Restablece la demo si deseas descartarlos.");
+    }
+  },0);
+  return ()=>window.clearTimeout(timer);
+},[]);
+useEffect(()=>{
+  if(!ready)return;
+  try{localStorage.setItem(STORAGE,JSON.stringify(apps));}
+  catch{
+    const timer=window.setTimeout(()=>setError("No se pudo guardar: almacenamiento local lleno o desactivado."),0);
+    return ()=>window.clearTimeout(timer);
+  }
+},[apps,ready]);
 const app=apps.find(a=>a.id===active)||apps[0];
 const records=apps.flatMap(a=>a.records);
 function choose(id:string){setActive(id);setValues({});setPreview([]);setError("");setInfo("");setSection("Aplicaciones");}
@@ -46,6 +72,6 @@ return <div className="shell"><aside className="sidebar"><div className="brand">
 {section==="Importar Excel"&&<section className="panel"><h2>Importar a {app.name}</h2><p>Primera hoja XLSX o CSV. Encabezados: {app.fields.map(f=>f.id).join(", ")}. No se ejecutan fórmulas.</p><label>Archivo<input type="file" accept=".csv,.xlsx" onChange={e=>{const file=e.target.files?.[0];if(file)void importFile(file);}}/></label>{preview.length>0&&previewApp===app.id&&<><p>{preview.length} filas · {preview.filter(p=>p.error).length} errores</p><table><thead><tr><th>Fila</th><th>Validación</th></tr></thead><tbody>{preview.slice(0,50).map(p=><tr key={p.line}><td>{p.line}</td><td>{p.error||JSON.stringify(p.values)}</td></tr>)}</tbody></table><button className="primary" disabled={preview.some(p=>!!p.error)||!ready} onClick={confirmImport}>Confirmar importación</button></>}</section>}
 {section==="Flujos"&&<section className="panel"><h2>Flujo de {app.name}</h2><p className="muted">Secuencia de aprobación de demostración; no aplica permisos de identidad.</p><div className="row"><span className="pill">Borrador</span>{app.steps.map((s,i)=><span key={i}>→ <span className="pill">{i+1}. {s}</span></span>)}<span>→ <span className="pill">Aprobado</span></span></div><p style={{marginTop:20}}>{app.records.filter(r=>r.status==="pending").length} registros pendientes.</p><button onClick={()=>choose(app.id)}>Abrir registros</button></section>}
 {section==="Herramientas"&&<><section className="panel"><h2>Cálculo de horas docentes</h2><div className="fields"><label>Horas enteras<input type="number" min="0" value={hours} onChange={e=>setHours(e.target.value)}/></label><label>Tarifa MXN<input value={rate} onChange={e=>setRate(e.target.value)}/></label></div><button onClick={()=>run(()=>setMoneyResult(multiplyMoney(Number(hours),rate)))}>Calcular</button>{moneyResult!==null&&<p style={{marginTop:16}}>Total ilustrativo: {(moneyResult/100).toLocaleString("es-MX",{style:"currency",currency:"MXN"})}</p>}</section><section className="panel"><h2>Conflictos de horarios</h2><p>Compara los registros de la plantilla de horarios por día, salón, docente o grupo. No genera horarios automáticamente.</p>{(()=>{const list=(apps.find(a=>a.id==="horarios")?.records||[]).map(r=>({id:r.id,day:String(r.values.dia),start:String(r.values.inicio),end:String(r.values.fin),room:String(r.values.salon),teacher:String(r.values.docente),group:String(r.values.grupo)}));const valid=list.filter(x=>/^([01]\d|2[0-3]):[0-5]\d$/.test(x.start)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(x.end)&&x.start<x.end);return <p>{scheduleConflicts(valid).length} pares en conflicto · {list.length-valid.length} horarios inválidos.</p>;})()}<button onClick={()=>choose("horarios")}>Abrir horarios</button></section></>}
-{section==="Configuración"&&<section className="panel"><h2>Datos de demostración</h2><p>El almacenamiento reside únicamente en este navegador. Restablecer elimina todos los datos locales del prototipo.</p><button onClick={()=>{if(window.confirm("¿Eliminar todos los registros locales y aplicaciones personalizadas?")){setApps(templates);choose("compras");}}}>Restablecer demo</button></section>}
+{section==="Configuración"&&<section className="panel"><h2>Datos de demostración</h2><p>El almacenamiento reside únicamente en este navegador. Restablecer elimina todos los datos locales del prototipo.</p><button onClick={()=>{if(window.confirm("¿Eliminar todos los registros locales y aplicaciones personalizadas?")){setApps(templates);setReady(true);choose("compras");}}}>Restablecer demo</button></section>}
 </main></div>;
 }
