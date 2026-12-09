@@ -54,4 +54,4 @@ for i in {1..120}; do
   sleep 2
 done
 curl -fsS "$TEST_KEYCLOAK_ISSUER/.well-known/openid-configuration" >/dev/null
-node --test apps/api/tests/keycloak.integration.mjs
+node --test apps/api/tests/keycloak.integration.mjs || { docker logs "$name-oidc" 2>&1 | grep -E "WARN|ERROR" | sed -E "s/(token|code|session_state)=[^ &]+/\1=REDACTED/g" | tail -20; exit 1; }

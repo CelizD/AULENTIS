@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { test } from "node:test";
+import { decodeJwt } from "jose";
 import { createHmac } from "node:crypto";
 import { createApi } from "../index.mjs";
-import { securityHandler } from "../security.mjs";
+import { createProvider, securityHandler } from "../security.mjs";
 import { createPool } from "@aulentis/database/security/pool.mjs";
 import { createSecurityStore } from "@aulentis/database/security/store.mjs";
 const issuer = process.env.TEST_KEYCLOAK_ISSUER;
@@ -34,12 +35,42 @@ test("F03.06 genuine Keycloak: Code+PKCE, MFA, recovery and provider revocation"
   assert.ok(issuer);
   const admin = createPool(process.env.TEST_DATABASE_URL),
     pool = createPool(process.env.TEST_RUNTIME_URL);
+  const settings = {
+    issuer,
+    origin,
+    clientId: "aulentis-test",
+    synthetic: true,
+  };
+  const provider = createProvider(settings);
+  const originalVerify = provider.verifyLogout.bind(provider);
+  provider.verifyLogout = async (token) => {
+    try {
+      return await originalVerify(token);
+    } catch (e) {
+      try {
+        const p = decodeJwt(token);
+        console.log(
+          "Logout JWT rejected; claim names:",
+          Object.keys(p).sort().join(","),
+          "issuer matches:",
+          p.iss === issuer,
+          "audience matches:",
+          p.aud === "aulentis-test" ||
+            (Array.isArray(p.aud) && p.aud.includes("aulentis-test")),
+        );
+      } catch {}
+      throw e;
+    }
+  };
   const api = createApi({
-    security: securityHandler(
-      { issuer, origin, clientId: "aulentis-test", synthetic: true },
-      createSecurityStore(pool),
-    ),
+    security: securityHandler(settings, createSecurityStore(pool), provider),
     logger: () => {},
+  });
+  api.on("request", (req, res) => {
+    if (req.url === "/auth/backchannel-logout")
+      res.once("finish", () =>
+        console.log("Provider backchannel HTTP status", res.statusCode),
+      );
   });
   api.listen(39031, "127.0.0.1");
   await once(api, "listening");
@@ -235,8 +266,38 @@ test("F03.06 genuine Keycloak: Code+PKCE, MFA, recovery and provider revocation"
         change = await visit(next.href);
       }
       assert.equal(change.status, 200);
+      let changeHtml = await change.text();
+      if (!changeHtml.includes('id="kc-passwd-update-form"')) {
+        const confirm =
+          changeHtml.match(
+            /<a[^>]+href="([^"]+)"[^>]*>[^<]*(?:Click here to proceed|Continue)[^<]*<\/a>/i,
+          )?.[1] ??
+          changeHtml.match(
+            /<a[^>]*id="kc-action-confirm"[^>]*href="([^"]+)"/i,
+          )?.[1] ??
+          changeHtml.match(
+            /href="([^"]*login-actions\/(?:action-token|required-action)[^"]*)"/i,
+          )?.[1];
+        if (confirm) {
+          change = await visit(
+            new URL(confirm.replaceAll("&amp;", "&"), issuer).href,
+          );
+          for (let i = 0; i < 5 && [302, 303].includes(change.status); i++)
+            change = await visit(
+              new URL(change.headers.get("location"), issuer).href,
+            );
+          changeHtml = await change.text();
+        }
+      }
+      if (!changeHtml.includes('id="kc-passwd-update-form"'))
+        console.log(
+          "Reset page element IDs",
+          Array.from(changeHtml.matchAll(/id="([A-Za-z0-9_-]+)"/g), (m) => m[1])
+            .filter((id) => id.startsWith("kc-"))
+            .join(","),
+        );
       const updated = await formPost(
-        formAction(await change.text(), "kc-passwd-update-form"),
+        formAction(changeHtml, "kc-passwd-update-form"),
         { "password-new": newPassword, "password-confirm": newPassword },
       );
       assert.ok([200, 302, 303].includes(updated.status));

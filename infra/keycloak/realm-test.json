@@ -24,7 +24,8 @@
         "post.logout.redirect.uris": "http://127.0.0.1:39031/auth",
         "backchannel.logout.url": "http://127.0.0.1:39031/auth/backchannel-logout",
         "backchannel.logout.session.required": "true"
-      }
+      },
+      "frontchannelLogout": false
     }
   ],
   "users": [
