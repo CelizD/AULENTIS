@@ -3,7 +3,7 @@
 **AULENTIS · Plan de implementación v1.0 · Estado:** propuesta técnica; fase no cerrada.  
 **Base de referencia:** [Master Specification](../MASTER_SPECIFICATION.md), [Roadmap](../ROADMAP.md), [Arquitectura](../ARCHITECTURE.md), [Seguridad](../SECURITY.md).  
 **Dependencias:** F01.  
-**Situación comprobada / alcance actual:** Existe database/001_core_draft.sql sin ejecución acreditada; no es migración productiva.
+**Situación comprobada / alcance actual:** Implementación en rama F02: migraciones numeradas, roles, repositorio y recuperación sintética; pendiente CI y acta.
 
 ## 01. Objetivo y alcance
 Crear la fundación de datos con aislamiento verificable por institución y claves que impidan relaciones cruzadas.
@@ -30,42 +30,42 @@ Los identificadores F02.01–F02.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Definir orden, constraints NOT NULL/UNIQUE/CHECK, FK compuestas, índices y tiempos; trasladar borrador SQL a migraciones numeradas.
 - **Entregable:** DDL versionado y ERD.
 - **AT-F02.01:** Base vacía migra en orden; segunda ejecución del gestor no reaplica ni corrompe.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: implementado, validación CI pendiente.
 
 ### F02.02 — Instituciones y jerarquía
 - **RF-02.02 / prioridad:** Must.
 - **Implementación:** Modelar institución, campus, unidad, membresía y estado; claves naturales por tenant y restricciones de pertenencia.
 - **Entregable:** Esquema base y datos sintéticos A/B.
 - **AT-F02.02:** FK impide asociar un registro de A con campus B; nombres repetidos en tenants distintos son válidos.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: implementado, validación CI pendiente.
 
 ### F02.03 — RLS y permisos mínimos
 - **RF-02.03 / prioridad:** Must.
 - **Implementación:** Crear roles migrador/runtime/lectura; políticas deny-by-default, FORCE RLS donde aplique y contexto por transacción; no usar dueño en API.
 - **Entregable:** SQL de políticas, matriz grants y fixture de roles.
 - **AT-F02.03:** Sin contexto no se lee ni escribe; SELECT/INSERT/UPDATE/DELETE cruzados fallan; conexión reutilizada no conserva contexto.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: implementado, validación CI pendiente.
 
 ### F02.04 — Transacciones y concurrencia
 - **RF-02.04 / prioridad:** Must.
 - **Implementación:** Introducir control de revisión, idempotencia, restricciones únicas, transacciones y outbox; documentar bloqueo y aislamiento.
 - **Entregable:** Pruebas de carreras y repositorios de acceso.
 - **AT-F02.04:** Dos escrituras incompatibles no generan duplicados; rollback revierte datos y evento juntos.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: implementado, validación CI pendiente.
 
 ### F02.05 — Auditoría y retención base
 - **RF-02.05 / prioridad:** Must.
 - **Implementación:** Proteger auditoría contra UPDATE/DELETE del runtime; registrar actor, tenant, acción y correlación sin payload sensible.
 - **Entregable:** Tabla, permisos, política de retención candidata.
 - **AT-F02.05:** Runtime no modifica auditoría histórica; registro fallido no divulga contenido sensible.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: implementado, validación CI pendiente.
 
 ### F02.06 — Migración y recuperación
 - **RF-02.06 / prioridad:** Must · puerta de cierre.
 - **Implementación:** Ejecutar migración desde cero y upgrade con fixtures; backup y restauración en ambiente aislado; documentar reversión por migración.
 - **Entregable:** Logs SQL, hash de migraciones y reporte restore.
 - **AT-F02.06:** AT-X01 y AT-X09 pasan con dos tenants; recuentos y claves restauradas coinciden.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: implementado, validación CI pendiente.
 
 ## 05. Casos de prueba y trazabilidad
 | Requisito | Bloque | Caso | Resultado |
@@ -94,11 +94,11 @@ Aplicar casos transversales de [Testing Specification](../specifications/TESTING
 ## 08. Registro de evidencias
 | Bloque | PR / SHA | Pruebas | Estado | Responsable |
 |---|---|---|---|---|
-| F02.01 | — | — | No acreditado | Por asignar |
-| F02.02 | — | — | No acreditado | Por asignar |
-| F02.03 | — | — | No acreditado | Por asignar |
-| F02.04 | — | — | No acreditado | Por asignar |
-| F02.05 | — | — | No acreditado | Por asignar |
-| F02.06 | — | — | No acreditado | Por asignar |
+| F02.01 | Rama F02 | packages/database/tests; pnpm test:db | Implementado, CI pendiente | Ingeniería |
+| F02.02 | Rama F02 | packages/database/tests; pnpm test:db | Implementado, CI pendiente | Ingeniería |
+| F02.03 | Rama F02 | packages/database/tests; pnpm test:db | Implementado, CI pendiente | Ingeniería |
+| F02.04 | Rama F02 | packages/database/tests; pnpm test:db | Implementado, CI pendiente | Ingeniería |
+| F02.05 | Rama F02 | packages/database/tests; pnpm test:db | Implementado, CI pendiente | Ingeniería |
+| F02.06 | Rama F02 | packages/database/tests; pnpm test:db | Implementado, CI pendiente | Ingeniería |
 
 No marcar una fase cerrada por la presencia de esta especificación. El código existente debe auditarse contra estos criterios antes de reclasificar cualquier bloque.
