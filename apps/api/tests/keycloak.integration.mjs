@@ -1,18 +1,39 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { test } from "node:test";
+import { createHmac } from "node:crypto";
 import { createApi } from "../index.mjs";
 import { securityHandler } from "../security.mjs";
 import { createPool } from "@aulentis/database/security/pool.mjs";
 import { createSecurityStore } from "@aulentis/database/security/store.mjs";
 const issuer = process.env.TEST_KEYCLOAK_ISSUER;
-const origin = "http://127.0.0.1:39031";
-const A = "00000000-0000-4000-8000-000000000001";
-const subject = "00000000-0000-4000-8000-000000000099";
-test("F03.06 genuine Keycloak Authorization Code + PKCE -> API -> PostgreSQL", async () => {
+const origin = "http://127.0.0.1:39031",
+  A = "00000000-0000-4000-8000-000000000001",
+  subject = "00000000-0000-4000-8000-000000000099";
+const password = "Synthetic-only-Password-2026!";
+const newPassword = "Synthetic-only-Changed-2026!";
+const formAction = (html, id) => {
+  const form = html.match(
+    new RegExp('<form[^>]+id="' + id + '"[^>]*>', "i"),
+  )?.[0];
+  assert.ok(form, "Expected provider form " + id);
+  return form.match(/action="([^"]+)"/i)?.[1]?.replaceAll("&amp;", "&");
+};
+const totp = () => {
+  const buf = Buffer.alloc(8);
+  buf.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const h = createHmac("sha1", Buffer.from("48656c6c6f21deadbeef", "hex"))
+    .update(buf)
+    .digest();
+  return String((h.readUInt32BE(h[19] & 15) & 0x7fffffff) % 1000000).padStart(
+    6,
+    "0",
+  );
+};
+test("F03.06 genuine Keycloak: Code+PKCE, MFA, recovery and provider revocation", async (t) => {
   assert.ok(issuer);
-  const admin = createPool(process.env.TEST_DATABASE_URL);
-  const pool = createPool(process.env.TEST_RUNTIME_URL);
+  const admin = createPool(process.env.TEST_DATABASE_URL),
+    pool = createPool(process.env.TEST_RUNTIME_URL);
   const api = createApi({
     security: securityHandler(
       { issuer, origin, clientId: "aulentis-test", synthetic: true },
@@ -22,96 +43,183 @@ test("F03.06 genuine Keycloak Authorization Code + PKCE -> API -> PostgreSQL", a
   });
   api.listen(39031, "127.0.0.1");
   await once(api, "listening");
-  try {
-    await admin.query(
-      "INSERT INTO aulentis.memberships(institution_id,subject,role) VALUES($1,$2,'admin')",
-      [A, subject],
-    );
-    const fetchManual = (url, opts = {}) =>
-      fetch(url, { redirect: "manual", ...opts });
-    const login = await fetchManual(origin + "/auth/login", {
+  const jar = new Map();
+  const manual = (url, opts = {}) =>
+    fetch(url, { redirect: "manual", ...opts });
+  const visit = async (url, opts = {}) => {
+    assert.equal(new URL(url).origin, new URL(issuer).origin);
+    const r = await manual(url, {
+      ...opts,
+      headers: {
+        ...opts.headers,
+        cookie: [...jar].map(([k, v]) => k + "=" + v).join("; "),
+      },
+    });
+    for (const c of r.headers.getSetCookie()) {
+      const [k, ...v] = c.split(";")[0].split("=");
+      jar.set(k, v.join("="));
+    }
+    return r;
+  };
+  const formPost = (url, data) =>
+    visit(url, {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", origin },
-      body: new URLSearchParams({ tenant: A }),
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(data),
+    });
+  const begin = async (mfa = false) => {
+    jar.clear();
+    const login = await manual(origin + "/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json", origin },
+      body: JSON.stringify({ tenant: A, mfa }),
     });
     assert.equal(login.status, 303);
     const attempt = login.headers
       .getSetCookie()
       .find((c) => c.startsWith("aul-attempt="))
       .split(";")[0];
-    const provider = await fetchManual(login.headers.get("location"));
-    assert.equal(provider.status, 200);
-    const html = await provider.text();
-    const form = html.match(/<form[^>]+id="kc-form-login"[^>]*>/i)?.[0];
-    assert.ok(form, "Expected Keycloak login form");
-    const action = form
-      .match(/action="([^"]+)"/i)?.[1]
-      ?.replaceAll("&amp;", "&");
-    assert.ok(action && new URL(action).origin === new URL(issuer).origin);
-    const cookies = provider.headers
-      .getSetCookie()
-      .map((c) => c.split(";")[0])
-      .join("; ");
-    const submitted = await fetchManual(action, {
-      method: "POST",
-      headers: {
-        "content-type": "application/x-www-form-urlencoded",
-        cookie: cookies,
-      },
-      body: new URLSearchParams({
-        username: "synthetic-user",
-        password: "Synthetic-only-Password-2026!",
-        credentialId: "",
-      }),
-    });
-    assert.ok(
-      [302, 303].includes(submitted.status),
-      "Keycloak login did not redirect",
-    );
-    const callback = new URL(submitted.headers.get("location"));
+    const page = await visit(login.headers.get("location"));
+    assert.equal(page.status, 200);
+    return { attempt, html: await page.text() };
+  };
+  const finish = async (r, attempt) => {
+    assert.ok([302, 303].includes(r.status), "Keycloak login did not redirect");
+    const callback = new URL(r.headers.get("location"));
     assert.equal(callback.origin, origin);
     assert.equal(callback.pathname, "/auth/callback");
-    const response = await fetchManual(callback, {
-      headers: { cookie: attempt },
-    });
+    const response = await manual(callback, { headers: { cookie: attempt } });
     assert.equal(response.status, 303, "OIDC callback failed");
-    const session = response.headers
+    return response.headers
       .getSetCookie()
       .find((c) => c.startsWith("aul-session="))
       .split(";")[0];
-    const me = await fetchManual(origin + "/api/v1/me", {
-      headers: { cookie: session },
+  };
+  const me = async (cookie) =>
+    manual(origin + "/api/v1/me", { headers: { cookie } });
+  const login = async (pwd, mfa = false) => {
+    const { attempt, html } = await begin(mfa);
+    let response = await formPost(formAction(html, "kc-form-login"), {
+      username: "synthetic-user",
+      password: pwd,
+      credentialId: "",
     });
-    assert.equal(me.status, 200);
-    assert.deepEqual(await me.json(), {
-      institutionId: A,
-      subject,
-      role: "admin",
-      mfa: false,
-    });
-    const forbidden = await fetchManual(origin + "/api/v1/invitations", {
-      method: "POST",
-      headers: { "content-type": "application/json", origin, cookie: session },
-      body: JSON.stringify({ subject: "new", role: "requester" }),
-    });
-    assert.equal(forbidden.status, 403);
-    const logout = await fetchManual(origin + "/auth/logout", {
-      method: "POST",
-      headers: { origin, cookie: session },
-    });
-    assert.equal(logout.status, 303);
-    assert.equal(
-      new URL(logout.headers.get("location")).origin,
-      new URL(issuer).origin,
+    if (mfa) {
+      assert.equal(response.status, 200);
+      response = await formPost(
+        formAction(await response.text(), "kc-otp-login-form"),
+        { otp: totp(), selectedCredentialId: "" },
+      );
+    }
+    return finish(response, attempt);
+  };
+  try {
+    await admin.query(
+      "INSERT INTO aulentis.memberships(institution_id,subject,role) VALUES($1,$2,'admin')",
+      [A, subject],
     );
-    assert.equal(
-      (
-        await fetchManual(origin + "/api/v1/me", {
-          headers: { cookie: session },
-        })
-      ).status,
-      401,
+    let session;
+    await t.test(
+      "Password-only denied privilege; real OTP step-up succeeds",
+      async () => {
+        const weak = await login(password);
+        assert.deepEqual(await (await me(weak)).json(), {
+          institutionId: A,
+          subject,
+          role: "admin",
+          mfa: false,
+        });
+        const invite = (cookie) =>
+          manual(origin + "/api/v1/invitations", {
+            method: "POST",
+            headers: { "content-type": "application/json", origin, cookie },
+            body: JSON.stringify({
+              subject: "keycloak-probe",
+              role: "requester",
+            }),
+          });
+        assert.equal((await invite(weak)).status, 403);
+        session = await login(password, true);
+        const actor = await (await me(session)).json();
+        assert.equal(actor.mfa, true);
+        assert.equal((await invite(session)).status, 201);
+      },
     );
+    await t.test(
+      "Actual IdP logout revokes local session through backchannel",
+      async () => {
+        const kcOrigin = new URL(issuer).origin;
+        const result = await fetch(
+          kcOrigin + "/realms/master/protocol/openid-connect/token",
+          {
+            method: "POST",
+            body: new URLSearchParams({
+              grant_type: "password",
+              client_id: "admin-cli",
+              username: "synthetic-admin",
+              password: "synthetic-admin-only",
+            }),
+          },
+        );
+        assert.equal(result.status, 200);
+        const { access_token } = await result.json();
+        const logout = await fetch(
+          kcOrigin + "/admin/realms/aulentis-test/users/" + subject + "/logout",
+          {
+            method: "POST",
+            headers: { authorization: "Bearer " + access_token },
+          },
+        );
+        assert.equal(logout.status, 204);
+        for (let i = 0; i < 20; i++) {
+          if ((await me(session)).status === 401) return;
+          await new Promise((r) => setTimeout(r, 250));
+        }
+        assert.fail("Provider logout did not revoke session");
+      },
+    );
+    await t.test("Real password reset via isolated SMTP inbox", async () => {
+      const { html } = await begin();
+      const link = html
+        .match(/href="([^"]*login-actions\/reset-credentials[^"]*)"/i)?.[1]
+        ?.replaceAll("&amp;", "&");
+      assert.ok(link, "Forgot password link absent");
+      const page = await visit(new URL(link, issuer).href);
+      assert.equal(page.status, 200);
+      const reset = await formPost(
+        formAction(await page.text(), "kc-reset-password-form"),
+        { username: "synthetic-user" },
+      );
+      assert.equal(reset.status, 200);
+      let messages = [];
+      for (let i = 0; i < 30; i++) {
+        const inbox = await fetch("http://127.0.0.1:39033/api/v1/messages");
+        if (inbox.ok) {
+          messages = (await inbox.json()).messages ?? [];
+          if (messages.length) break;
+        }
+        await new Promise((r) => setTimeout(r, 500));
+      }
+      assert.ok(messages.length, "No recovery message arrived");
+      const mail = await (
+        await fetch("http://127.0.0.1:39033/api/v1/message/" + messages[0].ID)
+      ).json();
+      const action =
+        mail.HTML?.match(
+          /href="([^"]*login-actions\/action-token[^"]*)"/i,
+        )?.[1]?.replaceAll("&amp;", "&") ??
+        mail.Text?.match(/http[^\s]+login-actions\/action-token[^\s]+/)?.[0];
+      assert.ok(action, "Reset action link missing");
+      const change = await visit(action);
+      assert.equal(change.status, 200);
+      const updated = await formPost(
+        formAction(await change.text(), "kc-passwd-update-form"),
+        { "password-new": newPassword, "password-confirm": newPassword },
+      );
+      assert.ok([200, 302, 303].includes(updated.status));
+      const newSession = await login(newPassword);
+      assert.equal((await me(newSession)).status, 200);
+    });
   } finally {
     await new Promise((resolve) => api.close(resolve));
     await pool.end();

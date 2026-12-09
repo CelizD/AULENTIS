@@ -3,7 +3,7 @@ set -euo pipefail
 # Disposable isolated database and restore; no production URL accepted.
 name="aulentis-f02-${RANDOM}-$$"
 dir="$(mktemp -d)"
-trap 'docker rm -f "$name-oidc" "$name" >/dev/null 2>&1 || true; rm -rf "$dir"' EXIT
+trap 'docker rm -f "$name-mail" "$name-oidc" "$name" >/dev/null 2>&1 || true; rm -rf "$dir"' EXIT
 docker run -d --name "$name" -e POSTGRES_PASSWORD=synthetic-only -p 127.0.0.1::5432 postgres:16 >/dev/null
 for i in {1..60}; do
   if docker exec "$name" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; then break; fi
@@ -44,11 +44,11 @@ export TEST_DATABASE_URL="postgres://postgres:synthetic-only@127.0.0.1:$port/pos
 node --test apps/api/tests/security.integration.mjs
 
 # Real IdP test; separate disposable Keycloak, never a live tenant.
-docker run -d --name "$name-oidc" -p 127.0.0.1::8080 \
+docker run -d --name "$name-mail" --network host -e MP_SMTP_BIND_ADDR=127.0.0.1:39034 -e MP_UI_BIND_ADDR=127.0.0.1:39033 axllent/mailpit:v1.21.8 >/dev/null
+docker run -d --name "$name-oidc" --network host -e KC_BOOTSTRAP_ADMIN_USERNAME=synthetic-admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=synthetic-admin-only \
   -v "$PWD/infra/keycloak/realm-test.json:/opt/keycloak/data/import/realm-test.json:ro" \
-  quay.io/keycloak/keycloak:26.4.7 start-dev --import-realm --hostname-strict=false >/dev/null
-oidc_port="$(docker port "$name-oidc" 8080/tcp | cut -d: -f2)"
-export TEST_KEYCLOAK_ISSUER="http://127.0.0.1:$oidc_port/realms/aulentis-test"
+  quay.io/keycloak/keycloak:26.4.7 start-dev --import-realm --hostname-strict=false --http-host=127.0.0.1 --http-port=39032 >/dev/null
+export TEST_KEYCLOAK_ISSUER="http://127.0.0.1:39032/realms/aulentis-test"
 for i in {1..120}; do
   if curl -fsS "$TEST_KEYCLOAK_ISSUER/.well-known/openid-configuration" >/dev/null 2>&1; then break; fi
   sleep 2

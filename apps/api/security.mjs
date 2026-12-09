@@ -38,7 +38,7 @@ export function createProvider(settings) {
   });
   const redirectUri = settings.origin + "/auth/callback";
   return {
-    /** @param {{state:string,nonce:string,challenge:string}} attempt */
+    /** @param {{state:string,nonce:string,challenge:string,mfa?:boolean}} attempt */
     start(attempt) {
       const url = new URL(endpoint + "/auth");
       url.search = new URLSearchParams({
@@ -51,7 +51,15 @@ export function createProvider(settings) {
         code_challenge: attempt.challenge,
         code_challenge_method: "S256",
         prompt: "login",
+        acr_values: attempt.mfa ? "2" : "1",
       }).toString();
+      if (attempt.mfa)
+        url.searchParams.set(
+          "claims",
+          JSON.stringify({
+            id_token: { acr: { essential: true, values: ["2"] } },
+          }),
+        );
       return url.href;
     },
     /** @param {string} token @param {string} nonce */
@@ -194,7 +202,7 @@ export function securityHandler(
   const attemptName = settings.synthetic ? "aul-attempt" : "__Host-aul-attempt";
   const sessionName = settings.synthetic ? "aul-session" : "__Host-aul-session";
   const ttl = 300000;
-  /** @type {Map<string,{tenant:string,invitation?:string,state:string,nonce:string,verifier:string,expires:number}>} */
+  /** @type {Map<string,{tenant:string,invitation?:string,state:string,nonce:string,verifier:string,expires:number,mfa?:boolean}>} */
   const attempts = new Map();
   /** @type {Map<string,{count:number,expires:number}>} */
   const rates = new Map();
@@ -245,7 +253,10 @@ export function securityHandler(
       const now = Date.now();
       for (const [k, v] of rates) if (v.expires <= now) rates.delete(k);
       for (const [k, v] of attempts) if (v.expires <= now) attempts.delete(k);
-      const key = req.socket.remoteAddress ?? "unknown";
+      const key =
+        (url.pathname === "/auth/backchannel-logout"
+          ? "backchannel:"
+          : "client:") + (req.socket.remoteAddress ?? "unknown");
       const rate = rates.get(key) ?? { count: 0, expires: now + 60000 };
       if (rate.count >= 60 || (!rates.has(key) && rates.size >= 10000))
         throw new SecurityError(429, "RATE_LIMITED");
@@ -275,7 +286,7 @@ export function securityHandler(
           "content-type": "text/html; charset=utf-8",
         });
         res.end(
-          '<!doctype html><html lang="es"><meta charset="utf-8"><title>AULENTIS · Acceso</title><h1>Acceso institucional</h1><form method="post" action="/auth/login"><label>Institución (UUID) <input name="tenant" required></label><label>Invitación (opcional) <input name="invitation" autocomplete="off"></label><button>Ingresar con el proveedor</button></form><p>Para recuperar acceso, inicia sesión y usa la recuperación del proveedor. Si la cuenta existe, el proveedor procesa la solicitud.</p></html>',
+          '<!doctype html><html lang="es"><meta charset="utf-8"><title>AULENTIS · Acceso</title><h1>Acceso institucional</h1><form method="post" action="/auth/login"><label>Institución (UUID) <input name="tenant" required></label><label>Invitación (opcional) <input name="invitation" autocomplete="off"></label><label><input type="checkbox" name="mfa" value="true"> Acceso privilegiado (MFA)</label><button>Ingresar con el proveedor</button></form><p>Para recuperar acceso, inicia sesión y usa la recuperación del proveedor. Si la cuenta existe, el proveedor procesa la solicitud.</p></html>',
         );
         return true;
       }
@@ -295,12 +306,14 @@ export function securityHandler(
           state,
           nonce,
           verifier,
+          mfa: data.mfa === true || data.mfa === "true",
           expires: now + ttl,
         });
         redirect(
           provider.start({
             state,
             nonce,
+            mfa: data.mfa === true || data.mfa === "true",
             challenge: createHash("sha256")
               .update(verifier)
               .digest("base64url"),
@@ -327,6 +340,7 @@ export function securityHandler(
           attempt.verifier,
           attempt.nonce,
         );
+        if (attempt.mfa && !identity.mfa) throw unauthorized();
         // Revoke the prior local session on reauthentication before issuing a new token.
         const previous = cookie(req, sessionName);
         if (previous)
