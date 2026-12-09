@@ -17,7 +17,13 @@ export interface Actor {
   mfa: boolean;
 }
 export interface SecurityStore {
-  revokeProvider(sid?: string, subject?: string): Promise<void>;
+  consumeRate(key: string): Promise<boolean>;
+  revokeProvider(
+    receipt: string,
+    sid?: string,
+    subject?: string,
+  ): Promise<void>;
+  notices(cookie: string): Promise<unknown>;
   login(
     tenant: string,
     identity: Identity,

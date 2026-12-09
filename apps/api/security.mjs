@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import {
   secret,
+  hash,
   validTenant,
   SecurityError,
 } from "@aulentis/database/security/store.mjs";
@@ -127,8 +128,17 @@ export function createProvider(settings) {
           clockTolerance: 5,
         });
         const events = payload.events;
+        const event =
+          events && typeof events === "object"
+            ? /** @type {Record<string,unknown>} */ (events)[
+                "http://schemas.openid.net/event/backchannel-logout"
+              ]
+            : undefined;
         if (
           payload.nonce !== undefined ||
+          typeof payload.jti !== "string" ||
+          !payload.jti ||
+          payload.jti.length > 200 ||
           !(
             (typeof payload.sid === "string" &&
               payload.sid.length > 0 &&
@@ -139,10 +149,15 @@ export function createProvider(settings) {
           ) ||
           !events ||
           typeof events !== "object" ||
-          !("http://schemas.openid.net/event/backchannel-logout" in events)
+          !event ||
+          typeof event !== "object" ||
+          Array.isArray(event)
         )
           throw unauthorized();
         return {
+          receipt: hash(
+            JSON.stringify([settings.issuer, settings.clientId, payload.jti]),
+          ),
           sid:
             typeof payload.sid === "string" && payload.sid.length <= 200
               ? payload.sid
@@ -218,8 +233,6 @@ export function securityHandler(
   const ttl = 300000;
   /** @type {Map<string,{tenant:string,invitation?:string,state:string,nonce:string,verifier:string,expires:number,mfa?:boolean}>} */
   const attempts = new Map();
-  /** @type {Map<string,{count:number,expires:number}>} */
-  const rates = new Map();
   /** @param {string} name @param {string} value @param {number} age */
   const setCookie = (name, value, age) =>
     name +
@@ -265,17 +278,15 @@ export function securityHandler(
     };
     try {
       const now = Date.now();
-      for (const [k, v] of rates) if (v.expires <= now) rates.delete(k);
       for (const [k, v] of attempts) if (v.expires <= now) attempts.delete(k);
       const key =
         (url.pathname === "/auth/backchannel-logout"
           ? "backchannel:"
           : "client:") + (req.socket.remoteAddress ?? "unknown");
-      const rate = rates.get(key) ?? { count: 0, expires: now + 60000 };
-      if (rate.count >= 60 || (!rates.has(key) && rates.size >= 10000))
+      if (
+        !(await store.consumeRate(hash(JSON.stringify([settings.origin, key]))))
+      )
         throw new SecurityError(429, "RATE_LIMITED");
-      rate.count++;
-      rates.set(key, rate);
       if (
         req.method === "POST" &&
         url.pathname !== "/auth/backchannel-logout" &&
@@ -290,7 +301,11 @@ export function securityHandler(
         const identity = await provider.verifyLogout(
           bounded(data.logout_token, 4000),
         );
-        await store.revokeProvider(identity.sid, identity.subject);
+        await store.revokeProvider(
+          identity.receipt,
+          identity.sid,
+          identity.subject,
+        );
         send(200, { ok: true });
         return true;
       }
@@ -385,6 +400,11 @@ export function securityHandler(
       const session = cookie(req, sessionName);
       if (req.method === "GET" && url.pathname === "/api/v1/me")
         send(200, await store.me(session));
+      else if (
+        req.method === "GET" &&
+        url.pathname === "/api/v1/security-notices"
+      )
+        send(200, await store.notices(session));
       else if (req.method === "GET" && url.pathname === "/api/v1/memberships")
         send(200, await store.memberships(session));
       else if (

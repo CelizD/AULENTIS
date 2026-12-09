@@ -237,6 +237,145 @@ test("F03.06 genuine Keycloak: Code+PKCE, MFA, recovery and provider revocation"
         assert.fail("Provider logout did not revoke session");
       },
     );
+    await t.test(
+      "Lost OTP: provision recovery codes after OTP and consume once",
+      async () => {
+        const kcOrigin = new URL(issuer).origin;
+        const token = await fetch(
+          kcOrigin + "/realms/master/protocol/openid-connect/token",
+          {
+            method: "POST",
+            body: new URLSearchParams({
+              grant_type: "password",
+              client_id: "admin-cli",
+              username: "synthetic-admin",
+              password: "synthetic-admin-only",
+            }),
+          },
+        );
+        assert.equal(token.status, 200);
+        const { access_token } = await token.json();
+        const updated = await fetch(
+          kcOrigin + "/admin/realms/aulentis-test/users/" + subject,
+          {
+            method: "PUT",
+            headers: {
+              authorization: "Bearer " + access_token,
+              "content-type": "application/json",
+            },
+            body: JSON.stringify({
+              requiredActions: ["CONFIGURE_RECOVERY_AUTHN_CODES"],
+            }),
+          },
+        );
+        assert.equal(updated.status, 204);
+        const initial = await begin(true);
+        let response = await formPost(
+          formAction(initial.html, "kc-form-login"),
+          { username: "synthetic-user", password, credentialId: "" },
+        );
+        assert.equal(response.status, 200);
+        const otpHtml = await response.text();
+        response = await formPost(formAction(otpHtml, "kc-otp-login-form"), {
+          otp: totp(),
+          selectedCredentialId:
+            otpHtml.match(
+              /name="selectedCredentialId"[^>]*value="([^"]+)"/,
+            )?.[1] ?? "",
+        });
+        assert.equal(response.status, 200);
+        const setup = await response.text();
+        const field = (name) =>
+          setup
+            .match(new RegExp('name="' + name + '"[^>]*value="([^"]+)"'))?.[1]
+            ?.replaceAll("&amp;", "&");
+        const codes = Array.from(
+          setup.matchAll(
+            /<li>\s*(?:<span>\d+:<\/span>\s*)?([A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]+)\s*<\/li>/g,
+          ),
+          (m) => m[1],
+        );
+        assert.equal(codes.length, 12, "Expected 12 recovery codes");
+        const generatedRecoveryAuthnCodes = field(
+            "generatedRecoveryAuthnCodes",
+          ),
+          generatedAt = field("generatedAt");
+        assert.ok(generatedRecoveryAuthnCodes && generatedAt);
+        response = await formPost(
+          formAction(setup, "kc-recovery-codes-settings-form"),
+          {
+            generatedRecoveryAuthnCodes,
+            generatedAt,
+            userLabel: "Synthetic recovery",
+            logoutSessions: "on",
+          },
+        );
+        const enrolled = await finish(response, initial.attempt);
+        assert.equal((await (await me(enrolled)).json()).mfa, true);
+        const attemptRecovery = async (code) => {
+          const attempt = await begin(true);
+          let page = await formPost(formAction(attempt.html, "kc-form-login"), {
+            username: "synthetic-user",
+            password,
+            credentialId: "",
+          });
+          assert.equal(page.status, 200);
+          let html = await page.text();
+          if (!html.includes('id="kc-recovery-code-login-form"')) {
+            page = await formPost(
+              formAction(html, "kc-select-try-another-way-form"),
+              { tryAnotherWay: "on" },
+            );
+            assert.equal(page.status, 200);
+            html = await page.text();
+            const selection =
+              Array.from(
+                html.matchAll(
+                  /<button[^>]*name="authenticationExecution"[^>]*value="([^"]+)"[^>]*>([\s\S]*?)<\/button>/g,
+                ),
+              ).find((m) => /Recovery Authentication Code/i.test(m[2]))?.[1] ??
+              Array.from(html.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g))
+                .find((m) => /Recovery Authentication Code/i.test(m[1]))?.[1]
+                .match(
+                  /name="authenticationExecution"[^>]*value="([^"]+)"/,
+                )?.[1];
+            assert.ok(selection, "Recovery option unavailable");
+            page = await formPost(
+              formAction(html, "kc-select-credential-form"),
+              { authenticationExecution: selection },
+            );
+            assert.equal(page.status, 200);
+            html = await page.text();
+          }
+          page = await formPost(
+            formAction(html, "kc-recovery-code-login-form"),
+            { recoveryCodeInput: code },
+          );
+          return { page, attempt };
+        };
+        const first = await attemptRecovery(codes[0]);
+        const recovered = await finish(first.page, first.attempt.attempt);
+        assert.equal((await (await me(recovered)).json()).mfa, true);
+        const replay = await attemptRecovery(codes[0]);
+        assert.equal(
+          replay.page.status,
+          200,
+          "Recovery code replay must not redirect",
+        );
+        assert.ok(
+          (await replay.page.text()).includes("kc-recovery-code-login-form"),
+        );
+        const next = await attemptRecovery(codes[1]);
+        assert.equal(
+          (
+            await (
+              await me(await finish(next.page, next.attempt.attempt))
+            ).json()
+          ).mfa,
+          true,
+        );
+      },
+    );
     await t.test("Real password reset via isolated SMTP inbox", async () => {
       const { html } = await begin();
       const link = html

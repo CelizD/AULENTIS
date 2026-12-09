@@ -32,7 +32,7 @@ const ident = (subject, mfa = true, sid = "synthetic-provider-session") => ({
 });
 const code = (status) => (e) => e.status === status;
 test("F03 integrated DB, signed OIDC and HTTP", async (t) => {
-  assert.equal((await migrate(process.env.TEST_DATABASE_URL)).length, 1);
+  assert.equal((await migrate(process.env.TEST_DATABASE_URL)).length, 2);
   assert.deepEqual(await migrate(process.env.TEST_DATABASE_URL), []);
   const { privateKey, publicKey } = await generateKeyPair("RS256");
   const jwk = {
@@ -312,6 +312,23 @@ test("F03 integrated DB, signed OIDC and HTTP", async (t) => {
         assert.equal(r.status, 200);
         await assert.rejects(store.me(sessionA), code(401));
         await assert.rejects(store.me(sessionB), code(401));
+        const later = await store.login(
+          A,
+          ident("admin-synthetic-a", true, "shared-sid"),
+        );
+        assert.equal(
+          (
+            await post("/auth/backchannel-logout", {
+              logout_token: logoutToken,
+            })
+          ).status,
+          200,
+        );
+        assert.equal((await store.me(later)).subject, "admin-synthetic-a");
+        await assert.rejects(
+          pool.query("SELECT * FROM aulentis.logout_receipts"),
+          (e) => e.code === "42501",
+        );
         const expired = await store.login(
           A,
           ident("admin-synthetic-a", true, "expired-sid"),
@@ -342,6 +359,24 @@ test("F03 integrated DB, signed OIDC and HTTP", async (t) => {
           store.login(A, ident("new-subject"), token),
         ]);
         assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+        const accepted = results.find((r) => r.status === "fulfilled").value;
+        assert.equal(
+          (await store.notices(accepted))[0].action,
+          "invitation.accepted",
+        );
+        assert.deepEqual(await store.notices(adminCookie.split("=")[1]), []);
+        const secondStore = createSecurityStore(pool);
+        const rateKey = hash("multi-instance-test");
+        const hits = await Promise.all(
+          Array.from({ length: 65 }, (_, i) =>
+            (i % 2 ? store : secondStore).consumeRate(rateKey),
+          ),
+        );
+        assert.equal(hits.filter(Boolean).length, 60);
+        await assert.rejects(
+          pool.query("SELECT * FROM aulentis.security_rate_windows"),
+          (e) => e.code === "42501",
+        );
         await assert.rejects(
           store.login(A, ident("new-subject"), token),
           code(403),
@@ -379,6 +414,29 @@ test("F03 integrated DB, signed OIDC and HTTP", async (t) => {
         );
         assert.ok(!logs.join("").includes("secret-password"));
         assert.ok(!logs.join("").includes(adminCookie));
+        const evil = await request(
+          "/api/v1/campuses/" + encodeURIComponent("' OR 1=1 --"),
+          { headers: { cookie: adminCookie } },
+        );
+        assert.equal(evil.status, 404);
+        const cors = await request("/api/v1/me", {
+          headers: { origin: "https://evil.invalid", cookie: adminCookie },
+        });
+        assert.equal(cors.headers.get("access-control-allow-origin"), null);
+        const upload = await request("/api/v1/files", {
+          method: "POST",
+          headers: {
+            origin,
+            cookie: adminCookie,
+            "content-type": "application/octet-stream",
+          },
+          body: "synthetic-file",
+        });
+        assert.equal(upload.status, 404);
+        const malicious = await request(
+          "/auth?x=" + encodeURIComponent("<script>synthetic-xss</script>"),
+        );
+        assert.ok(!(await malicious.text()).includes("synthetic-xss"));
         let last;
         for (let i = 0; i < 65; i++) last = await request("/auth");
         assert.equal(last.status, 429);

@@ -13,12 +13,8 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "implicitFlowEnabled": false,
-      "redirectUris": [
-        "http://127.0.0.1:39031/auth/callback"
-      ],
-      "webOrigins": [
-        "http://127.0.0.1:39031"
-      ],
+      "redirectUris": ["http://127.0.0.1:39031/auth/callback"],
+      "webOrigins": ["http://127.0.0.1:39031"],
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "http://127.0.0.1:39031/auth",
@@ -154,10 +150,61 @@
           "authenticatorConfig": "AULENTIS LoA 2"
         },
         {
+          "flowAlias": "AULENTIS second factor",
+          "authenticatorFlow": true,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "AULENTIS second factor",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
           "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "auth-recovery-authn-code-form",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "AULENTIS password reset",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "reset-credentials-choose-user",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "reset-credential-email",
           "authenticatorFlow": false,
           "requirement": "REQUIRED",
           "priority": 20,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "reset-password",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 30,
           "userSetupAllowed": false
         }
       ]
@@ -186,5 +233,6 @@
     "auth": "false",
     "ssl": "false",
     "starttls": "false"
-  }
+  },
+  "resetCredentialsFlow": "AULENTIS password reset"
 }

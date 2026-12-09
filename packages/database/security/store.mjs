@@ -105,6 +105,10 @@ export function createSecurityStore(pool) {
         );
         member = await membership(c, tenant, identity.subject);
         await audit(c, tenant, identity.subject, "invitation.accepted");
+        await c.query(
+          "INSERT INTO aulentis.security_notices(institution_id,subject,action) VALUES($1,$2,'invitation.accepted')",
+          [tenant, identity.subject],
+        );
       }
       if (!member) throw denied();
       const token = secret();
@@ -153,20 +157,31 @@ export function createSecurityStore(pool) {
   }
   return {
     login,
-    revokeProvider: async (sid, subject) => {
-      const c = await pool.connect();
-      try {
-        if (subject)
-          await c.query("SELECT aulentis.revoke_provider_subject($1)", [
-            subject,
-          ]);
-        else if (sid)
-          await c.query("SELECT aulentis.revoke_provider_session($1)", [sid]);
-        else throw unauth();
-      } finally {
-        c.release();
-      }
+    consumeRate: async (key) => {
+      const r = await pool.query(
+        "SELECT aulentis.consume_security_rate($1) AS allowed",
+        [key],
+      );
+      return r.rows[0].allowed;
     },
+    revokeProvider: async (receipt, sid, subject) => {
+      await pool.query("SELECT aulentis.consume_provider_logout($1,$2,$3)", [
+        receipt,
+        sid ?? null,
+        subject ?? null,
+      ]);
+    },
+    notices: (cookie) =>
+      session(
+        cookie,
+        async (c, a) =>
+          (
+            await c.query(
+              "SELECT id,action,created_at FROM aulentis.security_notices WHERE institution_id=$1 AND subject=$2 ORDER BY created_at DESC LIMIT 100",
+              [a.institutionId, a.subject],
+            )
+          ).rows,
+      ),
     me: (cookie) => session(cookie, async (_, a) => a),
     memberships: (cookie) =>
       session(cookie, async (c, a) => {
@@ -227,6 +242,10 @@ export function createSecurityStore(pool) {
             [a.institutionId, subject],
           );
           await audit(c, a.institutionId, a.subject, "membership.suspended");
+          await c.query(
+            "INSERT INTO aulentis.security_notices(institution_id,subject,action) VALUES($1,$2,'membership.suspended')",
+            [a.institutionId, subject],
+          );
         }
         return { ok: true };
       }),
