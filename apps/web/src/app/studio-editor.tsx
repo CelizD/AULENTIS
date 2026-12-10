@@ -798,9 +798,9 @@ export default function StudioEditor() {
       <section
         id="studio-preview"
         className="panel"
-        aria-labelledby="studio-preview-title"
+        aria-labelledby="studio-preview-heading-label"
       >
-        <h3 id="studio-preview-title">
+        <h3 id="studio-preview-heading-label">
           {t("Previsualización sin registros", "Preview without records")}
         </h3>
         {preview ? (
