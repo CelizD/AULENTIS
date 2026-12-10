@@ -37,7 +37,7 @@ Los identificadores F05.01–F05.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Crear botones, campos, selector, tabla, diálogo, notificación y navegación; composición tipada.
 - **Entregable:** Catálogo de componentes y pruebas.
 - **AT-F05.02:** Componentes soportan teclado, foco, disabled y error sin duplicación de estilos.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** catálogo /design-system, `node tests/browser-ui.mjs` en CI, typecheck local. Estado: candidato; CI pendiente.
 
 ### F05.03 — Patrones de captura y datos
 - **RF-05.03 / prioridad:** Must.
@@ -71,7 +71,7 @@ Los identificadores F05.01–F05.06 son estables. Cada bloque requiere cambio re
 | Requisito | Bloque | Caso | Resultado |
 |---|---|---|---|
 | RF-05.01 | F05.01 | AT-F05.01: Tokens y temas | Contraste local 7/7; CI pendiente |
-| RF-05.02 | F05.02 | AT-F05.02: Componentes base | Pendiente |
+| RF-05.02 | F05.02 | AT-F05.02: Componentes base | Candidato; CI pendiente |
 | RF-05.03 | F05.03 | AT-F05.03: Patrones de captura y datos | Pendiente |
 | RF-05.04 | F05.04 | AT-F05.04: Layout y navegación | Pendiente |
 | RF-05.05 | F05.05 | AT-F05.05: Internacionalización | Pendiente |
@@ -94,7 +94,7 @@ Aplicar casos transversales de [Testing Specification](../specifications/TESTING
 ## 08. Registro de evidencias
 | Bloque | PR / SHA | Pruebas | Estado | Responsable |
 |---|---|---|---|---|
-| F05.01 | — | — | No acreditado | Por asignar |
+| F05.01 | PR #15 / 11e40bc | CI 48454405736 / 48454430283, 46/46 | Aprobado en rama | Ingeniería |
 | F05.02 | — | — | No acreditado | Por asignar |
 | F05.03 | — | — | No acreditado | Por asignar |
 | F05.04 | — | — | No acreditado | Por asignar |

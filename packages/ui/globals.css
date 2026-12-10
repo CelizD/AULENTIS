@@ -163,3 +163,19 @@ td { overflow-wrap: anywhere; }
   :where(button,input,select,textarea,a):focus-visible { outline-color: Highlight; }
   .sidebar button.active { border: 2px solid Highlight; }
 }
+
+/* F05.02 — primitives consume the semantic theme, no per-component palettes. */
+.ui-field { display: grid; gap: var(--space-2); min-width: 0; }
+.ui-field [aria-invalid="true"] { border: 2px solid var(--error); }
+.ui-field label { display: block; }
+.ui-button.ui-danger:not(:disabled) { color: var(--error); border-color: var(--error); }
+.ui-notification { padding: var(--space-3); border: 1px solid currentColor; border-radius: var(--radius-md); margin-block: var(--space-3); }
+.ui-notification.ui-error { color: var(--error); }
+.ui-notification.ui-success { color: var(--success); }
+.ui-notification.ui-warning { color: var(--notice-text); background: var(--notice-bg); }
+.ui-state { padding: var(--space-3); }
+.ui-table-scroll { max-width: 100%; overflow: auto; padding: var(--space-1); }
+.ui-table-scroll:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.ui-table-scroll caption { text-align: left; font-weight: 600; padding: var(--space-3); }
+.ui-dialog { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-6); width: min(480px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; }
+.ui-dialog::backdrop { background: rgba(0, 0, 0, .65); }

@@ -60,7 +60,8 @@ test("sidebar text and focus contrast; active state has semantic markup", () => 
   }
   verify(p, "sidebar-muted", "sidebar", 4.5);
   const page = readFileSync(new URL("../apps/web/src/app/page.tsx", import.meta.url), "utf8");
-  assert.match(page, /aria-current=\{section===n\?"page":undefined\}/);
+  const components = readFileSync(new URL("../packages/ui/components.tsx", import.meta.url), "utf8");
+  assert.match(components, /aria-current=\{active === item.value \? "page" : undefined\}/);
   assert.match(page, /data-theme=\{theme\} data-brand=\{brand\}/);
   assert.match(page, /v==="default"\|\|v==="teal"/);
 });

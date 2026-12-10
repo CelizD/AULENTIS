@@ -25,6 +25,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm format:check
       - run: pnpm build
+      - run: node tests/browser-ui.mjs
       - run: bash scripts/smoke-local.sh
       - run: |
           pnpm audit --audit-level high
@@ -38,3 +39,4 @@ jobs:
       - run: pnpm smoke
       - if: always()
         run: docker compose down --remove-orphans
+

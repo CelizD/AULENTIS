@@ -6,5 +6,12 @@ Marca: AULENTIS azul o verde petróleo, pares de acción preauditados. No se ace
 Contraste: pruebas de las declaraciones CSS reales en cinco combinaciones de tema/marca (4.5:1 texto normal, 3:1 controles/foco); correspondencia entre preferencia automática y explícita, contraste de navegación y aria-current. `node --test tests/design-tokens.test.mjs`: 7/7 local. CI del candidato pendiente.
 No acredita WCAG 2.2 AA integral ni AT-X08 todavía. Validación real de lector, teclado, formularios, layout responsive y panel HTML autenticado corresponden a siguientes bloques. El prototipo permanece sintético y sin permisos reales.
 Rollback: revertir cambios de UI y documentación, sin migraciones ni cambios de sesión.
+## Evidencia F05.01
+SHA 11e40bc200f5a5968784233d7a951fb77fdaf937; CI 48454405736 y 48454430283, ambos 23/23.
+## F05.02 — Componentes base (candidato)
+Exportaciones tipadas desde `@aulentis/ui/components`: Button (default/primary/danger, type=button por defecto), Field y SelectField (label asociado, id único, descripciones/error y disabled nativo), DataTable genérica (caption, encabezados y región de scroll enfocable), Notification, EmptyState, LoadingState, ErrorState, Navigation, Dialog y ConfirmAction.
+El diálogo nativo modal usa Escape/cancelación, foco inicial en la acción segura y devolución de foco al disparador; confirmación explícita para reset de datos locales. Los componentes no sustituyen permisos de servidor. La ruta /design-system contiene datos ficticios para revisar los componentes, no una interfaz productiva.
+Prueba de navegador real: `node tests/browser-ui.mjs` después de build; integrada al CI, usa Chrome y CDP de Node sin nueva librería. Comprueba interacción por teclado, deshabilitados, error y recuperación, selector, navegación, tabla vacía, diálogo y confirmación. TypeScript estricto local de componentes/catálogo aprobado; CI pendiente.
+React y tipos usan las versiones ya fijadas en el lockfile; no se agregan versiones nuevas. Patrones complejos de captura, recuperación, paginación, layout y revisión WCAG integral quedan en F05.03–06.
 ## Siguiente
-F05.02 componentes reutilizables tipados; F05.03 patrones de datos; F05.04 navegación; F05.05 i18n; F05.06 auditoría integral.
+F05.03 patrones de datos; F05.04 navegación; F05.05 i18n; F05.06 auditoría integral.
