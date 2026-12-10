@@ -48,6 +48,7 @@ node --test packages/database/tests/onboarding.integration.mjs
 node --test apps/api/tests/organization.integration.mjs
 node --test apps/api/tests/memberships.integration.mjs
 node --test apps/api/tests/settings.integration.mjs
+node --test apps/api/tests/context.integration.mjs
 
 # Real IdP test; separate disposable Keycloak, never a live tenant.
 docker run -d --name "$name-mail" --network host -e MP_SMTP_BIND_ADDR=127.0.0.1:39034 -e MP_UI_BIND_ADDR=127.0.0.1:39033 axllent/mailpit:v1.21.8 >/dev/null

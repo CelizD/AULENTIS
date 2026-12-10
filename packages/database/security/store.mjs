@@ -1,3 +1,4 @@
+import { readContext } from "./context.mjs";
 import {
   currentSettings,
   settingsHistory,
@@ -181,7 +182,7 @@ export function createSecurityStore(pool) {
       const actor = { institutionId: tenant, ...claims };
       await c.query("SAVEPOINT security_action");
       try {
-        return await action(c, actor, provider_sid);
+        return await action(c, actor, provider_sid, hash(token));
       } catch (e) {
         if (e instanceof SecurityError && [403, 404].includes(e.status)) {
           await c.query("ROLLBACK TO SAVEPOINT security_action");
@@ -201,6 +202,21 @@ export function createSecurityStore(pool) {
   }
   return {
     login,
+    context: (cookie) =>
+      session(cookie, (c, a, _, tokenHash) => readContext(c, a, tokenHash)),
+    selectContext: (cookie, campusId) =>
+      session(cookie, (c, a, _, tokenHash) =>
+        readContext(c, a, tokenHash, campusId),
+      ),
+    retireContext: (cookie) =>
+      session(cookie, async (c, a, _, tokenHash) => {
+        await c.query(
+          "UPDATE aulentis.sessions SET revoked_at=now() WHERE institution_id=$1 AND token_hash=$2 AND revoked_at IS NULL",
+          [a.institutionId, tokenHash],
+        );
+        await audit(c, a.institutionId, a.subject, "context.retired");
+        return { ok: true };
+      }),
     settings: (cookie) =>
       session(cookie, async (c, a) => {
         const { actor_subject, ...config } = await currentSettings(c, a);

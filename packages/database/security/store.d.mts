@@ -52,7 +52,20 @@ export interface InstitutionalSettings {
   created_at: Date | null;
   actor_subject: string | null;
 }
+export interface InstitutionalContext {
+  institution: { id: string; name: string };
+  campuses: { id: string; name: string }[];
+  campus_id: string | null;
+  role: string;
+  mfa: boolean;
+}
 export interface SecurityStore {
+  context(cookie: string): Promise<InstitutionalContext>;
+  selectContext(
+    cookie: string,
+    campusId: unknown,
+  ): Promise<InstitutionalContext>;
+  retireContext(cookie: string): Promise<{ ok: boolean }>;
   settings(
     cookie: string,
   ): Promise<Omit<InstitutionalSettings, "actor_subject">>;

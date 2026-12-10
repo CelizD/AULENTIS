@@ -31,7 +31,14 @@ Base: main `29b664ad60816401380a301ff1e8ed432683e161`, F03 técnico integrado; F
 - Marca blanca básica: nombre, colores hexadecimales, nomenclatura campus/departamento, sin HTML, SVG aportado por usuario, URLs remotas ni cargas de archivos. Vista protegida bilingüe (es-MX/en-US), muestra colores y nombre. F05 aplica tokens a la UI global; carga de logos y dominios personalizados fuera de este bloque.
 - Calendario institucional mínimo: inicio de semana ISO (1–7) y hasta 50 fechas civiles inhábiles únicas, no instantes; períodos académicos y recurrencias F13/F14.
 - Lectura actual para miembros activos, historial admin/auditor, escritura admin con MFA y revisión esperada, bloqueo por tenant, Origin exacto y RLS. Sin tenant en payload; histórico incluye actor, instante y todas las preferencias. No se modifica ni borra una versión. Rollback funcional: guardar una nueva versión con valores anteriores.
-- AT-F04.04: apps/api/tests/settings.integration.mjs, test:db; CI del SHA de entrega pendiente.
+- AT-F04.04: apps/api/tests/settings.integration.mjs, test:db; SHA 868f8f97598198cd226eb8e8af4b79e990d00378, CI push 48399990519 y PR 48400006677 (46/46).
+
+## F04.05 — Selector y panel institucional
+- Migración 011: campus seleccionado por sesión con FK compuesta; RLS existente, no es un grant. Revalidación por solicitud y limpieza si el campus deja de ser visible. Los ámbitos departamentales permiten ver la etiqueta de su campus, no acceder al endpoint campus ni ampliar ámbito.
+- Panel protegido /auth/context, selector de campus activos autorizados, enlaces por rol/MFA. Cambio institucional por UUID conocido y OIDC fresco del mismo subject; se retira la sesión anterior, se vuelve a comprobar membresía activa en destino, sesión nueva sin campus. No se ofrece directorio global de instituciones ni se acepta un tenant como autorización; si falla destino tras retirar origen, requiere nuevo login.
+- Sin caché de consultas ni almacenamiento cliente; no-store, formularios HTML de edición vinculados a hash de sesión para evitar envío desde pestaña previa al cambio institucional. API JSON conserva su contrato (sesión y recursos autorizados); campus seleccionado es contexto de presentación, gestión administrativa es institucional.
+- Organigrama con formularios de alta/edición/baja/reactivación por revisión; campos y referencias validados por servicio existente. Administración de miembros y preferencias enlazada; solo admin MFA muta. Auditoría de selección/retiro; rollback preserva DDL e historial.
+- AT-F04.05: apps/api/tests/context.integration.mjs (HTTP y PostgreSQL, reautenticación simulada en este caso; regresión Keycloak real independiente), test:db. CI pendiente.
 
 ## Restantes
- F04.05 selector y panel, F04.06 auditoría integrada. No se marca la fase cerrada.
+ F04.06 auditoría integrada. No se marca la fase cerrada.
