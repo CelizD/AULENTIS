@@ -3,7 +3,7 @@
 **AULENTIS · Plan de implementación v1.0 · Estado:** en desarrollo; fase no cerrada.
 **Base de referencia:** [Master Specification](../MASTER_SPECIFICATION.md), [Roadmap](../ROADMAP.md), [Arquitectura](../ARCHITECTURE.md), [Seguridad](../SECURITY.md).  
 **Dependencias:** F02, F03.  
-**Situación comprobada / alcance actual:** F04.01: servicio de alta, consola de operador local e invitación inicial en desarrollo; ver [evidencias](../progress/F04_INSTITUTIONAL.md). F04.02 CRUD protegido y árbol de consulta; F04.03 membresías y ámbitos; F04.04 preferencias aprobadas; F04.05 selector y panel de edición implementados; CI pendiente.
+**Situación comprobada / alcance actual:** F04.01: servicio de alta, consola de operador local e invitación inicial en desarrollo; ver [evidencias](../progress/F04_INSTITUTIONAL.md). F04.02 CRUD protegido y árbol de consulta; F04.03 membresías y ámbitos; F04.04 preferencias aprobadas; F04.05 selector y panel aprobados; F04.06 implementación de auditoría y recuperación candidata. Ver acta candidata en progress/F04_CLOSURE.md.
 
 ## 01. Objetivo y alcance
 Permitir onboarding y administración institucional con separación de funciones y jerarquía válida.
@@ -74,8 +74,8 @@ Los identificadores F04.01–F04.06 son estables. Cada bloque requiere cambio re
 | RF-04.02 | F04.02 | AT-F04.02: Campus y organigrama | Implementado; CI pendiente |
 | RF-04.03 | F04.03 | AT-F04.03: Membresías y ámbito | Implementado; CI pendiente |
 | RF-04.04 | F04.04 | AT-F04.04: Preferencias institucionales | CI 46/46 |
-| RF-04.05 | F04.05 | AT-F04.05: Selector y panel de administración | Implementado; CI pendiente |
-| RF-04.06 | F04.06 | AT-F04.06: Auditoría de operaciones | Pendiente |
+| RF-04.05 | F04.05 | AT-F04.05: Selector y panel de administración | CI 46/46 |
+| RF-04.06 | F04.06 | AT-F04.06: Auditoría de operaciones | Implementado; CI pendiente |
 
 Aplicar casos transversales de [Testing Specification](../specifications/TESTING_SPECIFICATION.md) según el dominio y las puertas comunes de [Release gates](../specifications/RELEASE_GATES.md). Las unitarias del prototipo no acreditan escenarios de integración, concurrencia, aislamiento ni piloto.
 

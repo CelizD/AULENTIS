@@ -60,6 +60,21 @@ export interface InstitutionalContext {
   mfa: boolean;
 }
 export interface SecurityStore {
+  auditHistory(
+    cookie: string,
+    cursor: string | null,
+  ): Promise<{
+    items: {
+      at: string;
+      source: string;
+      event_id: string;
+      actor_subject: string | null;
+      action: string;
+      target: string | null;
+      revision: number | null;
+    }[];
+    next_cursor: string | null;
+  }>;
   context(cookie: string): Promise<InstitutionalContext>;
   selectContext(
     cookie: string,

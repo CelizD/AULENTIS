@@ -728,7 +728,12 @@ export function securityHandler(
           throw new SecurityError(409, "STALE_CONTEXT");
         delete data.context_binding;
       };
-      if (req.method === "GET" && url.pathname === "/auth/context") {
+      if (req.method === "GET" && url.pathname === "/api/v1/audit") {
+        send(
+          200,
+          await store.auditHistory(session, url.searchParams.get("cursor")),
+        );
+      } else if (req.method === "GET" && url.pathname === "/auth/context") {
         const context = await store.context(session);
         res.writeHead(200, {
           ...headers,

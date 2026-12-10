@@ -24,7 +24,7 @@ Ruta canónica F00→F01→…→F25. Las dependencias mínimas permiten cortes 
 | [F01](phases/F01-arquitectura-base.md) | Repositorio y arquitectura | 00 | BR-03, BR-04 | Instalación congelada, CI y smoke | Cierre técnico aprobado, efectivo tras CI de main; ver acta F01 |
 | [F02](phases/F02-base-datos.md) | Persistencia y aislamiento | 01 | BR-05, BR-06, BR-07 | AT-X01/09, roles y migraciones reproducibles | Integrado a main; CI PostgreSQL y CI de main aprobados |
 | [F03](phases/F03-seguridad-identidad.md) | Identidad y permisos | 02 | BR-05, BR-08, BR-09 | AT-X01/02/10, OIDC, MFA y revocación | Integrado a main; CI 69/69; cierre bloqueado por [F03.06 #12](https://github.com/CelizD/AULENTIS/issues/12) y aceptación de seguridad |
-| [F04](phases/F04-core-institucional.md) | Core institucional | 02,03 | BR-05, BR-10, BR-11 | Onboarding, scopes y auditoría | F04.01–05 en PR #14; F04.06 pendiente |
+| [F04](phases/F04-core-institucional.md) | Core institucional | 02,03 | BR-05, BR-10, BR-11 | Onboarding, scopes y auditoría | F04.01–06 candidato en PR #14; CI y acta pendientes |
 | [F05](phases/F05-design-system.md) | Design system | 01,04 | BR-12 | AT-X08 y flujos accesibles | CSS responsive inicial |
 | [F06](phases/F06-studio.md) | Constructor de aplicaciones | 02–05 | BR-05, BR-13, BR-14 | AT-X03: esquema versionado y validación | Constructor local |
 | [F07](phases/F07-data-excel.md) | Migración Excel | 06 | BR-14, BR-15, BR-16 | AT-X04, importaciones conciliadas | CSV/XLSX primera hoja, local |

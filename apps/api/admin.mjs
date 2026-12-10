@@ -61,6 +61,9 @@ export function renderDashboard(context, binding) {
     (context.role === "admin" || context.role === "auditor"
       ? '<li><a href="/api/v1/settings/history">Historial de preferencias</a></li>'
       : "") +
+    (context.mfa && ["admin", "auditor"].includes(context.role)
+      ? '<li><a href="/api/v1/audit">Auditoría institucional</a></li>'
+      : "") +
     '<li><a href="/api/v1/security-notices">Avisos de seguridad</a></li></ul></nav><form method="post" action="/auth/logout"><button>Cerrar sesión</button></form></main></html>'
   );
 }

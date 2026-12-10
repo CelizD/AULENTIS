@@ -21,3 +21,6 @@ Snapshots inmutables con actor, fecha, RLS y revisión esperada; solo admin MFA 
 
 ## F04.05 — Contexto institucional
 Campus de sesión no otorga acceso: revalidar grants y estado, FK compuesta y RLS. Cambio de institución requiere OIDC fresco con mismo subject y sesión de origen; retiro de sesión anterior y membresía activa destino. Context binding en formularios, no-store, sin caché cliente. Panel privilegios por rol/MFA, validación servidor independiente de UI.
+
+## F04.06 — Auditoría institucional
+Lectura exclusiva admin/auditor MFA, proyección fija y RLS; historial append-only para runtime, sin borrado; rechazo autenticado persistido tras rollback. Alta por función de operador sin credencial en evento. Restore cifrado sintético y comparación de hashes/RLS. No es certificación externa ni prueba de producción.

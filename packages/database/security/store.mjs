@@ -1,3 +1,4 @@
+import { institutionalAudit } from "./audit.mjs";
 import { readContext } from "./context.mjs";
 import {
   currentSettings,
@@ -35,11 +36,12 @@ const permissions = {
     "organization.write",
     "settings.write",
     "settings.history",
+    "audit.read",
   ],
   designer: ["campus.read"],
   reviewer: ["campus.read"],
   requester: ["campus.read"],
-  auditor: ["membership.read", "campus.read", "settings.history"],
+  auditor: ["membership.read", "campus.read", "settings.history", "audit.read"],
 };
 export function authorize(actor, permission, privileged = false) {
   if (
@@ -184,24 +186,42 @@ export function createSecurityStore(pool) {
       try {
         return await action(c, actor, provider_sid, hash(token));
       } catch (e) {
-        if (e instanceof SecurityError && [403, 404].includes(e.status)) {
+        if (
+          e instanceof SecurityError &&
+          [400, 403, 404, 409].includes(e.status)
+        ) {
           await c.query("ROLLBACK TO SAVEPOINT security_action");
-          await audit(c, tenant, actor.subject, "denied");
-          return { denial: e.status };
+          await audit(
+            c,
+            tenant,
+            actor.subject,
+            e.status === 400
+              ? "operation.invalid"
+              : e.status === 409
+                ? "operation.conflict"
+                : "denied",
+          );
+          return {
+            denial: e.status,
+            code:
+              e.status === 404
+                ? "NOT_FOUND"
+                : e.status === 403
+                  ? "ACCESS_DENIED"
+                  : e.message,
+          };
         }
         throw e;
       }
     }).then((result) => {
-      if (result?.denial)
-        throw new SecurityError(
-          result.denial,
-          result.denial === 404 ? "NOT_FOUND" : "ACCESS_DENIED",
-        );
+      if (result?.denial) throw new SecurityError(result.denial, result.code);
       return result;
     });
   }
   return {
     login,
+    auditHistory: (cookie, cursor) =>
+      session(cookie, (c, a) => institutionalAudit(c, a, cursor)),
     context: (cookie) =>
       session(cookie, (c, a, _, tokenHash) => readContext(c, a, tokenHash)),
     selectContext: (cookie, campusId) =>
