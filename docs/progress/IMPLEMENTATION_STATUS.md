@@ -1,6 +1,6 @@
 # AULENTIS — Estado de implementación
 
-Referencia comprobada: main SHA 458aca0b343a811c2f4a878492c34f770c549b17, [CI 48306818811](https://github.com/CelizD/AULENTIS/actions/runs/48306818811) exitoso. Se trata de un prototipo local, no de una plataforma productiva. La ampliación v1.0 es documentación, no ejecución de fases. Estado de cada bloque: no acreditado hasta contrastar evidencia específica.
+Referencia comprobada: main SHA beb9a7078a98a4172925c44c676715bde6a3b133, [CI 48453141137](https://github.com/CelizD/AULENTIS/actions/runs/48453141137) exitoso. Se trata de un prototipo local, no de una plataforma productiva. La ampliación v1.0 es documentación, no ejecución de fases. Estado de cada bloque: no acreditado hasta contrastar evidencia específica.
 
 | Fase | Estado | Observación |
 |---|---|---|
@@ -8,8 +8,8 @@ Referencia comprobada: main SHA 458aca0b343a811c2f4a878492c34f770c549b17, [CI 48
 | F01 | CERRADO TÉCNICO* | 6/6 AT, CI y Compose aprobados; [acta](F01_FOUNDATION.md). |
 | F02 | INTEGRADO A MAIN | 6 bloques, CI 69/69 pasos incluyendo main; [acta técnica](F02_PERSISTENCE.md) |
 | F03 | BLOQUEADO PARA CIERRE | Integrado a main; CI 69/69 pasos; [F03.06 #12](https://github.com/CelizD/AULENTIS/issues/12) y aceptación pendientes; [evidencia y pendientes](F03_SECURITY.md) |
-| F04 | EN DESARROLLO | [F04.01 onboarding, F04.02 organigrama F04.03 membresías y F04.04 preferencias y F04.05 selector/panel y F04.06 auditoría](F04_INSTITUTIONAL.md); CI del nuevo SHA y cierre pendientes |
-| F05 | PARCIAL | CSS responsive inicial |
+| F04 | CERRADO TÉCNICO | [F04.01 onboarding, F04.02 organigrama F04.03 membresías y F04.04 preferencias y F04.05 selector/panel y F04.06 auditoría](F04_INSTITUTIONAL.md); CI 69/69; [acta](F04_CLOSURE.md) |
+| F05 | EN DESARROLLO | [F05.01 tokens y temas](F05_DESIGN_SYSTEM.md) candidato; CI pendiente |
 | F06 | PARCIAL | Constructor local |
 | F07 | PARCIAL | CSV/XLSX primera hoja, local |
 | F08 | PARCIAL | parseMoney/multiplyMoney básicos |
@@ -38,4 +38,5 @@ Referencia comprobada: main SHA 458aca0b343a811c2f4a878492c34f770c549b17, [CI 48
 - .github/workflows/ci.yml: CI F01 exitoso; lockfile versionado. No acredita carga, seguridad, integración, E2E ni piloto.
 
 ## Siguiente orden
-* Cierre aprobado, efectivo con CI verde de main del PR #9. F04 es siguiente bloque de implementación; F03.06 permanece abierto por dependencias transversales y aceptación. F00 institucional sigue pendiente hasta discovery autorizado; no se autoriza piloto ni datos reales.
+* Cierre aprobado, efectivo con CI verde de main del PR #9. F05 es siguiente bloque de implementación; F03.06 permanece abierto por dependencias transversales y aceptación. F00 institucional sigue pendiente hasta discovery autorizado; no se autoriza piloto ni datos reales.
+

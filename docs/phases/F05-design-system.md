@@ -30,7 +30,7 @@ Los identificadores F05.01–F05.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Definir paleta AULENTIS, Inter/Geist, escalas, estados, contraste y modo oscuro; branding bajo límites.
 - **Entregable:** Tokens CSS y documentación de temas.
 - **AT-F05.01:** Contraste de textos y controles cumple objetivo; marca configurable no reduce legibilidad.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** `node --test tests/design-tokens.test.mjs` 7/7 locales; CI pendiente. Ver [registro F05](../progress/F05_DESIGN_SYSTEM.md). Estado: candidato.
 
 ### F05.02 — Componentes base
 - **RF-05.02 / prioridad:** Must.
@@ -70,7 +70,7 @@ Los identificadores F05.01–F05.06 son estables. Cada bloque requiere cambio re
 ## 05. Casos de prueba y trazabilidad
 | Requisito | Bloque | Caso | Resultado |
 |---|---|---|---|
-| RF-05.01 | F05.01 | AT-F05.01: Tokens y temas | Pendiente |
+| RF-05.01 | F05.01 | AT-F05.01: Tokens y temas | Contraste local 7/7; CI pendiente |
 | RF-05.02 | F05.02 | AT-F05.02: Componentes base | Pendiente |
 | RF-05.03 | F05.03 | AT-F05.03: Patrones de captura y datos | Pendiente |
 | RF-05.04 | F05.04 | AT-F05.04: Layout y navegación | Pendiente |
@@ -102,3 +102,4 @@ Aplicar casos transversales de [Testing Specification](../specifications/TESTING
 | F05.06 | — | — | No acreditado | Por asignar |
 
 No marcar una fase cerrada por la presencia de esta especificación. El código existente debe auditarse contra estos criterios antes de reclasificar cualquier bloque.
+
