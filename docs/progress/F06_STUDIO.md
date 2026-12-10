@@ -1,0 +1,21 @@
+# F06 — Studio
+Base: main c029840c3cc6bfe02d82dd24fd9058634adf6299, PR #15 integrado por autorización del propietario; F05 cierre técnico, AT-X08 manual pendiente, no producción.
+
+## F06.01 — Modelo y tipos
+Contrato v1 independiente de la demo antigua: `@aulentis/domain/studio`, validadores puros `validateStudioSchema(input, context)` y `validateStudioRecord(schema, input, context)`; declaraciones TypeScript. Sin rutas, persistencia ni cambios en la UI antigua. Schema: contractVersion=1, entityId UUID, fields ordenados (1–40). No tenantId en payload. El servidor debe derivar contexto tenant de sesión, autorizar entidad fuente, filtrar resolvers por permisos y validar dentro de la transacción antes de persistir en F06.02–04. Un resolver sin resultado o con tenant/entidad/ID incorrecto falla cerrado; el contrato no reemplaza RLS ni autorización.
+
+| Tipo | Valor y restricciones |
+|---|---|
+| text | string, maxLength 1–2000, requerido no vacío |
+| integer | entero seguro, min/max opcionales |
+| decimal | string decimal exacto, precisión 1–15, escala 0–6 y <= precisión; rellena ceros, no redondea ni acepta exponentes |
+| money | {amountMinor: entero seguro, currency: MXN/USD}; min/max en unidades menores, moneda exacta, no conversión |
+| date | fecha civil ISO YYYY-MM-DD, calendario real, sin zona |
+| boolean | boolean real, sin coerción |
+| enum | clave estable, 1–100 opciones únicas, etiquetas separadas |
+| relation | UUID opaco, destino definido en schema, entidad y registro visibles del mismo tenant |
+| attachment | UUID opaco, metadatos verificados por servidor, listo, mismo tenant, límite 10 MB, MIME allowlist PDF/PNG/JPEG/texto; almacenamiento y escaneo no implementados |
+
+Claves ASCII snake_case máximo 64, identificadores reservados prohibidos, etiquetas hasta 160 unidades UTF-16, estructura plana y objetos estrictos; rechaza propiedades no previstas, prototipos anómalos, campos duplicados, arrays dispersos y valores fuera de rango. Opcionales faltantes/nulos resultan null; ningún valor se obliga a cast o se evalúa como código. Errores tipados código/ruta, no incluyen valor recibido. Serializar límites del cuerpo en el futuro endpoint (no se acepta JSON arbitrario en el contrato). El validador de la demo legado conserva sus reglas hasta migración explícita; API e importador de Studio deben usar el contrato nuevo.
+
+Pruebas: `node --test tests/studio.test.mjs` 5/5 locales; casos positivos y negativos, montos exactos, propiedad inesperada, acceso cruzado simulado y fechas/decimales. Tipos TypeScript comprobados. CI del SHA candidato pendiente. AT-X03 integral requiere publicación, registros, migración y permisos reales en F06.02–06. Rollback: revertir módulo, exportación y documentación; no hay migraciones ni datos afectados.

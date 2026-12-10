@@ -52,3 +52,6 @@ Cada PR debe definir esquema request/response, roles, códigos de error, límite
 
 ## F04.06 — Auditoría institucional
 GET /api/v1/audit?cursor=opaco: admin/auditor con MFA, 100 eventos ordenados por instante UTC, fuente e identificador; respuesta {items,next_cursor}. Fuentes onboarding, organization, membership, settings y security. Campos at,source,event_id,actor_subject,action,target,revision; actor null para alta por operador o preferencias iniciales. 400 cursor inválido, 401 sesión inválida, 403 permisos/MFA; no-store. Sin payload libre, token, hash de credencial ni datos ajenos. Rechazos autenticados de servicio 400/403/404/409 registrados sin valores rechazados; errores previos a sesión no atribuidos.
+
+## F06.01 — Contrato Studio v1 (sin endpoints)
+`@aulentis/domain/studio` especifica esquema y valor canónico de nueve tipos. El contexto de autorización se deriva de sesión y resolvers confiables; no se acepta tenant desde JSON. Véase [F06.01](../progress/F06_STUDIO.md) para límites y errores. No hay endpoints Studio de negocio ni persistencia habilitados en F06.01.

@@ -30,7 +30,7 @@ Los identificadores F06.01–F06.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Definir campos text, integer, decimal, money, date, boolean, enum, relation, attachment y restricciones; limitar profundidad y tamaños.
 - **Entregable:** Contrato de schema y catálogo de tipos.
 - **AT-F06.01:** Rechazar claves duplicadas, campos reservados, relaciones externas y valores fuera de rango.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** contrato `@aulentis/domain/studio`, `node --test tests/studio.test.mjs` (5/5 local), CI del candidato pendiente. Ver [registro F06](../progress/F06_STUDIO.md). Estado: candidato.
 
 ### F06.02 — Editor y previsualización
 - **RF-06.02 / prioridad:** Must.
@@ -70,7 +70,7 @@ Los identificadores F06.01–F06.06 son estables. Cada bloque requiere cambio re
 ## 05. Casos de prueba y trazabilidad
 | Requisito | Bloque | Caso | Resultado |
 |---|---|---|---|
-| RF-06.01 | F06.01 | AT-F06.01: Modelo y tipos | Pendiente |
+| RF-06.01 | F06.01 | AT-F06.01: Modelo y tipos | 5/5 locales; CI pendiente |
 | RF-06.02 | F06.02 | AT-F06.02: Editor y previsualización | Pendiente |
 | RF-06.03 | F06.03 | AT-F06.03: Publicación y versiones | Pendiente |
 | RF-06.04 | F06.04 | AT-F06.04: Registros y relaciones | Pendiente |

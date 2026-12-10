@@ -21,3 +21,6 @@ Fecha: 2026-12-10. Alcance: prototipo sintético. PR #15, rama feat/f05-design-s
 Decisión: NO-GO de cierre definitivo hasta acreditar todos los puntos. CI automatizado verde no sustituye revisión con lector. Entorno actual sin lector de pantalla real instalado. La revisión asistida de imágenes y la prueba AX no son una certificación WCAG. F03.06 mantiene su propio bloqueo externo (#12); permanece prohibida la producción con datos reales.
 
 Rollback: revertir los commits UI/CSS/pruebas, sin migraciones, datos, sesiones ni cambios de roles. Véase [informe de accesibilidad](F05_ACCESSIBILITY.md) y [registro F05](F05_DESIGN_SYSTEM.md).
+
+## Decisión posterior del propietario — 2026-12-10
+Autorización expresa: integrar PR #15 y comenzar F06.01 con pendiente manual AT-X08 documentado. GitHub confirmó merge `c029840c3cc6bfe02d82dd24fd9058634adf6299`; CI del head `33b45db0d5bf447ffa7374c0df131e1176d33dcf` 50/50 (48550774953 y 48550784579). Cierre técnico de implementación, **no** cierre integral de AT-X08, certificación WCAG o permiso de producción. Se mantiene la revisión real de lector y zoom como requisito antes de piloto/producción. No se altera el registro histórico de las puertas iniciales.
