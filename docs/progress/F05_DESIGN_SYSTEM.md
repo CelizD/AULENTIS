@@ -20,9 +20,9 @@ AT-F05.03: `node tests/browser-ui.mjs` prueba formulario agrupado, campo inváli
 ## Siguiente
  F05.04 navegación; F05.05 i18n; F05.06 auditoría integral.
 
-## F05.04 — Layout institucional (candidato)
+## F05.04 — Layout institucional (validado)
 Shell servidor con navegación filtrada por rol/MFA, contexto real revalidado, búsqueda de módulos autorizados, breadcrumb, salto al contenido y CSS estático autorizado por hash CSP. Layout web responsive con búsqueda y breadcrumbs. Ningún permiso nuevo ni búsqueda de registros de otro campus. Pruebas HTTP en contexto real y visuales de la plantilla sintética a 360/768/1280.
-## F05.05 — Localización (incremento)
-Catálogo y formateadores es-MX/en-US, moneda con código inequívoco, zonas IANA, pluralización, estado y controles reutilizables. Preferencia institucional del servidor gobierna el shell autenticado y preferencias; demo tiene selección local que no cambia los datos. Pendientes traducción completa de editores HTML históricos y mensajes de dominio, y revisión lingüística.
+## F05.05 — Localización (candidato de validación)
+Catálogo y formateadores es-MX/en-US, moneda con código inequívoco, zonas IANA, pluralización, estado y controles reutilizables. Preferencia institucional del servidor gobierna el shell autenticado y preferencias; demo tiene selección local que no cambia los datos. Editores HTML históricos y mensajes de dominio traducidos; idioma de documento y errores de captura activos se reevalúan al cambiar idioma. CI del SHA candidato y revisión lingüística pendientes.
 ## F05.06 — Evidencia automatizada (candidato parcial)
-Chrome CDP comprueba teclado, foco, estados, diálogos, árbol AX, reflow y genera capturas sintéticas en CI. Pendiente inspección humana de capturas, auditoría completa con lector de pantalla y acreditación AT-X08. No cerrar ni fusionar F05 hasta cumplir puertas y aceptación.
+Chrome CDP comprueba teclado, foco, estados, diálogos, árbol AX, reflow y genera capturas sintéticas en CI. Auditoría adicional de controles nombrados, landmarks, IDs únicos y capturas por pantalla; informe JSON reproducible. [Revisión manual](F05_ACCESSIBILITY.md) pendiente: inspección humana de capturas, lector de pantalla y acreditación AT-X08. No cerrar ni fusionar F05 hasta cumplir puertas y aceptación.

@@ -19,12 +19,13 @@ export type CaptureField = {
 type Values = Record<string, string>;
 const own = (record: Values, key: string) => Object.hasOwn(record, key) ? record[key] : "";
 
-export function CaptureForm({ fields, submitLabel, onSubmit, disabled = false, id }: {
+export function CaptureForm({ fields, submitLabel, onSubmit, disabled = false, id, formatError = value => value }: {
   fields: readonly CaptureField[];
   submitLabel: string;
   onSubmit: (values: Values) => void | Promise<void>;
   disabled?: boolean;
   id?: string;
+  formatError?: (message: string) => string;
 }) {
   const {t}=useLocale();
   const generated = useId();
@@ -84,12 +85,12 @@ export function CaptureForm({ fields, submitLabel, onSubmit, disabled = false, i
   }
   return <form ref={form} id={formId} noValidate onSubmit={submit} aria-busy={submitting} className="ui-capture">
     {Object.keys(errors).length > 0 && <p role="alert" className="error">{t("Revisa los campos indicados","Review the indicated fields")} ({Object.keys(errors).length}).</p>}
-    {submitError && <p ref={failure} tabIndex={-1} role="alert" className="error">{submitError}</p>}
-    {[...groups].map(([title, group]) => <fieldset key={title} disabled={submitting} className="ui-fieldset">
+    {submitError && <p ref={failure} tabIndex={-1} role="alert" className="error">{formatError(submitError)}</p>}
+    {[...groups].map(([title, group], index) => <fieldset key={index} disabled={submitting} className="ui-fieldset">
       <legend>{title}</legend>
       <div className="fields">{group.map(field => {
         const controlId = formId + "-" + field.key;
-        const props = { id: controlId, name: controlId, label: field.label, required: field.required, hint: field.hint, error: own(errors, field.key) || undefined, value: own(values, field.key) };
+        const props = { id: controlId, name: controlId, label: field.label, required: field.required, hint: field.hint, error: own(errors, field.key) ? formatError(own(errors, field.key)) : undefined, value: own(values, field.key) };
         return field.options
           ? <SelectField key={field.key} {...props} options={field.options} onChange={e => change(field.key, e.target.value)} />
           : <Field key={field.key} {...props} type={field.type ?? "text"} inputMode={field.inputMode} onChange={e => change(field.key, e.target.value)} />;

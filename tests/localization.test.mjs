@@ -33,3 +33,9 @@ test("AT-F05.05: demo validation is localized without translating user labels or
   assert.equal(localizeDemoMessage("Registro inexistente","es-MX"),"Registro inexistente");
   assert.equal(localizeDemoMessage("unexpected internal detail","en-US"),"The operation could not be completed. Review your input and try again.");
 });
+
+test("AT-F05.05: notification labels use active locale and correct singular/plural", () => {
+  assert.equal(localizeDemoMessage("Borrador creado.","en-US"),"Draft created.");
+  assert.equal(localizeDemoMessage("1 borradores importados.","es-MX"),"1 borrador importado.");
+  assert.equal(localizeDemoMessage("2 borradores importados.","en-US"),"2 drafts imported.");
+});

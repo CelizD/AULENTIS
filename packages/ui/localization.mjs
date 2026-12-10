@@ -20,6 +20,9 @@ export function formatCount(count, locale, one, other) {
 
 // Presentation-only translations for the existing demo domain errors. Never translate identifiers or stored values.
 const demoMessages = new Map(Object.entries({
+  "Aplicación creada.": "Application created.",
+  "Estado actualizado.": "Status updated.",
+  "Borrador creado.": "Draft created.",
   "Define entre 1 y 40 campos.": "Define between 1 and 40 fields.",
   "Campo inválido o duplicado.": "Invalid or duplicate field.",
   "Importe inválido: máximo dos decimales": "Invalid amount: at most two decimal places",
@@ -65,7 +68,10 @@ const fieldSuffixes = Object.entries({
 });
 /** @param {string} message @param {Locale} locale */
 export function localizeDemoMessage(message, locale) {
-  if (locale !== "en-US" || !message) return message;
+  if (!message) return message;
+  const imported = /^(\d+) borradores importados\.$/.exec(message);
+  if (imported) return formatCount(Number(imported[1]), locale, translate(locale,"borrador importado","draft imported"), translate(locale,"borradores importados","drafts imported")) + ".";
+  if (locale !== "en-US") return message;
   const exact = demoMessages.get(message);
   if (exact !== undefined) return exact;
   for (const [suffix, translated] of fieldSuffixes) {

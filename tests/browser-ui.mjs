@@ -215,6 +215,8 @@ try {
     writeFileSync(join(captureDir,name+".png"),Buffer.from(shot.data,"base64"));
   }
   const ax = await cdp("Accessibility.getFullAXTree");
+  await click(".ui-capture button[type=submit]");
+  await check("document.querySelector(\".ui-capture [aria-invalid=true]\")!==null", "Expected validation error before locale switch");
   assert.ok(ax.nodes.some(n=>n.role?.value==="main"&&!n.ignored));
   assert.ok(ax.nodes.some(n=>n.role?.value==="navigation"&&!n.ignored));
   await evaluate("document.querySelector('#demo-locale').focus()");
@@ -222,16 +224,33 @@ try {
   await check("document.querySelector('.shell').lang==='en-US' && document.querySelector('main h1').textContent==='Applications' && document.querySelector('#application-records tbody tr td').textContent==='Solicitud sintética'","Locale change modified view or record");
   assert.equal(await evaluate("document.querySelector('#application-records tbody tr:nth-child(1) td:nth-child(3)').textContent"),"125.75");
   await check("document.querySelector('#application-records-summary').textContent.includes('records')","Table labels did not translate");
+  await check("document.documentElement.lang===\"en-US\" && document.querySelector(\".ui-capture [id$=-concepto-error]\")?.textContent.includes(\"required\")", "Document language or outstanding field error failed to translate");
   await evaluate("document.querySelector('#demo-locale').focus()");
   await key("ArrowUp","ArrowUp",38);
   await check("document.querySelector('.shell').lang==='es-MX' && document.querySelector('main h1').textContent==='Aplicaciones'","Spanish recovery failed");
-  console.log("AT-F05.05 PASS: locale changes labels while preserving domain values");
+  await check("document.documentElement.lang===\"es-MX\" && document.querySelector(\".ui-capture [id$=-concepto-error]\")?.textContent.includes(\"requerido\")", "Spanish field error or document language failed to recover");
+  console.log("AT-F05.05 PASS: locale changes labels and outstanding validation while preserving domain values");
+  // AT-F05.06: inspect exposed accessibility names and persist objective evidence.
+  const axEvidence = [];
+  async function auditNames(label) {
+    const tree = await cdp("Accessibility.getFullAXTree");
+    const roles = new Set(["button", "link", "textbox", "searchbox", "combobox", "checkbox", "spinbutton"]);
+    const controls = tree.nodes.filter(n => !n.ignored && roles.has(n.role?.value));
+    const missing = controls.filter(n => !String(n.name?.value ?? "").trim());
+    assert.equal(missing.length, 0, label + ": unnamed accessibility controls " + JSON.stringify(missing.map(n => n.role?.value)));
+    assert.ok(tree.nodes.some(n => !n.ignored && n.role?.value === "main"), label + ": missing main landmark");
+    const ids = await evaluate("Array.from(document.querySelectorAll('[id]')).map(e=>e.id)");
+    assert.equal(new Set(ids).size, ids.length, label + ": duplicate IDs");
+    axEvidence.push({label, controls:controls.length, unnamed:missing.length, roles:[...new Set(controls.map(n=>n.role.value))]});
+  }
   for (const width of [360, 768, 1280]) {
     await cdp("Emulation.setDeviceMetricsOverride", { width, height: 820, deviceScaleFactor: 1, mobile: false });
     await check("document.documentElement.scrollWidth <= innerWidth + 1", "Layout overflows at " + width);
     for (const section of ["Inicio", "Aplicaciones", "Studio", "Importar Excel", "Flujos", "Herramientas", "Configuración"]) {
       await evaluate(`Array.from(document.querySelectorAll('.sidebar nav button')).find(b=>b.textContent===${JSON.stringify(section)}).click()`);
       await check(`document.querySelector('main h1').textContent===${JSON.stringify(section)} && document.documentElement.scrollWidth<=innerWidth+1`, "Route not responsive: " + section + " " + width);
+      await auditNames(section + "@" + width);
+      if (width === 360 || width === 1280) await screenshot("demo-" + section.toLowerCase().replaceAll(" ", "-") + "-" + width);
     }
   }
   await screenshot("demo-desktop");
@@ -266,6 +285,9 @@ try {
   await key("Enter","Enter",13);
   await check("document.activeElement.id==='institution-main'","Institution skip focus failed");
   console.log("AT-F05.04 PASS: authenticated shell template responsive and CSP styling applied");
+  await auditNames("institution@360");
+  writeFileSync(join(captureDir,"accessibility-audit.json"), JSON.stringify({scope:"Synthetic browser accessibility tree; not a screen-reader certification",checks:axEvidence},null,2));
+  console.log("AT-F05.06 PASS: named controls, main landmarks, unique IDs and screenshots");
 
 
 } finally {
