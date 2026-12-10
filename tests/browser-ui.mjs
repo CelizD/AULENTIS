@@ -211,7 +211,8 @@ try {
   const captureDir = "artifacts/f05";
   mkdirSync(captureDir, {recursive:true});
   async function screenshot(name) {
-    const shot = await cdp("Page.captureScreenshot",{format:"png",captureBeyondViewport:false});
+    const {cssContentSize} = await cdp("Page.getLayoutMetrics");
+    const shot = await cdp("Page.captureScreenshot",{format:"png",captureBeyondViewport:true,clip:{x:0,y:0,width:Math.ceil(cssContentSize.width),height:Math.ceil(cssContentSize.height),scale:1}});
     writeFileSync(join(captureDir,name+".png"),Buffer.from(shot.data,"base64"));
   }
   const ax = await cdp("Accessibility.getFullAXTree");
@@ -256,6 +257,29 @@ try {
   await screenshot("demo-desktop");
   await cdp("Emulation.setDeviceMetricsOverride",{width:360,height:820,deviceScaleFactor:1,mobile:false});
   await screenshot("demo-mobile");
+  await check("document.querySelector(\".sidebar nav\").getBoundingClientRect().height<90 && document.querySelector(\".sidebar nav\").scrollWidth>document.querySelector(\".sidebar nav\").clientWidth", "Mobile navigation not compact or scrollable");
+  await evaluate("document.querySelector(\".sidebar nav button:last-child\").focus()");
+  await check("document.querySelector(\".sidebar nav\").scrollLeft>0", "Keyboard focus did not reveal offscreen navigation");
+  // 640 CSS px at device scale 2 represents 1280 physical px at 200% magnification.
+  // This verifies equivalent reflow, not a claim of OS/browser zoom or reader speech.
+  await cdp("Emulation.setDeviceMetricsOverride",{width:640,height:410,deviceScaleFactor:2,mobile:false});
+  await check("document.documentElement.scrollWidth<=innerWidth+1", "Equivalent 200% reflow overflow");
+  await auditNames("demo@640-2x");
+  await screenshot("demo-200-equivalent");
+  const selectSetting = (label,value) => evaluate(`(()=>{const l=Array.from(document.querySelectorAll(\"main label\")).find(e=>e.textContent.trim().startsWith(${JSON.stringify(label)}));const s=l?.querySelector(\"select\")||document.getElementById(l?.htmlFor||\"\");s.value=${JSON.stringify(value)};s.dispatchEvent(new Event(\"change\",{bubbles:true}));})()`);
+  for(const theme of ["light","dark","system"]){
+    if(theme==="system") await cdp("Emulation.setEmulatedMedia",{features:[{name:"prefers-color-scheme",value:"dark"}]});
+    await selectSetting("Tema",theme);
+    for(const brand of ["default","teal"]){
+      await selectSetting("Marca de demostración",brand);
+      await check(`document.querySelector(".shell").dataset.theme===${JSON.stringify(theme)} && document.querySelector(".shell").dataset.brand===${JSON.stringify(brand)}`, "Theme or brand not applied");
+      await check("document.documentElement.scrollWidth<=innerWidth+1","Theme reflow overflow");
+      await auditNames("demo-"+theme+"-"+brand);
+      await screenshot("demo-"+theme+"-"+brand);
+    }
+  }
+  await cdp("Emulation.setEmulatedMedia",{features:[]});
+  await cdp("Emulation.setDeviceMetricsOverride",{width:360,height:820,deviceScaleFactor:1,mobile:false});
   await evaluate("document.querySelector('.nav-search input').focus()");
   await cdp("Input.insertText", {text:"studio"});
   await check("document.querySelectorAll('.sidebar nav button').length===1 && document.querySelector('.sidebar nav button').textContent==='Studio'", "Module search failed");
@@ -277,6 +301,18 @@ try {
   await screenshot("institution-desktop");
   await cdp("Emulation.setDeviceMetricsOverride",{width:360,height:820,deviceScaleFactor:1,mobile:false});
   await screenshot("institution-mobile");
+  await check("document.querySelector(\".shell-nav ul\").getBoundingClientRect().height<90 && document.querySelector(\".shell-nav ul\").scrollWidth>document.querySelector(\".shell-nav ul\").clientWidth", "Institution navigation not compact");
+  await evaluate("document.querySelector(\".shell-nav li:last-child a\").focus()");
+  await check("document.querySelector(\".shell-nav ul\").scrollLeft>0", "Institution keyboard focus did not reveal links");
+  await cdp("Emulation.setDeviceMetricsOverride",{width:640,height:410,deviceScaleFactor:2,mobile:false});
+  await check("document.documentElement.scrollWidth<=innerWidth+1", "Institution 200% equivalent reflow overflow");
+  await auditNames("institution@640-2x");
+  await screenshot("institution-200-equivalent");
+  await cdp("Emulation.setEmulatedMedia",{features:[{name:"prefers-color-scheme",value:"dark"}]});
+  await check("getComputedStyle(document.documentElement).colorScheme===\"dark\"","Institution dark preference not applied");
+  await auditNames("institution-dark");
+  await screenshot("institution-dark");
+  await cdp("Emulation.setDeviceMetricsOverride",{width:360,height:820,deviceScaleFactor:1,mobile:false});
   const institutionAx=await cdp("Accessibility.getFullAXTree");
   assert.ok(institutionAx.nodes.some(n=>n.role?.value==="main"&&!n.ignored));
   assert.ok(institutionAx.nodes.some(n=>n.role?.value==="combobox"&&!n.ignored));

@@ -26,3 +26,6 @@ Shell servidor con navegación filtrada por rol/MFA, contexto real revalidado, b
 Catálogo y formateadores es-MX/en-US, moneda con código inequívoco, zonas IANA, pluralización, estado y controles reutilizables. Preferencia institucional del servidor gobierna el shell autenticado y preferencias; demo tiene selección local que no cambia los datos. Editores HTML históricos y mensajes de dominio traducidos; idioma de documento y errores de captura activos se reevalúan al cambiar idioma. CI del SHA candidato y revisión lingüística pendientes.
 ## F05.06 — Evidencia automatizada (candidato parcial)
 Chrome CDP comprueba teclado, foco, estados, diálogos, árbol AX, reflow y genera capturas sintéticas en CI. Auditoría adicional de controles nombrados, landmarks, IDs únicos y capturas por pantalla; informe JSON reproducible. [Revisión manual](F05_ACCESSIBILITY.md) pendiente: inspección humana de capturas, lector de pantalla y acreditación AT-X08. No cerrar ni fusionar F05 hasta cumplir puertas y aceptación.
+
+## Incremento de cierre F05.06
+CI previo f4c0247, 50/50; F05.05 técnicamente validada. Se incorpora navegación móvil compacta, prueba de visibilidad mediante foco, reflow equivalente 200%, temas y capturas completas. Ver [acta candidata](F05_CLOSURE_CANDIDATE.md). Lector real y revisión manual de zoom siguen como puerta obligatoria.

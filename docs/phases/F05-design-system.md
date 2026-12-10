@@ -58,7 +58,7 @@ Los identificadores F05.01–F05.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Etiquetas traducibles, fecha/moneda/zonas explícitas, pluralización y mensajes de error.
 - **Entregable:** Catálogo es/en y pruebas locales.
 - **AT-F05.05:** Cambiar idioma no cambia valores ni lógica; monedas no son ambiguas.
-- **Evidencia:** pruebas unitarias de localización y navegador; traducción de editores y mensajes, idioma de documento y errores activos. CI del SHA candidato requerido.
+- **Evidencia:** pruebas unitarias de localización y navegador; traducción de editores y mensajes, idioma de documento y errores activos. CI 48547895008 / 48547904428, 50/50, validación técnica en rama.
 
 ### F05.06 — Auditoría visual y accesibilidad
 - **RF-05.06 / prioridad:** Must · puerta de cierre.
@@ -74,8 +74,8 @@ Los identificadores F05.01–F05.06 son estables. Cada bloque requiere cambio re
 | RF-05.02 | F05.02 | AT-F05.02: Componentes base | CI 48/48 aprobado |
 | RF-05.03 | F05.03 | AT-F05.03: Patrones de captura y datos | CI 48/48 aprobado |
 | RF-05.04 | F05.04 | AT-F05.04: Layout y navegación | CI 50/50 |
-| RF-05.05 | F05.05 | AT-F05.05: Internacionalización | Pendiente |
-| RF-05.06 | F05.06 | AT-F05.06: Auditoría visual y accesibilidad | Pendiente |
+| RF-05.05 | F05.05 | AT-F05.05: Internacionalización | CI 50/50 aprobado |
+| RF-05.06 | F05.06 | AT-F05.06: Auditoría visual y accesibilidad | CI 50/50 previo; cierre manual pendiente |
 
 Aplicar casos transversales de [Testing Specification](../specifications/TESTING_SPECIFICATION.md) según el dominio y las puertas comunes de [Release gates](../specifications/RELEASE_GATES.md). Las unitarias del prototipo no acreditan escenarios de integración, concurrencia, aislamiento ni piloto.
 
@@ -98,8 +98,8 @@ Aplicar casos transversales de [Testing Specification](../specifications/TESTING
 | F05.02 | PR #15 / e669fb1 | CI 48455479979 / 48455486227, 48/48 | Aprobado en rama | Ingeniería |
 | F05.03 | PR #15 / c2e2075 | CI 48456458324 / 48456464890, 48/48 | Aprobado en rama | Ingeniería |
 | F05.04 | PR #15 / 09ea6dd | CI 48460726924 / 48460734349 | Aprobado en rama | Ingeniería |
-| F05.05 | — | — | No acreditado | Por asignar |
-| F05.06 | — | — | No acreditado | Por asignar |
+| F05.05 | PR #15 / f4c0247 | CI 48547895008 / 48547904428 | Aprobado técnicamente en rama | Ingeniería |
+| F05.06 | PR #15 / f4c0247 | Auditoría automática CI 50/50; incremento de cierre en validación | Lector real y aceptación pendientes | Ingeniería / propietario |
 
 No marcar una fase cerrada por la presencia de esta especificación. El código existente debe auditarse contra estos criterios antes de reclasificar cualquier bloque.
 

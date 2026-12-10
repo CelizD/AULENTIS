@@ -15,7 +15,7 @@ label{display:block;font-size:.9rem}input:not([type=checkbox]):not([type=hidden]
 button{padding:8px 12px;border-radius:8px;min-height:44px;background:var(--primary);color:var(--on-primary);border:1px solid var(--primary);font:inherit;cursor:pointer;max-width:100%}
 .skip-link{position:absolute;left:8px;top:-100px;background:var(--surface);padding:12px;z-index:2}.skip-link:focus{top:8px}
 section{max-width:100%;min-width:0}ul{padding-inline-start:24px}svg{max-width:100%}
-@media(max-width:760px){.institution-shell{grid-template-columns:minmax(0,1fr);padding:8px;gap:8px}.shell-header,main,.shell-nav{padding:12px}.shell-nav ul{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}}
+@media(max-width:760px){.institution-shell{grid-template-columns:minmax(0,1fr);padding:8px;gap:8px}.shell-header,main,.shell-nav{padding:12px}.shell-nav ul{display:flex;overflow-x:auto;overflow-y:hidden;padding:6px;margin:6px -6px;scrollbar-width:auto}.shell-nav li{flex:0 0 auto}.shell-nav li a{white-space:nowrap;scroll-margin-inline:6px}.shell-nav form{grid-template-columns:minmax(0,1fr) auto;align-items:end;margin:0}.shell-nav p{margin:4px 0 0}.shell-nav p a{padding:8px 0}}
 `;
 export const institutionStyleHash =
   "'sha256-" + createHash("sha256").update(stylesheet).digest("base64") + "'";

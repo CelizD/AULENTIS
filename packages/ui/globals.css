@@ -193,4 +193,10 @@ td { overflow-wrap: anywhere; }
 .nav-search { margin-top:var(--space-4); color:var(--sidebar-text); }
 .demo-breadcrumb { display:flex; align-items:center; gap:var(--space-2); flex-wrap:wrap; margin-bottom:var(--space-3); }
 .main { min-width:0; overflow-wrap:anywhere; }
-@media (max-width:760px) { .sidebar nav { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr)); overflow:visible; } .sidebar button { white-space:normal; } }
+@media (max-width:760px) {
+  /* One compact row; native scrolling and keyboard focus expose all modules. */
+  .sidebar nav { display:flex; overflow-x:auto; overflow-y:hidden; padding:6px; margin-inline:-6px; scrollbar-width:auto; }
+  .sidebar nav button { flex:0 0 auto; white-space:nowrap; }
+  .sidebar nav button:focus-visible { scroll-margin-inline:6px; }
+  .sidebar .nav-search { margin-top:var(--space-2); }
+}
