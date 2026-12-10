@@ -125,6 +125,86 @@ try {
   await key("Enter", "Enter", 13);
   await check("!document.querySelector('dialog').open && document.querySelector('#confirm-count').textContent === 'Confirmaciones: 1'", "Explicit confirmation failed");
   console.log("AT-F05.02 PASS: keyboard, native dialog, focus restoration, disabled, error, selector, table and notification semantics");
+  // AT-F05.03: real grouped form, retained input, validation focus and retry.
+  const capture = "#capture-example";
+  await evaluate("document.querySelector('#capture-example-name').focus()");
+  await cdp("Input.insertText", { text: "Registro de prueba" });
+  await click(capture + " button[type=submit]");
+  await check("document.activeElement.id === 'capture-example-amount' && document.activeElement.getAttribute('aria-invalid') === 'true'", "First invalid field was not focused");
+  assert.equal(await evaluate("document.querySelector('#capture-example-name').value"), "Registro de prueba");
+  await cdp("Input.insertText", { text: "12.50" });
+  await evaluate("document.querySelector('#capture-example-campus').focus()");
+  await key("ArrowDown", "ArrowDown", 40);
+  await check("document.querySelector('#capture-example-campus').value === 'a'", "Capture selection failed");
+  await click(capture + " button[type=submit]");
+  await check("document.querySelector('#capture-example [role=alert]').textContent.includes('Reintenta') && document.activeElement.getAttribute('role') === 'alert'", "Save failure not focused");
+  assert.equal(await evaluate("document.querySelector('#capture-example-name').value"), "Registro de prueba");
+  assert.equal(await evaluate("document.querySelector('#capture-example-amount').value"), "12.50");
+  assert.equal(await evaluate("document.querySelector('#capture-example-campus').value"), "a");
+  assert.equal(await evaluate("document.querySelector('#capture-saved').textContent"), "Guardados: 0");
+  await click(capture + " button[type=submit]");
+  await check("document.querySelector('#capture-saved').textContent === 'Guardados: 1' && document.querySelector('#capture-example-name').value === ''", "Retry did not clear only after success");
+  const t = "#records-example";
+  const summary = "document.querySelector('#records-example-summary').textContent";
+  const next = t + " .ui-pagination button:last-child";
+  const previous = t + " .ui-pagination button:first-child";
+  assert.equal(await evaluate("document.querySelectorAll('#records-example tbody tr').length"), 10);
+  await click(next);
+  await check(summary + ".includes('Página 2 de 3')", "Second page not shown");
+  await click(next);
+  await check(summary + ".includes('Página 3 de 3') && document.querySelectorAll('#records-example tbody tr').length === 3", "Last page not bounded");
+  assert.equal(await evaluate("document.querySelector('#records-example .ui-pagination button:last-child').disabled"), true);
+  await click(previous);
+  await check(summary + ".includes('Página 2 de 3')", "Previous page failed");
+  await evaluate("document.querySelector('#records-example-filter').focus()");
+  await key("ArrowDown", "ArrowDown", 40);
+  await check(summary + ".includes('12 de 23 registros · Página 1 de 2')", "Filter did not reset page");
+  await evaluate("document.querySelector('#records-example-sort').focus()");
+  await key("ArrowDown", "ArrowDown", 40);
+  await check("document.querySelector('#records-example tbody tr td').textContent === 'Área 23'", "Descending sorting failed");
+  await evaluate("document.querySelector('#records-example-search').focus()");
+  await cdp("Input.insertText", { text: "area 02" });
+  await check("document.querySelector('#records-example .ui-table-scroll .ui-state').textContent === 'Sin resultados para los filtros'", "Filtered empty state not shown");
+  await evaluate("document.querySelector('#records-example-filter').focus()");
+  await key("ArrowUp", "ArrowUp", 38);
+  await check(summary + ".includes('1 de 23 registros') && document.querySelector('#records-example tbody tr td').textContent === 'Área 02'", "Accent-insensitive search or filter composition failed");
+  await click("#pattern-load");
+  await check("document.querySelector('#records-example').getAttribute('aria-busy') === 'true' && !document.querySelector('#records-example table')", "Loading state exposes stale data");
+  await click("#pattern-error");
+  await check("document.querySelector('#records-example [role=alert]').textContent.includes('Error simulado') && !document.querySelector('#records-example table')", "Error state missing");
+  await click("#records-example .ui-state button");
+  await check(summary + ".includes('1 de 23 registros')", "Retry failed to retain query");
+  console.log("AT-F05.03 PASS: grouped form, errors and retained values, focus, retry, search/filter/sort, pagination, empty/loading/error states");
+
+  // Actual demo integration (not just the catalog). Use isolated browser storage.
+  await cdp("Page.navigate", { url: new URL("/", url).href });
+  await check("document.querySelector('.sidebar nav') !== null", "Demo not loaded");
+  await until(async () => {
+    if (await evaluate("document.querySelector('.ui-capture button[type=submit]')?.disabled === false")) return true;
+    await evaluate("Array.from(document.querySelectorAll('.sidebar nav button')).find(b=>b.textContent==='Aplicaciones')?.click()");
+    return false;
+  }, "Demo capture did not hydrate", 15000);
+  await evaluate("document.querySelector('.ui-capture button[type=submit]').click()");
+  await check("document.activeElement.getAttribute('aria-invalid') === 'true' && document.activeElement.name.endsWith('-concepto')", "Domain validation/focus integration failed");
+  await cdp("Input.insertText", { text: "Solicitud sintética" });
+  await evaluate("document.querySelector('.ui-capture input[name$=departamento]').focus()");
+  await cdp("Input.insertText", { text: "Finanzas" });
+  await evaluate("document.querySelector('.ui-capture input[name$=importe]').focus()");
+  await cdp("Input.insertText", { text: "invalid" });
+  await evaluate("document.querySelector('.ui-capture button[type=submit]').click()");
+  await check("document.activeElement.name.endsWith('-importe') && document.activeElement.getAttribute('aria-invalid') === 'true'", "Money validation did not focus field");
+  assert.equal(await evaluate("document.querySelector('.ui-capture input[name$=concepto]').value"), "Solicitud sintética");
+  await evaluate("document.activeElement.select()");
+  await cdp("Input.insertText", { text: "125.75" });
+  await evaluate("window.originalSetItem = Storage.prototype.setItem; Storage.prototype.setItem = function(){throw new Error('synthetic failure')}");
+  await evaluate("document.querySelector('.ui-capture button[type=submit]').click()");
+  await check("document.querySelector('.ui-capture [role=alert]').textContent.includes('No se pudo guardar') && document.querySelector('.ui-capture input[name$=importe]').value === '125.75' && document.querySelector('#application-records tbody').rows.length === 0", "Storage failure lost input or wrote partial row");
+  await evaluate("Storage.prototype.setItem = window.originalSetItem");
+  await evaluate("document.querySelector('.ui-capture button[type=submit]').click()");
+  await check("document.querySelector('#application-records tbody tr td').textContent === 'Solicitud sintética'", "Validated demo write not visible");
+  assert.equal(await evaluate("document.querySelector('#application-records tbody tr:nth-child(1) td:nth-child(3)').textContent"), "125.75");
+  console.log("AT-F05.03 PASS: domain validation and actual local demo write");
+
 } finally {
   socket?.close();
   for (const child of children.reverse()) if (child.pid) { try { process.kill(-child.pid, "SIGTERM"); } catch { /* already stopped */ } }

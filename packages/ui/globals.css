@@ -179,3 +179,10 @@ td { overflow-wrap: anywhere; }
 .ui-table-scroll caption { text-align: left; font-weight: 600; padding: var(--space-3); }
 .ui-dialog { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-6); width: min(480px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; }
 .ui-dialog::backdrop { background: rgba(0, 0, 0, .65); }
+
+/* F05.03 — grouped capture and recoverable data patterns */
+.ui-fieldset { border: 1px solid var(--divider); border-radius: var(--radius-md); padding: var(--space-3); margin: 0 0 var(--space-4); min-inline-size: 0; }
+.ui-fieldset legend { font-weight: 600; padding-inline: var(--space-2); }
+.ui-capture [tabindex="-1"]:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ui-pagination { margin-block-start: var(--space-3); }
+.ui-pagination p { margin: 0; }

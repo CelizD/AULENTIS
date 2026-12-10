@@ -30,21 +30,21 @@ Los identificadores F05.01–F05.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Definir paleta AULENTIS, Inter/Geist, escalas, estados, contraste y modo oscuro; branding bajo límites.
 - **Entregable:** Tokens CSS y documentación de temas.
 - **AT-F05.01:** Contraste de textos y controles cumple objetivo; marca configurable no reduce legibilidad.
-- **Evidencia:** `node --test tests/design-tokens.test.mjs` 7/7 locales; CI pendiente. Ver [registro F05](../progress/F05_DESIGN_SYSTEM.md). Estado: candidato.
+- **Evidencia:** `node --test tests/design-tokens.test.mjs` 7/7; CI 46/46. Ver [registro F05](../progress/F05_DESIGN_SYSTEM.md). Estado: validado en rama.
 
 ### F05.02 — Componentes base
 - **RF-05.02 / prioridad:** Must.
 - **Implementación:** Crear botones, campos, selector, tabla, diálogo, notificación y navegación; composición tipada.
 - **Entregable:** Catálogo de componentes y pruebas.
 - **AT-F05.02:** Componentes soportan teclado, foco, disabled y error sin duplicación de estilos.
-- **Evidencia:** catálogo /design-system, `node tests/browser-ui.mjs` en CI, typecheck local. Estado: candidato; CI pendiente.
+- **Evidencia:** catálogo /design-system, `node tests/browser-ui.mjs` en CI, typecheck local. Estado: validado en rama; CI 48/48.
 
 ### F05.03 — Patrones de captura y datos
 - **RF-05.03 / prioridad:** Must.
 - **Implementación:** Diseñar formularios largos, validación por campo, tablas paginadas, filtros y confirmaciones destructivas.
 - **Entregable:** Patrones reutilizables y estados de recuperación.
 - **AT-F05.03:** Error de validación mantiene entrada y enfoca campo; tabla soporta vacío/carga/error.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** `node tests/browser-ui.mjs` catálogo local aprobado; CI de demo completa pendiente. Estado: candidato.
 
 ### F05.04 — Layout y navegación
 - **RF-05.04 / prioridad:** Must.
@@ -70,9 +70,9 @@ Los identificadores F05.01–F05.06 son estables. Cada bloque requiere cambio re
 ## 05. Casos de prueba y trazabilidad
 | Requisito | Bloque | Caso | Resultado |
 |---|---|---|---|
-| RF-05.01 | F05.01 | AT-F05.01: Tokens y temas | Contraste local 7/7; CI pendiente |
-| RF-05.02 | F05.02 | AT-F05.02: Componentes base | Candidato; CI pendiente |
-| RF-05.03 | F05.03 | AT-F05.03: Patrones de captura y datos | Pendiente |
+| RF-05.01 | F05.01 | AT-F05.01: Tokens y temas | Contraste 7/7; CI 46/46 |
+| RF-05.02 | F05.02 | AT-F05.02: Componentes base | CI 48/48 aprobado |
+| RF-05.03 | F05.03 | AT-F05.03: Patrones de captura y datos | Catálogo local aprobado; CI pendiente |
 | RF-05.04 | F05.04 | AT-F05.04: Layout y navegación | Pendiente |
 | RF-05.05 | F05.05 | AT-F05.05: Internacionalización | Pendiente |
 | RF-05.06 | F05.06 | AT-F05.06: Auditoría visual y accesibilidad | Pendiente |
@@ -95,7 +95,7 @@ Aplicar casos transversales de [Testing Specification](../specifications/TESTING
 | Bloque | PR / SHA | Pruebas | Estado | Responsable |
 |---|---|---|---|---|
 | F05.01 | PR #15 / 11e40bc | CI 48454405736 / 48454430283, 46/46 | Aprobado en rama | Ingeniería |
-| F05.02 | — | — | No acreditado | Por asignar |
+| F05.02 | PR #15 / e669fb1 | CI 48455479979 / 48455486227, 48/48 | Aprobado en rama | Ingeniería |
 | F05.03 | — | — | No acreditado | Por asignar |
 | F05.04 | — | — | No acreditado | Por asignar |
 | F05.05 | — | — | No acreditado | Por asignar |

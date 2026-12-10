@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     "./globals.css": "./globals.css",
-    "./components": "./components.tsx"
+    "./components": "./components.tsx",
+    "./patterns": "./patterns.tsx"
   },
   "peerDependencies": {
     "react": "^19.2.0"

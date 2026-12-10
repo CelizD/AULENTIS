@@ -1,17 +1,21 @@
 # F05 — Design system
 Base: main beb9a7078a98a4172925c44c676715bde6a3b133, CI 48453141137, PR #14 cerrado técnicamente.
-## F05.01 — Tokens y temas (candidato)
+## F05.01 — Tokens y temas (validado)
 Paquete compartido `packages/ui/globals.css`: tokens semánticos de color, escala tipográfica/espacial, radios, altura mínima de controles, foco y estados. Tema sistema (preferencia del navegador), claro y oscuro explícitos; controles nativos con color-scheme; soporte de forced-colors.
 Marca: AULENTIS azul o verde petróleo, pares de acción preauditados. No se aceptan colores/CSS arbitrarios ni se cambia el branding institucional persistente de F04; el selector de apariencia es una vista previa de demo temporal, no un cambio de tenant ni autorización. No se solicita ninguna fuente externa: Inter/Geist cuando estén instaladas, fuentes del sistema de respaldo; empaquetado de fuentes queda pendiente de decisión/licencia.
-Contraste: pruebas de las declaraciones CSS reales en cinco combinaciones de tema/marca (4.5:1 texto normal, 3:1 controles/foco); correspondencia entre preferencia automática y explícita, contraste de navegación y aria-current. `node --test tests/design-tokens.test.mjs`: 7/7 local. CI del candidato pendiente.
+Contraste: pruebas de las declaraciones CSS reales en cinco combinaciones de tema/marca (4.5:1 texto normal, 3:1 controles/foco); correspondencia entre preferencia automática y explícita, contraste de navegación y aria-current. `node --test tests/design-tokens.test.mjs`: 7/7 local. CI 46/46 aprobado.
 No acredita WCAG 2.2 AA integral ni AT-X08 todavía. Validación real de lector, teclado, formularios, layout responsive y panel HTML autenticado corresponden a siguientes bloques. El prototipo permanece sintético y sin permisos reales.
 Rollback: revertir cambios de UI y documentación, sin migraciones ni cambios de sesión.
 ## Evidencia F05.01
 SHA 11e40bc200f5a5968784233d7a951fb77fdaf937; CI 48454405736 y 48454430283, ambos 23/23.
-## F05.02 — Componentes base (candidato)
+## F05.02 — Componentes base (validado)
 Exportaciones tipadas desde `@aulentis/ui/components`: Button (default/primary/danger, type=button por defecto), Field y SelectField (label asociado, id único, descripciones/error y disabled nativo), DataTable genérica (caption, encabezados y región de scroll enfocable), Notification, EmptyState, LoadingState, ErrorState, Navigation, Dialog y ConfirmAction.
 El diálogo nativo modal usa Escape/cancelación, foco inicial en la acción segura y devolución de foco al disparador; confirmación explícita para reset de datos locales. Los componentes no sustituyen permisos de servidor. La ruta /design-system contiene datos ficticios para revisar los componentes, no una interfaz productiva.
-Prueba de navegador real: `node tests/browser-ui.mjs` después de build; integrada al CI, usa Chrome y CDP de Node sin nueva librería. Comprueba interacción por teclado, deshabilitados, error y recuperación, selector, navegación, tabla vacía, diálogo y confirmación. TypeScript estricto local de componentes/catálogo aprobado; CI pendiente.
+Prueba de navegador real: `node tests/browser-ui.mjs` después de build; integrada al CI, usa Chrome y CDP de Node sin nueva librería. Comprueba interacción por teclado, deshabilitados, error y recuperación, selector, navegación, tabla vacía, diálogo y confirmación. TypeScript y CI 48/48 aprobados; SHA e669fb1409d474ef593ca87c8a853e7215e57f0b, CI 48455479979 / 48455486227.
 React y tipos usan las versiones ya fijadas en el lockfile; no se agregan versiones nuevas. Patrones complejos de captura, recuperación, paginación, layout y revisión WCAG integral quedan en F05.03–06.
+## F05.03 — Patrones de captura y datos (candidato)
+`@aulentis/ui/patterns`: CaptureForm agrupado por fieldsets y validadores inyectados, resumen y foco en el primer campo inválido, retención de valores en validación y fallo de guardado, bloqueo de doble envío y limpieza solo tras éxito. RecordsTable genérica con búsqueda insensible a acentos, filtros, orden estable por comparadores, paginación y estados excluyentes ready/loading/error, vacío diferenciado y reintento que conserva filtros.
+La pantalla de aplicaciones usa validadores de dominio existentes (normalizeValue/normalizeRecord) sin duplicar reglas; exportación sigue incluyendo todos los registros de la aplicación, con aviso. Rechazar registro requiere confirmación explícita, sin borrar datos. Error de recuperación local no se confunde con carga permanente.
+AT-F05.03: `node tests/browser-ui.mjs` prueba formulario agrupado, campo inválido enfocado, entrada retenida, fallo/reintento, filtros, orden, paginación, vacío, carga/error y escritura sintética en demo mediante validación de dominio. Catálogo compilado y prueba real local aprobada; la integración de demo completa y CI quedan pendientes del SHA candidato. No hay dependencias ni cambios de API, permisos o migraciones.
 ## Siguiente
-F05.03 patrones de datos; F05.04 navegación; F05.05 i18n; F05.06 auditoría integral.
+ F05.04 navegación; F05.05 i18n; F05.06 auditoría integral.
