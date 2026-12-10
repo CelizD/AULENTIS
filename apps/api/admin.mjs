@@ -115,7 +115,12 @@ export function renderOrganizationEditor(tree, binding, locale = "es-MX") {
           : t("Crear ", "Create ") + labels[kind];
         const campus =
           kind === "buildings" || kind === "departments"
-            ? select("campus_id", labels.campuses, row?.campus_id ?? null, false)
+            ? select(
+                "campus_id",
+                labels.campuses,
+                row?.campus_id ?? null,
+                false,
+              )
             : "";
         const parent =
           kind === "departments"

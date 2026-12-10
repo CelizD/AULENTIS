@@ -208,7 +208,10 @@ test("AT-F04.05 selected context, stale forms, authorization and switching tenan
     ).text();
     assert.match(membershipPage, english ? /Invite member/ : /Invitar miembro/);
     assert.match(membershipPage, /<option value="reviewer">reviewer<\/option>/);
-    assert.match(dashboardHtml, english ? /Select campus/ : /Seleccionar campus/);
+    assert.match(
+      dashboardHtml,
+      english ? /Select campus/ : /Seleccionar campus/,
+    );
     const id = randomUUID();
     const form = {
       context_binding: hash(admin),

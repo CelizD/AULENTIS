@@ -241,7 +241,9 @@ function renderOrganization(tree, editor, locale) {
   /** @param {import("@aulentis/database/security/store.mjs").OrganizationRow} row */
   const label = (row) =>
     escape(row.name) +
-    (row.active ? t(" (activo)", " (active)") : t(" (inactivo)", " (inactive)"));
+    (row.active
+      ? t(" (activo)", " (active)")
+      : t(" (inactivo)", " (inactive)"));
   /** @param {string} content */
   const list = (content) =>
     content
