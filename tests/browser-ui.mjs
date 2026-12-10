@@ -237,8 +237,19 @@ try {
     const tree = await cdp("Accessibility.getFullAXTree");
     const roles = new Set(["button", "link", "textbox", "searchbox", "combobox", "checkbox", "spinbutton"]);
     const controls = tree.nodes.filter(n => !n.ignored && roles.has(n.role?.value));
-    const missing = controls.filter(n => !String(n.name?.value ?? "").trim());
-    assert.equal(missing.length, 0, label + ": unnamed accessibility controls " + JSON.stringify(missing.map(n => n.role?.value)));
+    // Chromium may expose the non-focusable internal textbox of a native spinbutton.
+    // Exclude only that subpart, and independently require names on real DOM inputs.
+    const nodes = new Map(tree.nodes.map(n=>[n.nodeId,n]));
+    const internal = n => {
+      if(n.role?.value!=="textbox" || n.properties?.some(p=>p.name==="focusable"&&p.value?.value===true))return false;
+      let parent=nodes.get(n.parentId);
+      while(parent){if(parent.role?.value==="spinbutton"&&String(parent.name?.value??"").trim())return true;parent=nodes.get(parent.parentId);}
+      return false;
+    };
+    const missing = controls.filter(n => !String(n.name?.value ?? "").trim()&&!internal(n));
+    const unnamedDom=await evaluate("Array.from(document.querySelectorAll('input:not([type=hidden]),select,textarea')).filter(e=>e.getClientRects().length&&!e.labels?.length&&!e.getAttribute('aria-label')&&!e.getAttribute('aria-labelledby')).map(e=>e.id||e.tagName)");
+    assert.deepEqual(unnamedDom,[],label+": unnamed native controls");
+    assert.equal(missing.length, 0, label + ": unnamed accessibility controls " + JSON.stringify(missing.map(n => ({role:n.role?.value,parent:nodes.get(n.parentId)?.role?.value,focusable:n.properties?.find(p=>p.name==="focusable")?.value?.value}))));
     assert.ok(tree.nodes.some(n => !n.ignored && n.role?.value === "main"), label + ": missing main landmark");
     const ids = await evaluate("Array.from(document.querySelectorAll('[id]')).map(e=>e.id)");
     assert.equal(new Set(ids).size, ids.length, label + ": duplicate IDs");
@@ -372,4 +383,3 @@ try {
   await pause(300);
   rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
 }
-
