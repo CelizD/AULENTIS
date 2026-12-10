@@ -251,6 +251,13 @@ try {
       await evaluate(`Array.from(document.querySelectorAll('.sidebar nav button')).find(b=>b.textContent===${JSON.stringify(section)}).click()`);
       await check(`document.querySelector('main h1').textContent===${JSON.stringify(section)} && document.documentElement.scrollWidth<=innerWidth+1`, "Route not responsive: " + section + " " + width);
       await auditNames(section + "@" + width);
+      if (width===360 && section==="Aplicaciones") {
+        await check("document.querySelector(\"#application-records .ui-table-scroll\").scrollWidth>document.querySelector(\"#application-records .ui-table-scroll\").clientWidth && document.querySelector(\"#application-records th\").getBoundingClientRect().width>=90", "Mobile table must scroll without crushing columns");
+        await evaluate("document.querySelector(\"#application-records .ui-table-scroll\").focus()");
+        await key("ArrowRight","ArrowRight",39);
+        await check("document.querySelector(\"#application-records .ui-table-scroll\").scrollLeft>0", "Keyboard table scrolling failed");
+        await evaluate("document.querySelector(\"#application-records .ui-table-scroll\").scrollLeft=0;document.querySelector(\"#demo-locale\").focus()");
+      }
       if (width === 360 || width === 1280) await screenshot("demo-" + section.toLowerCase().replaceAll(" ", "-") + "-" + width);
     }
   }

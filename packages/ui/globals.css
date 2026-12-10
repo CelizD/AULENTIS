@@ -176,6 +176,8 @@ td { overflow-wrap: anywhere; }
 .ui-state { padding: var(--space-3); }
 .ui-table-scroll { max-width: 100%; overflow: auto; padding: var(--space-1); }
 .ui-table-scroll:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.ui-table-scroll table { min-width: 40rem; }
+.ui-table-scroll :is(th,td) { min-width: 6rem; }
 .ui-table-scroll caption { text-align: left; font-weight: 600; padding: var(--space-3); }
 .ui-dialog { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-6); width: min(480px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; }
 .ui-dialog::backdrop { background: rgba(0, 0, 0, .65); }
