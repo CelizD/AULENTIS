@@ -1,10 +1,13 @@
 // Browser-level AT-F05.02; uses Chrome already available on the hosted runner.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "node:net";
+import { createServer as createHttpServer } from "node:http";
+import { institutionalShell, institutionStyleHash } from "../apps/api/institution-shell.mjs";
+import { renderDashboard } from "../apps/api/admin.mjs";
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function until(fn, message, timeout = 30000) {
@@ -34,6 +37,7 @@ function launch(command, args) {
   return child;
 }
 let socket;
+let shellServer;
 try {
   launch(process.execPath, ["apps/web/node_modules/next/dist/bin/next", "start", "apps/web", "--hostname", "127.0.0.1", "--port", String(port)]);
   const url = `http://127.0.0.1:${port}/design-system`;
@@ -204,9 +208,69 @@ try {
   await check("document.querySelector('#application-records tbody tr td').textContent === 'Solicitud sintética'", "Validated demo write not visible");
   assert.equal(await evaluate("document.querySelector('#application-records tbody tr:nth-child(1) td:nth-child(3)').textContent"), "125.75");
   console.log("AT-F05.03 PASS: domain validation and actual local demo write");
+  const captureDir = "artifacts/f05";
+  mkdirSync(captureDir, {recursive:true});
+  async function screenshot(name) {
+    const shot = await cdp("Page.captureScreenshot",{format:"png",captureBeyondViewport:false});
+    writeFileSync(join(captureDir,name+".png"),Buffer.from(shot.data,"base64"));
+  }
+  const ax = await cdp("Accessibility.getFullAXTree");
+  assert.ok(ax.nodes.some(n=>n.role?.value==="main"&&!n.ignored));
+  assert.ok(ax.nodes.some(n=>n.role?.value==="navigation"&&!n.ignored));
+  await evaluate("document.querySelector('#demo-locale').focus()");
+  await key("ArrowDown","ArrowDown",40);
+  await check("document.querySelector('.shell').lang==='en-US' && document.querySelector('main h1').textContent==='Applications' && document.querySelector('#application-records tbody tr td').textContent==='Solicitud sintética'","Locale change modified view or record");
+  assert.equal(await evaluate("document.querySelector('#application-records tbody tr:nth-child(1) td:nth-child(3)').textContent"),"125.75");
+  await check("document.querySelector('#application-records-summary').textContent.includes('records')","Table labels did not translate");
+  await evaluate("document.querySelector('#demo-locale').focus()");
+  await key("ArrowUp","ArrowUp",38);
+  await check("document.querySelector('.shell').lang==='es-MX' && document.querySelector('main h1').textContent==='Aplicaciones'","Spanish recovery failed");
+  console.log("AT-F05.05 PASS: locale changes labels while preserving domain values");
+  for (const width of [360, 768, 1280]) {
+    await cdp("Emulation.setDeviceMetricsOverride", { width, height: 820, deviceScaleFactor: 1, mobile: false });
+    await check("document.documentElement.scrollWidth <= innerWidth + 1", "Layout overflows at " + width);
+    for (const section of ["Inicio", "Aplicaciones", "Studio", "Importar Excel", "Flujos", "Herramientas", "Configuración"]) {
+      await evaluate(`Array.from(document.querySelectorAll('.sidebar nav button')).find(b=>b.textContent===${JSON.stringify(section)}).click()`);
+      await check(`document.querySelector('main h1').textContent===${JSON.stringify(section)} && document.documentElement.scrollWidth<=innerWidth+1`, "Route not responsive: " + section + " " + width);
+    }
+  }
+  await screenshot("demo-desktop");
+  await cdp("Emulation.setDeviceMetricsOverride",{width:360,height:820,deviceScaleFactor:1,mobile:false});
+  await screenshot("demo-mobile");
+  await evaluate("document.querySelector('.nav-search input').focus()");
+  await cdp("Input.insertText", {text:"studio"});
+  await check("document.querySelectorAll('.sidebar nav button').length===1 && document.querySelector('.sidebar nav button').textContent==='Studio'", "Module search failed");
+  await evaluate("document.querySelector('.demo-skip').focus()");
+  await key("Enter", "Enter", 13);
+  await check("document.activeElement.id==='demo-main'", "Skip link did not move focus");
+  console.log("AT-F05.04 PASS: essential demo views at 360, 768, 1280, navigation search and skip link");
+  // Render the same authenticated shell template with fictional context; actual
+  // authenticated permission enforcement is tested separately by test:db.
+  const fixture = {institution:{id:"demo",name:"AULENTIS Institución de demostración"},campuses:[{id:"a",name:"Campus Centro"},{id:"b",name:"Campus Norte"}],campus_id:"a",role:"admin",mfa:true};
+  shellServer = createHttpServer((req,res)=>{res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'none'; style-src "+institutionStyleHash+"; form-action 'self'; base-uri 'none'"});res.end(institutionalShell(renderDashboard(fixture,"synthetic"),fixture,"/auth/context"));});
+  await new Promise(resolve=>shellServer.listen(0,"127.0.0.1",resolve));
+  await cdp("Page.navigate",{url:"http://127.0.0.1:"+shellServer.address().port+"/auth/context"});
+  await check("document.querySelector('.shell-context')?.textContent.includes('Campus Centro')","Institution context missing");
+  for(const width of [360,768,1280]){
+    await cdp("Emulation.setDeviceMetricsOverride",{width,height:820,deviceScaleFactor:1,mobile:false});
+    await check("document.documentElement.scrollWidth<=innerWidth+1 && getComputedStyle(document.querySelector('.institution-shell')).display==='grid'","Institution shell overflow or CSP blocked styles at "+width);
+  }
+  await screenshot("institution-desktop");
+  await cdp("Emulation.setDeviceMetricsOverride",{width:360,height:820,deviceScaleFactor:1,mobile:false});
+  await screenshot("institution-mobile");
+  const institutionAx=await cdp("Accessibility.getFullAXTree");
+  assert.ok(institutionAx.nodes.some(n=>n.role?.value==="main"&&!n.ignored));
+  assert.ok(institutionAx.nodes.some(n=>n.role?.value==="combobox"&&!n.ignored));
+  assert.equal(await evaluate("document.querySelector('select[name=campus_id]').value"),"a");
+  await evaluate("document.querySelector('.skip-link').focus()");
+  await key("Enter","Enter",13);
+  await check("document.activeElement.id==='institution-main'","Institution skip focus failed");
+  console.log("AT-F05.04 PASS: authenticated shell template responsive and CSP styling applied");
+
 
 } finally {
   socket?.close();
+  shellServer?.close();
   for (const child of children.reverse()) if (child.pid) { try { process.kill(-child.pid, "SIGTERM"); } catch { /* already stopped */ } }
   await pause(300);
   rmSync(profile, { recursive: true, force: true, maxRetries: 3 });

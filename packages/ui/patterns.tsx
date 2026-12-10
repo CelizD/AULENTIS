@@ -3,6 +3,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Button, Field, SelectField, DataTable, LoadingState, ErrorState, type Column } from "./components";
 
+import { useLocale } from "./locale-context";
+
 export type CaptureField = {
   key: string;
   label: string;
@@ -24,6 +26,7 @@ export function CaptureForm({ fields, submitLabel, onSubmit, disabled = false, i
   disabled?: boolean;
   id?: string;
 }) {
+  const {t}=useLocale();
   const generated = useId();
   const formId = id ?? generated;
   const form = useRef<HTMLFormElement>(null);
@@ -43,7 +46,7 @@ export function CaptureForm({ fields, submitLabel, onSubmit, disabled = false, i
   }, [errors, submitError]);
   const groups = new Map<string, CaptureField[]>();
   for (const field of fields) {
-    const section = field.section ?? "Datos";
+    const section = field.section ?? t("Datos","Data");
     const group = groups.get(section) ?? [];
     group.push(field);
     groups.set(section, group);
@@ -73,14 +76,14 @@ export function CaptureForm({ fields, submitLabel, onSubmit, disabled = false, i
       await onSubmit(Object.fromEntries(fields.map(field => [field.key, own(values, field.key)])));
       setValues({});
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : "No se pudo guardar. Intenta nuevamente.");
+      setSubmitError(error instanceof Error ? error.message : t("No se pudo guardar. Intenta nuevamente.","Could not save. Try again."));
     } finally {
       busy.current = false;
       setSubmitting(false);
     }
   }
   return <form ref={form} id={formId} noValidate onSubmit={submit} aria-busy={submitting} className="ui-capture">
-    {Object.keys(errors).length > 0 && <p role="alert" className="error">Revisa los campos indicados ({Object.keys(errors).length}).</p>}
+    {Object.keys(errors).length > 0 && <p role="alert" className="error">{t("Revisa los campos indicados","Review the indicated fields")} ({Object.keys(errors).length}).</p>}
     {submitError && <p ref={failure} tabIndex={-1} role="alert" className="error">{submitError}</p>}
     {[...groups].map(([title, group]) => <fieldset key={title} disabled={submitting} className="ui-fieldset">
       <legend>{title}</legend>
@@ -92,7 +95,7 @@ export function CaptureForm({ fields, submitLabel, onSubmit, disabled = false, i
           : <Field key={field.key} {...props} type={field.type ?? "text"} inputMode={field.inputMode} onChange={e => change(field.key, e.target.value)} />;
       })}</div>
     </fieldset>)}
-    <Button variant="primary" type="submit" disabled={disabled || submitting}>{submitting ? "Guardando…" : submitLabel}</Button>
+    <Button variant="primary" type="submit" disabled={disabled || submitting}>{submitting ? t("Guardando…","Saving…") : submitLabel}</Button>
   </form>;
 }
 
@@ -113,6 +116,7 @@ export function RecordsTable<T>({ caption, columns, rows, rowKey, searchText, fi
   pageSize?: number;
   id?: string;
 }) {
+  const {t}=useLocale();
   const generated = useId();
   const tableId = id ?? generated;
   const [query, setQuery] = useState("");
@@ -130,16 +134,16 @@ export function RecordsTable<T>({ caption, columns, rows, rowKey, searchText, fi
   const visible = matching.slice((currentPage - 1) * size, currentPage * size);
   return <section id={tableId} aria-label={caption} aria-busy={state.status === "loading"} className="ui-records">
     <div className="fields">
-      <Field id={tableId + "-search"} label="Buscar" type="search" value={query} onChange={e => { setQuery(e.target.value); setPage(1); }} />
-      {filters.length > 0 && <SelectField id={tableId + "-filter"} label="Filtro" value={selectedFilter?.value ?? ""} options={[{ value: "", label: "Todos" }, ...filters]} onChange={e => { setFilter(e.target.value); setPage(1); }} />}
-      {sorts.length > 0 && <SelectField id={tableId + "-sort"} label="Orden" value={selectedSort?.value ?? ""} options={[{ value: "", label: "Original" }, ...sorts]} onChange={e => { setSort(e.target.value); setPage(1); }} />}
+      <Field id={tableId + "-search"} label={t("Buscar","Search")} type="search" value={query} onChange={e => { setQuery(e.target.value); setPage(1); }} />
+      {filters.length > 0 && <SelectField id={tableId + "-filter"} label={t("Filtro","Filter")} value={selectedFilter?.value ?? ""} options={[{ value: "", label: t("Todos","All") }, ...filters]} onChange={e => { setFilter(e.target.value); setPage(1); }} />}
+      {sorts.length > 0 && <SelectField id={tableId + "-sort"} label={t("Orden","Sort")} value={selectedSort?.value ?? ""} options={[{ value: "", label: t("Original","Original") }, ...sorts]} onChange={e => { setSort(e.target.value); setPage(1); }} />}
     </div>
     {state.status === "loading" ? <LoadingState /> : state.status === "error" ? <ErrorState retry={state.retry}>{state.message}</ErrorState> : <>
-      <DataTable caption={caption} columns={columns} rows={visible} rowKey={rowKey} empty={rows.length ? "Sin resultados para los filtros" : "Sin registros"} />
+      <DataTable caption={caption} columns={columns} rows={visible} rowKey={rowKey} empty={rows.length ? t("Sin resultados para los filtros","No matching records") : t("Sin registros","No records")} />
       <div className="row spaced ui-pagination">
-        <p role="status" id={tableId + "-summary"}>{matching.length} de {rows.length} registros · Página {currentPage} de {totalPages}</p>
-        <div className="row"><Button disabled={currentPage <= 1} aria-describedby={tableId + "-summary"} onClick={() => setPage(currentPage - 1)}>Anterior</Button>
-          <Button disabled={currentPage >= totalPages} aria-describedby={tableId + "-summary"} onClick={() => setPage(currentPage + 1)}>Siguiente</Button></div>
+        <p role="status" id={tableId + "-summary"}>{matching.length} {t("de","of")} {rows.length} {t("registros","records")} · {t("Página","Page")} {currentPage} {t("de","of")} {totalPages}</p>
+        <div className="row"><Button disabled={currentPage <= 1} aria-describedby={tableId + "-summary"} onClick={() => setPage(currentPage - 1)}>{t("Anterior","Previous")}</Button>
+          <Button disabled={currentPage >= totalPages} aria-describedby={tableId + "-summary"} onClick={() => setPage(currentPage + 1)}>{t("Siguiente","Next")}</Button></div>
       </div>
     </>}
   </section>;

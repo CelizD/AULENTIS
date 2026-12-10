@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode, type ComponentPropsWithoutRef } from "react";
 
+import { useLocale } from "./locale-context";
+
 type ButtonProps = ComponentPropsWithoutRef<"button"> & { variant?: "default" | "primary" | "danger" };
 export function Button({ variant = "default", type = "button", className = "", ...props }: ButtonProps) {
   return <button {...props} type={type} className={`ui-button ${variant === "primary" ? "primary" : variant === "danger" ? "ui-danger" : ""} ${className}`.trim()} />;
@@ -35,27 +37,31 @@ export function SelectField({ label, hint, error, id, required, options, "aria-d
 }
 
 export function Notification({ kind = "info", children }: { kind?: "info" | "success" | "error" | "warning"; children: ReactNode }) {
-  const names = { info: "Información", success: "Éxito", error: "Error", warning: "Advertencia" };
+  const {t}=useLocale();
+  const names = { info: t("Información","Information"), success: t("Éxito","Success"), error: "Error", warning: t("Advertencia","Warning") };
   return <div role={kind === "error" ? "alert" : "status"} className={`ui-notification ui-${kind}`}><strong>{names[kind]}: </strong>{children}</div>;
 }
 export function EmptyState({ children }: { children: ReactNode }) {
   return <p className="ui-state">{children}</p>;
 }
-export function LoadingState({ children = "Cargando…" }: { children?: ReactNode }) {
-  return <p role="status" className="ui-state" aria-live="polite">{children}</p>;
+export function LoadingState({ children }: { children?: ReactNode }) {
+  const {t}=useLocale();
+  return <p role="status" className="ui-state" aria-live="polite">{children ?? t("Cargando…","Loading…")}</p>;
 }
 export function ErrorState({ children, retry }: { children: ReactNode; retry?: () => void }) {
-  return <div className="ui-state"><Notification kind="error">{children}</Notification>{retry && <Button onClick={retry}>Reintentar</Button>}</div>;
+  const {t}=useLocale();
+  return <div className="ui-state"><Notification kind="error">{children}</Notification>{retry && <Button onClick={retry}>{t("Reintentar","Retry")}</Button>}</div>;
 }
 
 export type Column<T> = { key: string; label: string; render: (row: T) => ReactNode };
-export function DataTable<T>({ caption, columns, rows, rowKey, empty = "Sin registros" }: {
+export function DataTable<T>({ caption, columns, rows, rowKey, empty }: {
   caption: string; columns: readonly Column<T>[]; rows: readonly T[]; rowKey: (row: T) => string; empty?: string;
 }) {
+  const {t}=useLocale();
   return <div className="ui-table-scroll" role="region" aria-label={caption} tabIndex={0}>
     <table><caption>{caption}</caption><thead><tr>{columns.map(column => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead>
       <tbody>{rows.map(row => <tr key={rowKey(row)}>{columns.map(column => <td key={column.key}>{column.render(row)}</td>)}</tr>)}</tbody>
-    </table>{rows.length === 0 && <EmptyState>{empty}</EmptyState>}
+    </table>{rows.length === 0 && <EmptyState>{empty ?? t("Sin registros","No records")}</EmptyState>}
   </div>;
 }
 
@@ -85,13 +91,14 @@ export function Dialog({ open, title, description, onDismiss, children }: { open
   </dialog>;
 }
 
-export function ConfirmAction({ label, title, description, confirmLabel = "Confirmar", cancelLabel = "Cancelar", onConfirm, disabled = false }: {
+export function ConfirmAction({ label, title, description, confirmLabel, cancelLabel, onConfirm, disabled = false }: {
   label: string; title: string; description: string; confirmLabel?: string; cancelLabel?: string; onConfirm: () => void; disabled?: boolean;
 }) {
+  const {t}=useLocale();
   const [open, setOpen] = useState(false);
   return <><Button variant="danger" disabled={disabled} onClick={() => setOpen(true)}>{label}</Button>
     <Dialog open={open} title={title} description={description} onDismiss={() => setOpen(false)}>
-      <div className="row"><Button data-dialog-initial onClick={() => setOpen(false)}>{cancelLabel}</Button>
-        <Button variant="danger" disabled={disabled} onClick={() => { setOpen(false); onConfirm(); }}>{confirmLabel}</Button></div>
+      <div className="row"><Button data-dialog-initial onClick={() => setOpen(false)}>{cancelLabel ?? t("Cancelar","Cancel")}</Button>
+        <Button variant="danger" disabled={disabled} onClick={() => { setOpen(false); onConfirm(); }}>{confirmLabel ?? t("Confirmar","Confirm")}</Button></div>
     </Dialog></>;
 }

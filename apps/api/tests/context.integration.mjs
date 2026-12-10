@@ -158,10 +158,37 @@ test("AT-F04.05 selected context, stale forms, authorization and switching tenan
     assert.ok(!allowed.campuses.some((c) => c.id === campusB));
     const dashboard = await http("/auth/context", admin);
     assert.equal(dashboard.headers.get("cache-control"), "no-store");
-    assert.match(await dashboard.text(), /Membresías y ámbitos/);
+    const dashboardHtml = await dashboard.text();
+    assert.match(dashboardHtml, /Membresías y ámbitos|Memberships and scopes/g);
+    assert.match(
+      dashboardHtml,
+      /aria-label="(?:Navegación institucional|Institutional navigation)"/,
+    );
+    assert.match(
+      dashboardHtml,
+      /aria-label="(?:Ruta de navegación|Breadcrumb)"/,
+    );
+    assert.match(dashboardHtml, /id="institution-main"/);
+    assert.match(
+      dashboard.headers.get("content-security-policy"),
+      /style-src 'sha256-[^']+'/,
+    );
+    const navQuery = dashboardHtml.includes("Memberships and scopes")
+      ? "membership"
+      : "membresias";
+    const search = await (
+      await http("/auth/context?navq=" + navQuery, admin)
+    ).text();
+    assert.match(search, /Membresías y ámbitos|Memberships and scopes/g);
+    assert.doesNotMatch(search, /href="\/auth\/organization"/);
+    const deniedSearch = await (
+      await http("/auth/context?navq=" + navQuery, auditor)
+    ).text();
+    assert.match(deniedSearch, /Sin módulos coincidentes|No matching modules/);
+    assert.doesNotMatch(deniedSearch, /href="\/auth\/memberships"/);
     assert.doesNotMatch(
       await (await http("/auth/context", auditor)).text(),
-      /Membresías y ámbitos/,
+      /Membresías y ámbitos|Memberships and scopes/g,
     );
     assert.equal((await http("/auth/organization", auditor)).status, 403);
     assert.doesNotMatch(

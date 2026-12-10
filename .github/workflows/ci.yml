@@ -26,6 +26,12 @@ jobs:
       - run: pnpm format:check
       - run: pnpm build
       - run: node tests/browser-ui.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: f05-visual-evidence
+          path: artifacts/f05
+          if-no-files-found: warn
       - run: bash scripts/smoke-local.sh
       - run: |
           pnpm audit --audit-level high

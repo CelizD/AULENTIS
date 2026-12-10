@@ -9,7 +9,7 @@ Referencia comprobada: main SHA beb9a7078a98a4172925c44c676715bde6a3b133, [CI 48
 | F02 | INTEGRADO A MAIN | 6 bloques, CI 69/69 pasos incluyendo main; [acta técnica](F02_PERSISTENCE.md) |
 | F03 | BLOQUEADO PARA CIERRE | Integrado a main; CI 69/69 pasos; [F03.06 #12](https://github.com/CelizD/AULENTIS/issues/12) y aceptación pendientes; [evidencia y pendientes](F03_SECURITY.md) |
 | F04 | CERRADO TÉCNICO | [F04.01 onboarding, F04.02 organigrama F04.03 membresías y F04.04 preferencias y F04.05 selector/panel y F04.06 auditoría](F04_INSTITUTIONAL.md); CI 69/69; [acta](F04_CLOSURE.md) |
-| F05 | EN DESARROLLO | [F05.01 tokens y temas, F05.02 componentes, F05.03 captura y datos](F05_DESIGN_SYSTEM.md); F05.01 CI 46/46, F05.02 CI 48/48, F05.03 candidato |
+| F05 | EN DESARROLLO | [F05.01 tokens y temas, F05.02 componentes, F05.03 captura y datos](F05_DESIGN_SYSTEM.md); F05.01 CI 46/46, F05.02 CI 48/48, F05.03 CI 48/48; F05.04–06 en validación |
 | F06 | PARCIAL | Constructor local |
 | F07 | PARCIAL | CSV/XLSX primera hoja, local |
 | F08 | PARCIAL | parseMoney/multiplyMoney básicos |

@@ -90,6 +90,7 @@ test("AT-F04.04 settings history, safe branding, locale and tenant isolation", a
     assert.deepEqual(first.holidays, ["2026-01-01", "2026-12-25"]);
     const markup = await (await http("/auth/settings", admin)).text();
     assert.match(markup, /Fictional &amp; &quot;University&quot;/);
+    assert.match(markup, /Institutional navigation/);
     assert.doesNotMatch(markup, /<script>/);
     const next = await http(path, admin, {
       ...input,

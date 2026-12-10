@@ -1,4 +1,8 @@
 import {
+  institutionStyleHash,
+  institutionalShell,
+} from "./institution-shell.mjs";
+import {
   contextField,
   renderDashboard,
   renderOrganizationEditor,
@@ -541,7 +545,7 @@ export function securityHandler(
       "cache-control": "no-store",
       "x-content-type-options": "nosniff",
       "referrer-policy": "no-referrer",
-      "content-security-policy": `default-src 'none'; connect-src 'self'; form-action 'self' ${new URL(settings.issuer).origin}; frame-ancestors 'none'; base-uri 'none'`,
+      "content-security-policy": `default-src 'none'; style-src ${institutionStyleHash}; connect-src 'self'; form-action 'self' ${new URL(settings.issuer).origin}; frame-ancestors 'none'; base-uri 'none'`,
       "x-request-id": requestId,
     };
     /** @param {number} status @param {unknown} value @param {Record<string,string|string[]>} [extra] */
@@ -610,7 +614,7 @@ export function securityHandler(
         });
         res.end(
           authenticated
-            ? '<!doctype html><html lang="es"><meta charset="utf-8"><title>AULENTIS · Sesión</title><h1>Sesión activa</h1><p><a href="/api/v1/me">Mi identidad</a> · <a href="/auth/context">Panel institucional</a> · <a href="/auth/organization">Organigrama (administradores)</a> · <a href="/auth/memberships">Miembros (administradores)</a> · <a href="/auth/settings">Preferencias</a> · <a href="/api/v1/security-notices">Avisos de seguridad</a></p><form method="post" action="/auth/logout"><button>Cerrar sesión</button></form></html>'
+            ? '<!doctype html><html lang="es"><meta charset="utf-8"><title>AULENTIS · Sesión</title><h1>Sesión activa</h1><p><a href="/api/v1/me">Mi identidad</a> · <a href="/auth/context">Panel institucional</a> · <a href="/api/v1/security-notices">Avisos de seguridad</a></p><form method="post" action="/auth/logout"><button>Cerrar sesión</button></form></html>'
             : '<!doctype html><html lang="es"><meta charset="utf-8"><title>AULENTIS · Acceso</title><h1>Acceso institucional</h1><form method="post" action="/auth/login"><label>Institución (UUID) <input name="tenant" required></label><label>Invitación (opcional) <input name="invitation" autocomplete="off"></label><label><input type="checkbox" name="mfa" value="true"> Acceso privilegiado (MFA)</label><button>Ingresar con el proveedor</button></form><p>Para recuperar acceso, inicia sesión y usa la recuperación del proveedor. Si la cuenta existe, el proveedor procesa la solicitud.</p></html>',
         );
         return true;
@@ -735,12 +739,21 @@ export function securityHandler(
         );
       } else if (req.method === "GET" && url.pathname === "/auth/context") {
         const context = await store.context(session);
+        const locale = (await store.settings(session)).locale;
         res.writeHead(200, {
           ...headers,
           "referrer-policy": "same-origin",
           "content-type": "text/html; charset=utf-8",
         });
-        res.end(renderDashboard(context, binding));
+        res.end(
+          institutionalShell(
+            renderDashboard(context, binding),
+            context,
+            url.pathname,
+            (url.searchParams.get("navq") ?? "").slice(0, 80),
+            locale,
+          ),
+        );
       } else if (req.method === "GET" && url.pathname === "/api/v1/context")
         send(200, await store.context(session));
       else if (
@@ -802,13 +815,25 @@ export function securityHandler(
       } else if (req.method === "GET" && url.pathname === "/auth/settings") {
         const actor = await store.me(session);
         const config = await store.settings(session);
+        const context = await store.context(session);
+        const locale = config.locale;
         res.writeHead(200, {
           ...headers,
           "referrer-policy": "same-origin",
           "content-type": "text/html; charset=utf-8",
         });
         res.end(
-          renderSettings(config, actor.role === "admin" && actor.mfa, binding),
+          institutionalShell(
+            renderSettings(
+              config,
+              actor.role === "admin" && actor.mfa,
+              binding,
+            ),
+            context,
+            url.pathname,
+            "",
+            locale,
+          ),
         );
       } else if (req.method === "POST" && url.pathname === "/auth/settings") {
         const data = await body(req);
@@ -847,12 +872,22 @@ export function securityHandler(
         send(200, await store.updateSettings(session, await body(req)));
       else if (req.method === "GET" && url.pathname === "/auth/memberships") {
         const members = await store.membershipDetails(session);
+        const context = await store.context(session);
+        const locale = (await store.settings(session)).locale;
         res.writeHead(200, {
           ...headers,
           "referrer-policy": "same-origin",
           "content-type": "text/html; charset=utf-8",
         });
-        res.end(renderMemberships(members, binding));
+        res.end(
+          institutionalShell(
+            renderMemberships(members, binding),
+            context,
+            url.pathname,
+            "",
+            locale,
+          ),
+        );
       } else if (
         req.method === "POST" &&
         url.pathname === "/auth/memberships/manage"
@@ -883,15 +918,23 @@ export function securityHandler(
       else if (req.method === "GET" && url.pathname === "/auth/organization") {
         const tree = await store.organization(session);
         const actor = await store.me(session);
+        const context = await store.context(session);
+        const locale = (await store.settings(session)).locale;
         res.writeHead(200, {
           ...headers,
           "referrer-policy": "same-origin",
           "content-type": "text/html; charset=utf-8",
         });
         res.end(
-          renderOrganization(
-            tree,
-            actor.mfa ? renderOrganizationEditor(tree, binding) : "",
+          institutionalShell(
+            renderOrganization(
+              tree,
+              actor.mfa ? renderOrganizationEditor(tree, binding) : "",
+            ),
+            context,
+            url.pathname,
+            "",
+            locale,
           ),
         );
       } else if (req.method === "GET" && url.pathname === "/api/v1/me")

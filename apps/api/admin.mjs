@@ -51,20 +51,7 @@ export function renderDashboard(context, binding) {
     options +
     '</select></label><button>Seleccionar campus</button></form><p>La selección no concede permisos. Las funciones administrativas son institucionales.</p><h2>Cambiar institución</h2><form method="post" action="/auth/context/switch">' +
     contextField(binding) +
-    '<label>UUID de institución <input name="tenant" required></label><label><input type="checkbox" name="mfa" value="true" checked> MFA</label><button>Reautenticar</button></form><nav aria-label="Administración"><ul><li><a href="/auth/settings">Preferencias institucionales</a></li>' +
-    (context.role === "admin"
-      ? '<li><a href="/auth/organization">Organigrama</a></li>'
-      : "") +
-    (context.role === "admin" && context.mfa
-      ? '<li><a href="/auth/memberships">Membresías y ámbitos</a></li>'
-      : "") +
-    (context.role === "admin" || context.role === "auditor"
-      ? '<li><a href="/api/v1/settings/history">Historial de preferencias</a></li>'
-      : "") +
-    (context.mfa && ["admin", "auditor"].includes(context.role)
-      ? '<li><a href="/api/v1/audit">Auditoría institucional</a></li>'
-      : "") +
-    '<li><a href="/api/v1/security-notices">Avisos de seguridad</a></li></ul></nav><form method="post" action="/auth/logout"><button>Cerrar sesión</button></form></main></html>'
+    '<label>UUID de institución <input name="tenant" required></label><label><input type="checkbox" name="mfa" value="true" checked> MFA</label><button>Reautenticar</button></form><form method="post" action="/auth/logout"><button>Cerrar sesión</button></form></main></html>'
   );
 }
 

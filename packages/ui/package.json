@@ -6,7 +6,9 @@
   "exports": {
     "./globals.css": "./globals.css",
     "./components": "./components.tsx",
-    "./patterns": "./patterns.tsx"
+    "./patterns": "./patterns.tsx",
+    "./localization": "./localization.mjs",
+    "./locale": "./locale-context.tsx"
   },
   "peerDependencies": {
     "react": "^19.2.0"
