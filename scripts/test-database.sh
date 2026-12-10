@@ -15,10 +15,12 @@ docker exec -i "$name" psql -v ON_ERROR_STOP=1 -U postgres < packages/database/b
 docker exec -i "$name" psql -v ON_ERROR_STOP=1 -U postgres <<'SQL'
 CREATE ROLE aulentis_test_runtime LOGIN PASSWORD 'synthetic-runtime' IN ROLE aulentis_runtime;
 CREATE ROLE aulentis_test_reader LOGIN PASSWORD 'synthetic-reader' IN ROLE aulentis_reader;
+CREATE ROLE aulentis_test_onboarding LOGIN PASSWORD 'synthetic-onboarding' IN ROLE aulentis_onboarding;
 SQL
 export TEST_DATABASE_URL="postgres://postgres:synthetic-only@127.0.0.1:$port/postgres"
 export TEST_RUNTIME_URL="postgres://aulentis_test_runtime:synthetic-runtime@127.0.0.1:$port/postgres"
 export TEST_READER_URL="postgres://aulentis_test_reader:synthetic-reader@127.0.0.1:$port/postgres"
+export TEST_ONBOARDING_URL="postgres://aulentis_test_onboarding:synthetic-onboarding@127.0.0.1:$port/postgres"
 docker exec "$name" createdb -U postgres fresh
 docker exec -i "$name" psql -v ON_ERROR_STOP=1 -U postgres -d fresh < packages/database/bootstrap.sql
 TEST_DATABASE_URL="postgres://postgres:synthetic-only@127.0.0.1:$port/fresh" node --input-type=module -e 'import assert from "node:assert/strict"; import {migrate} from "./packages/database/migrate.mjs"; assert.equal((await migrate(process.env.TEST_DATABASE_URL,{through:4})).length,4); assert.deepEqual(await migrate(process.env.TEST_DATABASE_URL,{through:4}),[]);'
@@ -42,6 +44,24 @@ echo "AT-F02.06 / AT-X09 restore passed; backup + restore seconds=$((SECONDS-sta
 # Apply F03 after the F02 snapshot/restore gate, exercising upgrade.
 export TEST_DATABASE_URL="postgres://postgres:synthetic-only@127.0.0.1:$port/postgres"
 node --test apps/api/tests/security.integration.mjs
+node --test packages/database/tests/onboarding.integration.mjs
+node --test apps/api/tests/organization.integration.mjs
+node --test apps/api/tests/memberships.integration.mjs
+node --test apps/api/tests/settings.integration.mjs
+node --test apps/api/tests/context.integration.mjs
+node --test apps/api/tests/audit.integration.mjs
+
+# F04 archive recovery: full upgraded synthetic database, compare immutable history and runtime permissions.
+node packages/database/tests/audit-snapshot.mjs > "$dir/f04-before"
+export BACKUP_KEY="$(openssl rand -hex 32)"
+start=$SECONDS
+docker exec "$name" pg_dump -U postgres -Fc postgres | openssl enc -aes-256-cbc -salt -pbkdf2 -pass env:BACKUP_KEY > "$dir/f04-backup.enc"
+docker exec "$name" createdb -U postgres restored_f04
+openssl enc -d -aes-256-cbc -pbkdf2 -pass env:BACKUP_KEY -in "$dir/f04-backup.enc" | docker exec -i "$name" pg_restore -U postgres -d restored_f04 --exit-on-error
+unset BACKUP_KEY
+TEST_DATABASE_URL="postgres://postgres:synthetic-only@127.0.0.1:$port/restored_f04" TEST_RUNTIME_URL="postgres://aulentis_test_runtime:synthetic-runtime@127.0.0.1:$port/restored_f04" node packages/database/tests/audit-snapshot.mjs > "$dir/f04-after"
+diff -u "$dir/f04-before" "$dir/f04-after"
+echo "AT-F04.06 recovery passed; synthetic audit snapshot RPO=0; seconds=$((SECONDS-start))"
 
 # Real IdP test; separate disposable Keycloak, never a live tenant.
 docker run -d --name "$name-mail" --network host -e MP_SMTP_BIND_ADDR=127.0.0.1:39034 -e MP_UI_BIND_ADDR=127.0.0.1:39033 axllent/mailpit:v1.21.8 >/dev/null

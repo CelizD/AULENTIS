@@ -1,4 +1,17 @@
+import { institutionalAudit } from "./audit.mjs";
+import { readContext } from "./context.mjs";
+import {
+  currentSettings,
+  settingsHistory,
+  updateSettings,
+} from "./settings.mjs";
 import { createHash, randomBytes } from "node:crypto";
+import { organizationTree, mutateOrganization } from "./organization.mjs";
+import {
+  membershipDetails,
+  manageMembership,
+  validSubject,
+} from "./memberships.mjs";
 export const secret = () => randomBytes(32).toString("base64url");
 export const hash = (value) => createHash("sha256").update(value).digest("hex");
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -15,14 +28,20 @@ export const validTenant = (value) =>
 const permissions = {
   admin: [
     "membership.read",
+    "membership.manage",
     "membership.suspend",
     "invitation.create",
     "campus.read",
+    "organization.read",
+    "organization.write",
+    "settings.write",
+    "settings.history",
+    "audit.read",
   ],
   designer: ["campus.read"],
   reviewer: ["campus.read"],
   requester: ["campus.read"],
-  auditor: ["membership.read", "campus.read"],
+  auditor: ["membership.read", "campus.read", "settings.history", "audit.read"],
 };
 export function authorize(actor, permission, privileged = false) {
   if (
@@ -52,6 +71,11 @@ export function createSecurityStore(pool) {
       await c.query("SELECT set_config('app.institution_id',$1,true)", [
         tenant,
       ]);
+      // Acquire tenant-wide organization/membership lock before locking actors or sessions.
+      await c.query(
+        "SELECT pg_advisory_xact_lock(hashtextextended($1,80402))",
+        [tenant.toLowerCase()],
+      );
       const result = await fn(c);
       await c.query("COMMIT");
       return result;
@@ -84,31 +108,54 @@ export function createSecurityStore(pool) {
     return tx(tenant, async (c) => {
       let member = await membership(c, tenant, identity.subject);
       if (invitation) {
-        if (
-          member ||
-          (
-            await c.query(
-              "SELECT 1 FROM aulentis.memberships WHERE institution_id=$1 AND subject=$2",
-              [tenant, identity.subject],
-            )
-          ).rowCount
-        )
-          throw denied();
-        const r = await c.query(
-          "UPDATE aulentis.invitations SET used_at=now() WHERE institution_id=$1 AND token_hash=$2 AND subject=$3 AND used_at IS NULL AND expires_at>now() RETURNING role",
-          [tenant, hash(invitation), identity.subject],
-        );
-        if (!r.rowCount) throw denied();
-        await c.query(
-          "INSERT INTO aulentis.memberships(institution_id,subject,role) VALUES($1,$2,$3)",
-          [tenant, identity.subject, r.rows[0].role],
-        );
-        member = await membership(c, tenant, identity.subject);
-        await audit(c, tenant, identity.subject, "invitation.accepted");
-        await c.query(
-          "INSERT INTO aulentis.security_notices(institution_id,subject,action) VALUES($1,$2,'invitation.accepted')",
-          [tenant, identity.subject],
-        );
+        // Initial administrator is pre-created inactive by the separate onboarding operator.
+        // Only the verified OIDC subject with MFA and a valid one-use token can activate it.
+        const initial =
+          identity.mfa && !member
+            ? await c.query(
+                "UPDATE aulentis.initial_admin_invitations SET used_at=now() WHERE institution_id=$1 AND subject=$2 AND token_hash=$3 AND used_at IS NULL AND expires_at>now() RETURNING subject",
+                [tenant, identity.subject, hash(invitation)],
+              )
+            : { rowCount: 0 };
+        if (initial.rowCount) {
+          const activated = await c.query(
+            "UPDATE aulentis.memberships SET active=true WHERE institution_id=$1 AND subject=$2 AND role='admin' AND NOT active",
+            [tenant, identity.subject],
+          );
+          if (activated.rowCount !== 1) throw denied();
+          member = await membership(c, tenant, identity.subject);
+          await audit(c, tenant, identity.subject, "invitation.accepted");
+          await c.query(
+            "INSERT INTO aulentis.security_notices(institution_id,subject,action) VALUES($1,$2,'invitation.accepted')",
+            [tenant, identity.subject],
+          );
+        } else {
+          if (
+            member ||
+            (
+              await c.query(
+                "SELECT 1 FROM aulentis.memberships WHERE institution_id=$1 AND subject=$2",
+                [tenant, identity.subject],
+              )
+            ).rowCount
+          )
+            throw denied();
+          const r = await c.query(
+            "UPDATE aulentis.invitations SET used_at=now() WHERE institution_id=$1 AND token_hash=$2 AND subject=$3 AND used_at IS NULL AND expires_at>now() AND EXISTS(SELECT 1 FROM aulentis.memberships m WHERE m.institution_id=invitations.institution_id AND m.subject=invitations.created_by AND m.active AND m.role='admin') RETURNING role",
+            [tenant, hash(invitation), identity.subject],
+          );
+          if (!r.rowCount) throw denied();
+          await c.query(
+            "INSERT INTO aulentis.memberships(institution_id,subject,role) VALUES($1,$2,$3)",
+            [tenant, identity.subject, r.rows[0].role],
+          );
+          member = await membership(c, tenant, identity.subject);
+          await audit(c, tenant, identity.subject, "invitation.accepted");
+          await c.query(
+            "INSERT INTO aulentis.security_notices(institution_id,subject,action) VALUES($1,$2,'invitation.accepted')",
+            [tenant, identity.subject],
+          );
+        }
       }
       if (!member) throw denied();
       const token = secret();
@@ -137,26 +184,74 @@ export function createSecurityStore(pool) {
       const actor = { institutionId: tenant, ...claims };
       await c.query("SAVEPOINT security_action");
       try {
-        return await action(c, actor, provider_sid);
+        return await action(c, actor, provider_sid, hash(token));
       } catch (e) {
-        if (e instanceof SecurityError && [403, 404].includes(e.status)) {
+        if (
+          e instanceof SecurityError &&
+          [400, 403, 404, 409].includes(e.status)
+        ) {
           await c.query("ROLLBACK TO SAVEPOINT security_action");
-          await audit(c, tenant, actor.subject, "denied");
-          return { denial: e.status };
+          await audit(
+            c,
+            tenant,
+            actor.subject,
+            e.status === 400
+              ? "operation.invalid"
+              : e.status === 409
+                ? "operation.conflict"
+                : "denied",
+          );
+          return {
+            denial: e.status,
+            code:
+              e.status === 404
+                ? "NOT_FOUND"
+                : e.status === 403
+                  ? "ACCESS_DENIED"
+                  : e.message,
+          };
         }
         throw e;
       }
     }).then((result) => {
-      if (result?.denial)
-        throw new SecurityError(
-          result.denial,
-          result.denial === 404 ? "NOT_FOUND" : "ACCESS_DENIED",
-        );
+      if (result?.denial) throw new SecurityError(result.denial, result.code);
       return result;
     });
   }
   return {
     login,
+    auditHistory: (cookie, cursor) =>
+      session(cookie, (c, a) => institutionalAudit(c, a, cursor)),
+    context: (cookie) =>
+      session(cookie, (c, a, _, tokenHash) => readContext(c, a, tokenHash)),
+    selectContext: (cookie, campusId) =>
+      session(cookie, (c, a, _, tokenHash) =>
+        readContext(c, a, tokenHash, campusId),
+      ),
+    retireContext: (cookie) =>
+      session(cookie, async (c, a, _, tokenHash) => {
+        await c.query(
+          "UPDATE aulentis.sessions SET revoked_at=now() WHERE institution_id=$1 AND token_hash=$2 AND revoked_at IS NULL",
+          [a.institutionId, tokenHash],
+        );
+        await audit(c, a.institutionId, a.subject, "context.retired");
+        return { ok: true };
+      }),
+    settings: (cookie) =>
+      session(cookie, async (c, a) => {
+        const { actor_subject, ...config } = await currentSettings(c, a);
+        return config;
+      }),
+    settingsHistory: (cookie, before) =>
+      session(cookie, (c, a) => settingsHistory(c, a, before)),
+    updateSettings: (cookie, input) =>
+      session(cookie, (c, a) => updateSettings(c, a, input)),
+    membershipDetails: (cookie) => session(cookie, membershipDetails),
+    manageMembership: (cookie, input) =>
+      session(cookie, (c, a) => manageMembership(c, a, input)),
+    organization: (cookie) => session(cookie, organizationTree),
+    mutateOrganization: (cookie, kind, input) =>
+      session(cookie, (c, a) => mutateOrganization(c, a, kind, input)),
     consumeRate: async (key) => {
       const r = await pool.query(
         "SELECT aulentis.consume_security_rate($1) AS allowed",
@@ -192,6 +287,37 @@ export function createSecurityStore(pool) {
             [a.institutionId],
           )
         ).rows;
+      }),
+    department: (cookie, id) =>
+      session(cookie, async (c, a) => {
+        authorize(a, "campus.read");
+        if (!validTenant(id)) throw new SecurityError(404, "NOT_FOUND");
+        const row = (
+          await c.query(
+            "SELECT d.id,d.name,d.campus_id FROM aulentis.departments d JOIN aulentis.campuses c ON c.institution_id=d.institution_id AND c.id=d.campus_id WHERE d.institution_id=$1 AND d.id=$2 AND d.active AND c.active",
+            [a.institutionId, id],
+          )
+        ).rows[0];
+        const grants = (
+          await c.query(
+            "SELECT campus_id,department_id FROM aulentis.scope_grants WHERE institution_id=$1 AND subject=$2",
+            [a.institutionId, a.subject],
+          )
+        ).rows;
+        if (
+          !row ||
+          !scopeAllows(
+            a,
+            {
+              institutionId: a.institutionId,
+              campusId: row.campus_id,
+              departmentId: row.id,
+            },
+            grants,
+          )
+        )
+          throw new SecurityError(404, "NOT_FOUND");
+        return row;
       }),
     campus: (cookie, id) =>
       session(cookie, async (c, a) => {
@@ -229,33 +355,19 @@ export function createSecurityStore(pool) {
         return { ok: true };
       }),
     suspend: (cookie, subject) =>
-      session(cookie, async (c, a) => {
-        authorize(a, "membership.suspend", true);
-        if (subject === a.subject) throw denied();
-        const changed = await c.query(
-          "UPDATE aulentis.memberships SET active=false WHERE institution_id=$1 AND subject=$2 AND role<>'admin'",
-          [a.institutionId, subject],
-        );
-        if (changed.rowCount) {
-          await c.query(
-            "UPDATE aulentis.sessions SET revoked_at=now() WHERE institution_id=$1 AND subject=$2 AND revoked_at IS NULL",
-            [a.institutionId, subject],
-          );
-          await audit(c, a.institutionId, a.subject, "membership.suspended");
-          await c.query(
-            "INSERT INTO aulentis.security_notices(institution_id,subject,action) VALUES($1,$2,'membership.suspended')",
-            [a.institutionId, subject],
-          );
-        }
-        return { ok: true };
-      }),
+      session(cookie, (c, a) =>
+        manageMembership(
+          c,
+          a,
+          { subject, action: "suspend" },
+          { legacy: true },
+        ),
+      ),
     invite: (cookie, subject, role) =>
       session(cookie, async (c, a) => {
         authorize(a, "invitation.create", true);
         if (
-          typeof subject !== "string" ||
-          !subject.length ||
-          subject.length > 200 ||
+          !validSubject(subject) ||
           !["designer", "reviewer", "requester", "auditor"].includes(role)
         )
           throw new SecurityError(400, "INVALID_INPUT");

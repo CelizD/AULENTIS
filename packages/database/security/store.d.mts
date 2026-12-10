@@ -16,7 +16,94 @@ export interface Actor {
   role: string;
   mfa: boolean;
 }
+export interface OrganizationRow {
+  id: string;
+  name: string;
+  active: boolean;
+  revision: number;
+  campus_id?: string;
+  parent_id?: string | null;
+  building_id?: string | null;
+  department_id?: string;
+}
+export type OrganizationTree = Record<
+  "campuses" | "buildings" | "departments" | "positions",
+  OrganizationRow[]
+>;
+export interface MembershipDetail {
+  subject: string;
+  role: string;
+  active: boolean;
+  revision: number;
+  scopes: { campus_id: string; department_id: string | null }[];
+}
+export interface InstitutionalSettings {
+  version: number;
+  locale: string;
+  timezone: string;
+  currency: string;
+  brand_name: string;
+  primary_color: string;
+  secondary_color: string;
+  campus_label: string;
+  department_label: string;
+  week_start: number;
+  holidays: string[];
+  created_at: Date | null;
+  actor_subject: string | null;
+}
+export interface InstitutionalContext {
+  institution: { id: string; name: string };
+  campuses: { id: string; name: string }[];
+  campus_id: string | null;
+  role: string;
+  mfa: boolean;
+}
 export interface SecurityStore {
+  auditHistory(
+    cookie: string,
+    cursor: string | null,
+  ): Promise<{
+    items: {
+      at: string;
+      source: string;
+      event_id: string;
+      actor_subject: string | null;
+      action: string;
+      target: string | null;
+      revision: number | null;
+    }[];
+    next_cursor: string | null;
+  }>;
+  context(cookie: string): Promise<InstitutionalContext>;
+  selectContext(
+    cookie: string,
+    campusId: unknown,
+  ): Promise<InstitutionalContext>;
+  retireContext(cookie: string): Promise<{ ok: boolean }>;
+  settings(
+    cookie: string,
+  ): Promise<Omit<InstitutionalSettings, "actor_subject">>;
+  settingsHistory(
+    cookie: string,
+    before: number,
+  ): Promise<InstitutionalSettings[]>;
+  updateSettings(
+    cookie: string,
+    input: unknown,
+  ): Promise<InstitutionalSettings>;
+  membershipDetails(cookie: string): Promise<MembershipDetail[]>;
+  manageMembership(
+    cookie: string,
+    input: unknown,
+  ): Promise<{ ok: boolean; revision: number }>;
+  department(cookie: string, id: string): Promise<unknown>;
+  organization(cookie: string): Promise<OrganizationTree>;
+  mutateOrganization(
+    cookie: string,
+    kind: string | undefined,
+    input: unknown,
+  ): Promise<OrganizationRow>;
   consumeRate(key: string): Promise<boolean>;
   revokeProvider(
     receipt: string,
