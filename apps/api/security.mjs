@@ -244,7 +244,9 @@ function renderOrganization(tree, editor, locale) {
     (row.active ? t(" (activo)", " (active)") : t(" (inactivo)", " (inactive)"));
   /** @param {string} content */
   const list = (content) =>
-    content ? "<ul>" + content + "</ul>" : `<p>${t("Sin elementos.", "No items.")}</p>`;
+    content
+      ? "<ul>" + content + "</ul>"
+      : `<p>${t("Sin elementos.", "No items.")}</p>`;
   /** @param {import("@aulentis/database/security/store.mjs").OrganizationRow} dept @returns {string} */
   const department = (dept) => {
     const building = dept.building_id
@@ -289,7 +291,9 @@ function renderMemberships(members, binding, locale) {
   const t = (/** @type {string} */ es, /** @type {string} */ en) =>
     copy(locale, es, en);
   const roles = ["admin", "designer", "reviewer", "requester", "auditor"];
-  const options = roles.map((role) => `<option value="${role}">${role}</option>`);
+  const options = roles.map(
+    (role) => `<option value="${role}">${role}</option>`,
+  );
   const roleOptions = options.join("");
   const inviteOptions = options.slice(1).join("");
   const roleLabel = t("Rol", "Role");
@@ -306,7 +310,9 @@ function renderMemberships(members, binding, locale) {
       /** @param {string} action @param {string} fields @param {string} caption */
       const form = (action, fields, caption) =>
         `<form method="post" action="/auth/memberships/manage">${contextField(binding)}${hidden}<input type="hidden" name="action" value="${action}">${fields}<button>${caption}</button></form>`;
-      const state = m.active ? t("Activo", "Active") : t("Inactivo", "Inactive");
+      const state = m.active
+        ? t("Activo", "Active")
+        : t("Inactivo", "Inactive");
       const revision = t("Revisión", "Revision");
       const scopes = m.scopes
         .map((g) => {

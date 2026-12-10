@@ -199,8 +199,13 @@ test("AT-F04.05 selected context, stale forms, authorization and switching tenan
     assert.match(page, /Administrar estructura|Manage organization/);
     const english = dashboardHtml.includes("Institutional dashboard");
     assert.match(page, english ? /<html lang="en-US">/ : /<html lang="es-MX">/);
-    assert.match(page, english ? /Manage organization/ : /Administrar estructura/);
-    const membershipPage = await (await http("/auth/memberships", admin)).text();
+    assert.match(
+      page,
+      english ? /Manage organization/ : /Administrar estructura/,
+    );
+    const membershipPage = await (
+      await http("/auth/memberships", admin)
+    ).text();
     assert.match(membershipPage, english ? /Invite member/ : /Invitar miembro/);
     assert.match(membershipPage, /<option value="reviewer">reviewer<\/option>/);
     assert.match(dashboardHtml, english ? /Select campus/ : /Seleccionar campus/);

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { translate, formatMoney, formatInstant, formatCount } from "../packages/ui/localization.mjs";
+import { translate, formatMoney, formatInstant, formatCount, localizeDemoMessage } from "../packages/ui/localization.mjs";
 test("AT-F05.05: bilingual labels and pluralization", () => {
   assert.equal(translate("es-MX","Inicio","Home"), "Inicio");
   assert.equal(translate("en-US","Inicio","Home"), "Home");
@@ -25,4 +25,11 @@ test("AT-F05.05: instant timezone explicit and not machine dependent", () => {
   assert.match(formatInstant(instant,"en-US","UTC"),/UTC/);
   assert.notEqual(formatInstant(instant,"en-US","UTC"),formatInstant(instant,"en-US","America/Tijuana"));
   assert.throws(()=>formatInstant("invalid","en-US","UTC"));
+});
+
+test("AT-F05.05: demo validation is localized without translating user labels or stored values", () => {
+  assert.equal(localizeDemoMessage("Importe inválido: máximo dos decimales","en-US"),"Invalid amount: at most two decimal places");
+  assert.equal(localizeDemoMessage("Presupuesto del área: requerido","en-US"),"Presupuesto del área: required");
+  assert.equal(localizeDemoMessage("Registro inexistente","es-MX"),"Registro inexistente");
+  assert.equal(localizeDemoMessage("unexpected internal detail","en-US"),"The operation could not be completed. Review your input and try again.");
 });

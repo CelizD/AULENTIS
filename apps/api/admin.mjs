@@ -92,10 +92,15 @@ export function renderOrganizationEditor(tree, binding, locale = "es-MX") {
     parent_id: tree.departments,
     building_id: tree.buildings,
   })
-    .map(
-      ([name, rows]) =>
-        `<datalist id="${name}_options">${rows.map((row) => `<option value="${escape(row.id)}">${escape(row.name)}</option>`).join("")}</datalist>`,
-    )
+    .map(([name, rows]) => {
+      const options = rows
+        .map(
+          (row) =>
+            `<option value="${escape(row.id)}">${escape(row.name)}</option>`,
+        )
+        .join("");
+      return `<datalist id="${name}_options">${options}</datalist>`;
+    })
     .join("");
   const sections = kinds
     .map((kind) => {
