@@ -4,6 +4,16 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./globals.css": "./globals.css"
+    "./globals.css": "./globals.css",
+    "./components": "./components.tsx",
+    "./patterns": "./patterns.tsx",
+    "./localization": "./localization.mjs",
+    "./locale": "./locale-context.tsx"
+  },
+  "peerDependencies": {
+    "react": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0"
   }
 }

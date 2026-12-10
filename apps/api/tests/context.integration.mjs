@@ -158,18 +158,60 @@ test("AT-F04.05 selected context, stale forms, authorization and switching tenan
     assert.ok(!allowed.campuses.some((c) => c.id === campusB));
     const dashboard = await http("/auth/context", admin);
     assert.equal(dashboard.headers.get("cache-control"), "no-store");
-    assert.match(await dashboard.text(), /Membresías y ámbitos/);
+    const dashboardHtml = await dashboard.text();
+    assert.match(dashboardHtml, /Membresías y ámbitos|Memberships and scopes/g);
+    assert.match(
+      dashboardHtml,
+      /aria-label="(?:Navegación institucional|Institutional navigation)"/,
+    );
+    assert.match(
+      dashboardHtml,
+      /aria-label="(?:Ruta de navegación|Breadcrumb)"/,
+    );
+    assert.match(dashboardHtml, /id="institution-main"/);
+    assert.match(
+      dashboard.headers.get("content-security-policy"),
+      /style-src 'sha256-[^']+'/,
+    );
+    const navQuery = dashboardHtml.includes("Memberships and scopes")
+      ? "membership"
+      : "membresias";
+    const search = await (
+      await http("/auth/context?navq=" + navQuery, admin)
+    ).text();
+    assert.match(search, /Membresías y ámbitos|Memberships and scopes/g);
+    assert.doesNotMatch(search, /href="\/auth\/organization"/);
+    const deniedSearch = await (
+      await http("/auth/context?navq=" + navQuery, auditor)
+    ).text();
+    assert.match(deniedSearch, /Sin módulos coincidentes|No matching modules/);
+    assert.doesNotMatch(deniedSearch, /href="\/auth\/memberships"/);
     assert.doesNotMatch(
       await (await http("/auth/context", auditor)).text(),
-      /Membresías y ámbitos/,
+      /Membresías y ámbitos|Memberships and scopes/g,
     );
     assert.equal((await http("/auth/organization", auditor)).status, 403);
     assert.doesNotMatch(
       await (await http("/auth/organization", weak)).text(),
-      /Administrar estructura/,
+      /Administrar estructura|Manage organization/,
     );
     const page = await (await http("/auth/organization", admin)).text();
-    assert.match(page, /Administrar estructura/);
+    assert.match(page, /Administrar estructura|Manage organization/);
+    const english = dashboardHtml.includes("Institutional dashboard");
+    assert.match(page, english ? /<html lang="en-US">/ : /<html lang="es-MX">/);
+    assert.match(
+      page,
+      english ? /Manage organization/ : /Administrar estructura/,
+    );
+    const membershipPage = await (
+      await http("/auth/memberships", admin)
+    ).text();
+    assert.match(membershipPage, english ? /Invite member/ : /Invitar miembro/);
+    assert.match(membershipPage, /<option value="reviewer">reviewer<\/option>/);
+    assert.match(
+      dashboardHtml,
+      english ? /Select campus/ : /Seleccionar campus/,
+    );
     const id = randomUUID();
     const form = {
       context_binding: hash(admin),

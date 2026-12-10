@@ -18,13 +18,26 @@ jobs:
           node-version-file: .node-version
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
+      - id: formatting
+        run: pnpm format:check
+      - name: Show formatting diagnostics
+        if: failure() && steps.formatting.outcome == 'failure'
+        run: |
+          pnpm exec prettier --write apps/api/admin.mjs apps/api/security.mjs apps/api/tests/context.integration.mjs
+          git diff -- apps/api/admin.mjs apps/api/security.mjs apps/api/tests/context.integration.mjs
       - run: pnpm test
       - run: pnpm test:db
       - run: bash scripts/check-negative-ci.sh
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm format:check
       - run: pnpm build
+      - run: node tests/browser-ui.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: f05-visual-evidence
+          path: artifacts/f05
+          if-no-files-found: warn
       - run: bash scripts/smoke-local.sh
       - run: |
           pnpm audit --audit-level high
@@ -38,3 +51,4 @@ jobs:
       - run: pnpm smoke
       - if: always()
         run: docker compose down --remove-orphans
+

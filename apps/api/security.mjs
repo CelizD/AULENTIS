@@ -1,5 +1,12 @@
 import {
+  institutionStyleHash,
+  institutionalShell,
+} from "./institution-shell.mjs";
+import {
   contextField,
+  copy,
+  documentLanguage,
+  escape,
   renderDashboard,
   renderOrganizationEditor,
 } from "./admin.mjs";
@@ -227,173 +234,122 @@ function bounded(value, max) {
     throw bad();
   return value;
 }
-/** @param {import("@aulentis/database/security/store.mjs").OrganizationTree} tree @param {string} editor */
-function renderOrganization(tree, editor) {
-  /** @param {string} value */
-  const escape = (value) =>
-    value.replace(
-      /[&<>"']/g,
-      (c) =>
-        ({
-          "&": "&amp;",
-          "<": "&lt;",
-          ">": "&gt;",
-          '"': "&quot;",
-          "'": "&#39;",
-        })[c] ?? "",
-    );
+/** @param {import("@aulentis/database/security/store.mjs").OrganizationTree} tree @param {string} editor @param {string} locale */
+function renderOrganization(tree, editor, locale) {
+  const t = (/** @type {string} */ es, /** @type {string} */ en) =>
+    copy(locale, es, en);
   /** @param {import("@aulentis/database/security/store.mjs").OrganizationRow} row */
   const label = (row) =>
-    escape(row.name) + (row.active ? " (activo)" : " (inactivo)");
+    escape(row.name) +
+    (row.active
+      ? t(" (activo)", " (active)")
+      : t(" (inactivo)", " (inactive)"));
   /** @param {string} content */
   const list = (content) =>
-    content ? "<ul>" + content + "</ul>" : "<p>Sin elementos.</p>";
+    content
+      ? "<ul>" + content + "</ul>"
+      : `<p>${t("Sin elementos.", "No items.")}</p>`;
   /** @param {import("@aulentis/database/security/store.mjs").OrganizationRow} dept @returns {string} */
-  const department = (dept) =>
-    "<li>" +
-    label(dept) +
-    (dept.building_id
-      ? " · Edificio: " +
+  const department = (dept) => {
+    const building = dept.building_id
+      ? t(" · Edificio: ", " · Building: ") +
         escape(
           tree.buildings.find((b) => b.id === dept.building_id)?.name ?? "",
         )
-      : "") +
-    list(
-      tree.positions
-        .filter((p) => p.department_id === dept.id)
-        .map((p) => "<li>Puesto: " + label(p) + "</li>")
-        .join(""),
-    ) +
-    list(
-      tree.departments
-        .filter((d) => d.parent_id === dept.id)
+      : "";
+    const positions = tree.positions
+      .filter((p) => p.department_id === dept.id)
+      .map((p) => `<li>${t("Puesto: ", "Position: ")}${label(p)}</li>`)
+      .join("");
+    const children = tree.departments
+      .filter((d) => d.parent_id === dept.id)
+      .map(department)
+      .join("");
+    return `<li>${label(dept)}${building}${list(positions)}${list(children)}</li>`;
+  };
+  const campuses = tree.campuses
+    .map((c) => {
+      const buildings = tree.buildings
+        .filter((b) => b.campus_id === c.id)
+        .map((b) => `<li>${label(b)}</li>`)
+        .join("");
+      const departments = tree.departments
+        .filter((d) => d.campus_id === c.id && !d.parent_id)
         .map(department)
-        .join(""),
-    ) +
-    "</li>";
-  return (
-    '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Organigrama institucional</title><main><h1>Organigrama institucional</h1><p><a href="/auth">Volver a sesión</a></p><p>Consulta administrativa. Las unidades inactivas conservan su historial.</p>' +
-    list(
-      tree.campuses
-        .map(
-          (c) =>
-            "<li><strong>Campus: " +
-            label(c) +
-            "</strong><h2>Edificios</h2>" +
-            list(
-              tree.buildings
-                .filter((b) => b.campus_id === c.id)
-                .map((b) => "<li>" + label(b) + "</li>")
-                .join(""),
-            ) +
-            "<h2>Departamentos y puestos</h2>" +
-            list(
-              tree.departments
-                .filter((d) => d.campus_id === c.id && !d.parent_id)
-                .map(department)
-                .join(""),
-            ) +
-            "</li>",
-        )
-        .join(""),
-    ) +
-    editor +
-    "</main></html>"
-  );
-}
-/** @param {import("@aulentis/database/security/store.mjs").MembershipDetail[]} members @param {string} binding */
-function renderMemberships(members, binding) {
-  /** @param {string} value */
-  const escape = (value) =>
-    value.replace(
-      /[&<>"']/g,
-      (c) =>
-        ({
-          "&": "&amp;",
-          "<": "&lt;",
-          ">": "&gt;",
-          '"': "&quot;",
-          "'": "&#39;",
-        })[c] ?? "",
-    );
-  const options = ["admin", "designer", "reviewer", "requester", "auditor"]
-    .map((role) => "<option>" + role + "</option>")
+        .join("");
+      return `<li><strong>Campus: ${label(c)}</strong><h2>${t("Edificios", "Buildings")}</h2>${list(buildings)}<h2>${t("Departamentos y puestos", "Departments and positions")}</h2>${list(departments)}</li>`;
+    })
     .join("");
-  return (
-    '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Miembros institucionales</title><main><h1>Miembros institucionales</h1><p><a href="/auth">Volver a sesión</a></p><p>Requiere administrador con MFA. Los cambios revocan sesiones y no restauran ámbitos anteriores.</p><h2>Invitar miembro</h2><form method="post" action="/auth/memberships/invite">' +
-    contextField(binding) +
-    '<label>Identidad OIDC <input name="subject" maxlength="200" required></label><label>Rol <select name="role">' +
-    options.replace("<option>admin</option>", "") +
-    "</select></label><button>Generar invitación</button></form><h2>Miembros</h2>" +
-    members
-      .map((m) => {
-        const hidden =
-          '<input type="hidden" name="subject" value="' +
-          escape(m.subject) +
-          '"><input type="hidden" name="revision" value="' +
-          m.revision +
-          '">';
-        /** @param {string} action @param {string} fields @param {string} caption */
-        const form = (action, fields, caption) =>
-          '<form method="post" action="/auth/memberships/manage">' +
-          contextField(binding) +
-          hidden +
-          '<input type="hidden" name="action" value="' +
-          action +
-          '">' +
-          fields +
-          "<button>" +
-          caption +
-          "</button></form>";
-        return (
-          "<section><h3>" +
-          escape(m.subject) +
-          "</h3><p>Rol: " +
-          escape(m.role) +
-          " · " +
-          (m.active ? "Activo" : "Inactivo") +
-          " · Revisión " +
-          m.revision +
-          "</p>" +
-          "<ul>" +
-          m.scopes
-            .map(
-              (g) =>
-                "<li>Campus " +
-                escape(g.campus_id) +
-                (g.department_id
-                  ? " / Departamento " + escape(g.department_id)
-                  : "") +
-                "</li>",
-            )
-            .join("") +
-          "</ul>" +
-          (m.active
-            ? form(
-                "role",
-                '<label>Nuevo rol <select name="role">' +
-                  options +
-                  "</select></label>",
-                "Cambiar rol",
-              ) + form("suspend", "", "Suspender")
-            : form("reactivate", "", "Reactivar")) +
-          (m.active && m.role !== "admin"
-            ? ["grant", "revoke"]
-                .map((action) =>
-                  form(
-                    action,
-                    '<label>Campus UUID <input name="campus_id" required></label><label>Departamento UUID (opcional) <input name="department_id"></label>',
-                    action === "grant" ? "Otorgar ámbito" : "Retirar ámbito",
-                  ),
-                )
-                .join("")
-            : "") +
-          "</section>"
-        );
-      })
-      .join("") +
-    "</main></html>"
+  const title = t("Organigrama institucional", "Institutional organization");
+  const back = t("Volver a sesión", "Back to session");
+  const notice = t(
+    "Consulta administrativa. Las unidades inactivas conservan su historial.",
+    "Administrative view. Inactive units retain their history.",
   );
+  return `<!doctype html><html lang="${documentLanguage(locale)}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><main><h1>${title}</h1><p><a href="/auth">${back}</a></p><p>${notice}</p>${list(campuses)}${editor}</main></html>`;
+}
+/** @param {import("@aulentis/database/security/store.mjs").MembershipDetail[]} members @param {string} binding @param {string} locale */
+function renderMemberships(members, binding, locale) {
+  const t = (/** @type {string} */ es, /** @type {string} */ en) =>
+    copy(locale, es, en);
+  const roles = ["admin", "designer", "reviewer", "requester", "auditor"];
+  const options = roles.map(
+    (role) => `<option value="${role}">${role}</option>`,
+  );
+  const roleOptions = options.join("");
+  const inviteOptions = options.slice(1).join("");
+  const roleLabel = t("Rol", "Role");
+  const newRoleLabel = t("Nuevo rol", "New role");
+  const campusLabel = t("Campus UUID", "Campus UUID");
+  const departmentLabel = t(
+    "Departamento UUID (opcional)",
+    "Department UUID (optional)",
+  );
+  const scopesFields = `<label>${campusLabel} <input name="campus_id" required></label><label>${departmentLabel} <input name="department_id"></label>`;
+  const sections = members
+    .map((m) => {
+      const hidden = `<input type="hidden" name="subject" value="${escape(m.subject)}"><input type="hidden" name="revision" value="${m.revision}">`;
+      /** @param {string} action @param {string} fields @param {string} caption */
+      const form = (action, fields, caption) =>
+        `<form method="post" action="/auth/memberships/manage">${contextField(binding)}${hidden}<input type="hidden" name="action" value="${action}">${fields}<button>${caption}</button></form>`;
+      const state = m.active
+        ? t("Activo", "Active")
+        : t("Inactivo", "Inactive");
+      const revision = t("Revisión", "Revision");
+      const scopes = m.scopes
+        .map((g) => {
+          const department = g.department_id
+            ? t(" / Departamento ", " / Department ") + escape(g.department_id)
+            : "";
+          return `<li>Campus ${escape(g.campus_id)}${department}</li>`;
+        })
+        .join("");
+      const statusActions = m.active
+        ? form(
+            "role",
+            `<label>${newRoleLabel} <select name="role">${roleOptions}</select></label>`,
+            t("Cambiar rol", "Change role"),
+          ) + form("suspend", "", t("Suspender", "Suspend"))
+        : form("reactivate", "", t("Reactivar", "Reactivate"));
+      const scopeActions =
+        m.active && m.role !== "admin"
+          ? form("grant", scopesFields, t("Otorgar ámbito", "Grant scope")) +
+            form("revoke", scopesFields, t("Retirar ámbito", "Revoke scope"))
+          : "";
+      return `<section><h3>${escape(m.subject)}</h3><p>${roleLabel}: ${escape(m.role)} · ${state} · ${revision} ${m.revision}</p><ul>${scopes}</ul>${statusActions}${scopeActions}</section>`;
+    })
+    .join("");
+  const title = t("Miembros institucionales", "Institutional members");
+  const back = t("Volver a sesión", "Back to session");
+  const notice = t(
+    "Requiere administrador con MFA. Los cambios revocan sesiones y no restauran ámbitos anteriores.",
+    "Administrator with MFA required. Changes revoke sessions and do not restore previous scopes.",
+  );
+  const invite = t("Invitar miembro", "Invite member");
+  const identity = t("Identidad OIDC", "OIDC identity");
+  const generate = t("Generar invitación", "Generate invitation");
+  const membersLabel = t("Miembros", "Members");
+  return `<!doctype html><html lang="${documentLanguage(locale)}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><main><h1>${title}</h1><p><a href="/auth">${back}</a></p><p>${notice}</p><h2>${invite}</h2><form method="post" action="/auth/memberships/invite">${contextField(binding)}<label>${identity} <input name="subject" maxlength="200" required></label><label>${roleLabel} <select name="role">${inviteOptions}</select></label><button>${generate}</button></form><h2>${membersLabel}</h2>${sections}</main></html>`;
 }
 /** @param {Omit<import("@aulentis/database/security/store.mjs").InstitutionalSettings,"actor_subject">} config @param {boolean} editable @param {string} binding */
 function renderSettings(config, editable, binding) {
@@ -541,7 +497,7 @@ export function securityHandler(
       "cache-control": "no-store",
       "x-content-type-options": "nosniff",
       "referrer-policy": "no-referrer",
-      "content-security-policy": `default-src 'none'; connect-src 'self'; form-action 'self' ${new URL(settings.issuer).origin}; frame-ancestors 'none'; base-uri 'none'`,
+      "content-security-policy": `default-src 'none'; style-src ${institutionStyleHash}; connect-src 'self'; form-action 'self' ${new URL(settings.issuer).origin}; frame-ancestors 'none'; base-uri 'none'`,
       "x-request-id": requestId,
     };
     /** @param {number} status @param {unknown} value @param {Record<string,string|string[]>} [extra] */
@@ -610,7 +566,7 @@ export function securityHandler(
         });
         res.end(
           authenticated
-            ? '<!doctype html><html lang="es"><meta charset="utf-8"><title>AULENTIS · Sesión</title><h1>Sesión activa</h1><p><a href="/api/v1/me">Mi identidad</a> · <a href="/auth/context">Panel institucional</a> · <a href="/auth/organization">Organigrama (administradores)</a> · <a href="/auth/memberships">Miembros (administradores)</a> · <a href="/auth/settings">Preferencias</a> · <a href="/api/v1/security-notices">Avisos de seguridad</a></p><form method="post" action="/auth/logout"><button>Cerrar sesión</button></form></html>'
+            ? '<!doctype html><html lang="es"><meta charset="utf-8"><title>AULENTIS · Sesión</title><h1>Sesión activa</h1><p><a href="/api/v1/me">Mi identidad</a> · <a href="/auth/context">Panel institucional</a> · <a href="/api/v1/security-notices">Avisos de seguridad</a></p><form method="post" action="/auth/logout"><button>Cerrar sesión</button></form></html>'
             : '<!doctype html><html lang="es"><meta charset="utf-8"><title>AULENTIS · Acceso</title><h1>Acceso institucional</h1><form method="post" action="/auth/login"><label>Institución (UUID) <input name="tenant" required></label><label>Invitación (opcional) <input name="invitation" autocomplete="off"></label><label><input type="checkbox" name="mfa" value="true"> Acceso privilegiado (MFA)</label><button>Ingresar con el proveedor</button></form><p>Para recuperar acceso, inicia sesión y usa la recuperación del proveedor. Si la cuenta existe, el proveedor procesa la solicitud.</p></html>',
         );
         return true;
@@ -735,12 +691,21 @@ export function securityHandler(
         );
       } else if (req.method === "GET" && url.pathname === "/auth/context") {
         const context = await store.context(session);
+        const locale = (await store.settings(session)).locale;
         res.writeHead(200, {
           ...headers,
           "referrer-policy": "same-origin",
           "content-type": "text/html; charset=utf-8",
         });
-        res.end(renderDashboard(context, binding));
+        res.end(
+          institutionalShell(
+            renderDashboard(context, binding, locale),
+            context,
+            url.pathname,
+            (url.searchParams.get("navq") ?? "").slice(0, 80),
+            locale,
+          ),
+        );
       } else if (req.method === "GET" && url.pathname === "/api/v1/context")
         send(200, await store.context(session));
       else if (
@@ -802,13 +767,25 @@ export function securityHandler(
       } else if (req.method === "GET" && url.pathname === "/auth/settings") {
         const actor = await store.me(session);
         const config = await store.settings(session);
+        const context = await store.context(session);
+        const locale = config.locale;
         res.writeHead(200, {
           ...headers,
           "referrer-policy": "same-origin",
           "content-type": "text/html; charset=utf-8",
         });
         res.end(
-          renderSettings(config, actor.role === "admin" && actor.mfa, binding),
+          institutionalShell(
+            renderSettings(
+              config,
+              actor.role === "admin" && actor.mfa,
+              binding,
+            ),
+            context,
+            url.pathname,
+            "",
+            locale,
+          ),
         );
       } else if (req.method === "POST" && url.pathname === "/auth/settings") {
         const data = await body(req);
@@ -847,12 +824,22 @@ export function securityHandler(
         send(200, await store.updateSettings(session, await body(req)));
       else if (req.method === "GET" && url.pathname === "/auth/memberships") {
         const members = await store.membershipDetails(session);
+        const context = await store.context(session);
+        const locale = (await store.settings(session)).locale;
         res.writeHead(200, {
           ...headers,
           "referrer-policy": "same-origin",
           "content-type": "text/html; charset=utf-8",
         });
-        res.end(renderMemberships(members, binding));
+        res.end(
+          institutionalShell(
+            renderMemberships(members, binding, locale),
+            context,
+            url.pathname,
+            "",
+            locale,
+          ),
+        );
       } else if (
         req.method === "POST" &&
         url.pathname === "/auth/memberships/manage"
@@ -883,15 +870,24 @@ export function securityHandler(
       else if (req.method === "GET" && url.pathname === "/auth/organization") {
         const tree = await store.organization(session);
         const actor = await store.me(session);
+        const context = await store.context(session);
+        const locale = (await store.settings(session)).locale;
         res.writeHead(200, {
           ...headers,
           "referrer-policy": "same-origin",
           "content-type": "text/html; charset=utf-8",
         });
         res.end(
-          renderOrganization(
-            tree,
-            actor.mfa ? renderOrganizationEditor(tree, binding) : "",
+          institutionalShell(
+            renderOrganization(
+              tree,
+              actor.mfa ? renderOrganizationEditor(tree, binding, locale) : "",
+              locale,
+            ),
+            context,
+            url.pathname,
+            "",
+            locale,
           ),
         );
       } else if (req.method === "GET" && url.pathname === "/api/v1/me")
