@@ -193,10 +193,17 @@ test("AT-F04.05 selected context, stale forms, authorization and switching tenan
     assert.equal((await http("/auth/organization", auditor)).status, 403);
     assert.doesNotMatch(
       await (await http("/auth/organization", weak)).text(),
-      /Administrar estructura/,
+      /Administrar estructura|Manage organization/,
     );
     const page = await (await http("/auth/organization", admin)).text();
-    assert.match(page, /Administrar estructura/);
+    assert.match(page, /Administrar estructura|Manage organization/);
+    const english = dashboardHtml.includes("Institutional dashboard");
+    assert.match(page, english ? /<html lang="en-US">/ : /<html lang="es-MX">/);
+    assert.match(page, english ? /Manage organization/ : /Administrar estructura/);
+    const membershipPage = await (await http("/auth/memberships", admin)).text();
+    assert.match(membershipPage, english ? /Invite member/ : /Invitar miembro/);
+    assert.match(membershipPage, /<option value="reviewer">reviewer<\/option>/);
+    assert.match(dashboardHtml, english ? /Select campus/ : /Seleccionar campus/);
     const id = randomUUID();
     const form = {
       context_binding: hash(admin),
