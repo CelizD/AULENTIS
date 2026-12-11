@@ -10,6 +10,8 @@ export interface StudioRecord {
 }
 export interface RecordDetail {
   current: StudioRecord;
+  writableFields: string[];
+  canDelete: boolean;
   schema: StudioDraft;
   history: StudioRecord[];
   nextBefore: number | null;
@@ -18,6 +20,8 @@ export interface RecordList {
   schema: StudioDraft;
   schemaRevision: number;
   active: boolean;
+  canCreate: boolean;
+  canExport: boolean;
   items: StudioRecord[];
   nextAfter: string | null;
   view: string;

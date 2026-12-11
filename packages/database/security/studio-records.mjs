@@ -1,4 +1,15 @@
-import { authorize, SecurityError, validTenant } from "./store.mjs";
+import {
+  access,
+  allowsRecord,
+  denied,
+  projectRow,
+  projectSchema,
+  requireStudioActor,
+  isAdmin,
+  visibleFields,
+  writable,
+} from "./studio-permissions.mjs";
+import { SecurityError, validTenant } from "./store.mjs";
 import {
   validateStudioEntry,
   studioFields,
@@ -82,7 +93,7 @@ async function canonical(c, a, snapshot, raw) {
   }
 }
 export async function recordWrite(c, a, entity, id, operation, input) {
-  authorize(a, "studio.manage", true);
+  requireStudioActor(a);
   if (
     !uuid(entity) ||
     !uuid(id) ||
@@ -101,7 +112,17 @@ export async function recordWrite(c, a, entity, id, operation, input) {
     input.expectedRevision >= 10000
   )
     throw invalid();
+  const grant = await access(c, a, entity);
+  if (
+    !allowsRecord(grant, id) ||
+    (grant &&
+      (operation !== "save" ||
+        input.expectedRevision === 0 ||
+        !grant.write_fields.length))
+  )
+    throw denied();
   const previous = await latest(c, a, entity, id);
+  if (grant && !previous) throw missing();
   if ((previous?.revision ?? 0) !== input.expectedRevision || previous?.deleted)
     throw conflict();
   let published,
@@ -110,7 +131,20 @@ export async function recordWrite(c, a, entity, id, operation, input) {
   if (operation === "save") {
     if (!(await active(c, a, entity))) throw conflict("ENTITY_RETIRED");
     published = await schema(c, a, entity, previous?.schema_revision ?? null);
-    values = await canonical(c, a, published.snapshot, input.values);
+    let raw = input.values;
+    if (grant) {
+      const keys = writable(grant, published.snapshot);
+      if (
+        !raw ||
+        typeof raw !== "object" ||
+        Array.isArray(raw) ||
+        !Object.keys(raw).length ||
+        Object.keys(raw).some((k) => !keys.includes(k))
+      )
+        throw denied();
+      raw = { ...previous.values_json, ...raw };
+    }
+    values = await canonical(c, a, published.snapshot, raw);
   } else if (operation === "delete" && previous) {
     published = { revision: previous.schema_revision };
     values = previous.values_json;
@@ -129,24 +163,32 @@ export async function recordWrite(c, a, entity, id, operation, input) {
     );
     if (inbound.rowCount) throw conflict("RECORD_REFERENCED");
   } else throw missing();
-  return (
-    await c.query(
-      `INSERT INTO aulentis.studio_record_revisions(institution_id,entity_id,record_id,revision,schema_revision,values_json,deleted,actor_subject) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING ${columns}`,
-      [
-        a.institutionId,
-        entity,
-        id,
-        input.expectedRevision + 1,
-        published.revision,
-        JSON.stringify(values),
-        deleted,
-        a.subject,
-      ],
-    )
-  ).rows[0];
+  try {
+    const saved = (
+      await c.query(
+        `INSERT INTO aulentis.studio_record_revisions(institution_id,entity_id,record_id,revision,schema_revision,values_json,deleted,actor_subject) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING ${columns}`,
+        [
+          a.institutionId,
+          entity,
+          id,
+          input.expectedRevision + 1,
+          published.revision,
+          JSON.stringify(values),
+          deleted,
+          a.subject,
+        ],
+      )
+    ).rows[0];
+    return grant
+      ? projectRow(grant, saved, visibleFields(grant, published.snapshot))
+      : saved;
+  } catch (e) {
+    if (e.code === "P0605") throw conflict("STUDIO_QUOTA_EXCEEDED");
+    throw e;
+  }
 }
 export async function recordRead(c, a, entity, id, before) {
-  authorize(a, "studio.manage", true);
+  requireStudioActor(a);
   if (
     !uuid(entity) ||
     !uuid(id) ||
@@ -154,6 +196,8 @@ export async function recordRead(c, a, entity, id, before) {
       (!/^[1-9][0-9]{0,4}$/.test(before) || Number(before) > 10001))
   )
     throw invalid();
+  const grant = await access(c, a, entity);
+  if (!allowsRecord(grant, id)) throw denied();
   const current = await latest(c, a, entity, id);
   if (!current) throw missing();
   const rows = (
@@ -162,15 +206,20 @@ export async function recordRead(c, a, entity, id, before) {
       [a.institutionId, entity, id, before === null ? 10001 : Number(before)],
     )
   ).rows;
+  const snapshot = (await schema(c, a, entity, current.schema_revision))
+    .snapshot;
+  const keys = visibleFields(grant, snapshot);
   return {
-    current,
-    schema: (await schema(c, a, entity, current.schema_revision)).snapshot,
-    history: rows.slice(0, 50),
+    current: projectRow(grant, current, keys),
+    schema: projectSchema(grant, snapshot),
+    writableFields: writable(grant, snapshot),
+    canDelete: !grant,
+    history: rows.slice(0, 50).map((r) => projectRow(grant, r, keys)),
     nextBefore: rows.length > 50 ? rows[49].revision : null,
   };
 }
 export async function recordList(c, a, entity, query) {
-  authorize(a, "studio.manage", true);
+  requireStudioActor(a);
   if (!uuid(entity)) throw invalid();
   const {
     view = "table",
@@ -180,6 +229,7 @@ export async function recordList(c, a, entity, query) {
     group = "",
     after = "",
     month = "",
+    export: exportMode = "",
   } = query;
   if (
     !["table", "kanban", "calendar"].includes(view) ||
@@ -192,8 +242,14 @@ export async function recordList(c, a, entity, query) {
     (month && (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || view !== "calendar"))
   )
     throw invalid();
+  const grant = await access(c, a, entity);
+  if (exportMode && (exportMode !== "1" || (grant && !grant.can_export)))
+    throw denied();
   const published = await schema(c, a, entity),
-    fields = studioFields(published.snapshot),
+    keys = visibleFields(grant, published.snapshot),
+    fields = studioFields(published.snapshot).filter((f) =>
+      keys.includes(f.key),
+    ),
     filter = fields.find((f) => f.key === field);
   if (
     field &&
@@ -220,8 +276,8 @@ export async function recordList(c, a, entity, query) {
     await c.query(
       `WITH current_rows AS (
  SELECT DISTINCT ON(record_id) ${columns} FROM aulentis.studio_record_revisions
- WHERE institution_id=$1 AND entity_id=$2 AND ($3::uuid IS NULL OR record_id>$3) ORDER BY record_id,revision DESC
- ) SELECT * FROM current_rows WHERE NOT deleted AND ($4='' OR EXISTS (SELECT 1 FROM jsonb_each_text(values_json) j WHERE strpos(lower(j.value),lower($4))>0))
+ WHERE institution_id=$1 AND entity_id=$2 AND ($3::uuid IS NULL OR record_id>$3) AND ($9::uuid[] IS NULL OR record_id=ANY($9)) ORDER BY record_id,revision DESC
+ ) SELECT * FROM current_rows WHERE NOT deleted AND ($4='' OR EXISTS (SELECT 1 FROM jsonb_each_text(values_json) j WHERE ($10::text[] IS NULL OR j.key=ANY($10)) AND strpos(lower(j.value),lower($4))>0))
  AND ($5='' OR values_json->>($5::text)=$6)
  AND ($7='' OR left(values_json->>($8::text),7)=$7) ORDER BY record_id LIMIT 51`,
       [
@@ -233,12 +289,21 @@ export async function recordList(c, a, entity, query) {
         value,
         month,
         grouping?.key ?? "",
+        grant?.record_ids ?? null,
+        grant ? keys : null,
       ],
     )
   ).rows;
-  const items = records.slice(0, 50);
+  const items = records.slice(0, 50).map((r) => projectRow(grant, r, keys));
+  if (exportMode)
+    await c.query(
+      "INSERT INTO aulentis.security_events(institution_id,actor_subject,action) VALUES($1,$2,'studio.export')",
+      [a.institutionId, a.subject],
+    );
   return {
-    schema: published.snapshot,
+    schema: projectSchema(grant, published.snapshot),
+    canCreate: !grant,
+    canExport: !grant || grant.can_export,
     schemaRevision: published.revision,
     active: await active(c, a, entity),
     items,
@@ -249,14 +314,14 @@ export async function recordList(c, a, entity, query) {
   };
 }
 export async function recordCatalog(c, a, after) {
-  authorize(a, "studio.manage", true);
+  requireStudioActor(a);
   if (after !== null && !uuid(after)) throw invalid();
   const rows = (
     await c.query(
       `SELECT DISTINCT ON(entity_id) entity_id,revision,snapshot->>'name' AS name
- FROM aulentis.studio_versions WHERE institution_id=$1 AND state='published' AND ($2::uuid IS NULL OR entity_id>$2)
+ FROM aulentis.studio_versions WHERE institution_id=$1 AND state='published' AND ($2::uuid IS NULL OR entity_id>$2) AND ($3::boolean OR EXISTS (SELECT 1 FROM aulentis.studio_grants g JOIN aulentis.memberships m USING(institution_id,subject) WHERE g.institution_id=$1 AND g.entity_id=studio_versions.entity_id AND g.subject=$4 AND g.role=$5 AND m.revision=g.membership_revision AND cardinality(g.read_fields)>0))
  ORDER BY entity_id,revision DESC LIMIT 51`,
-      [a.institutionId, after],
+      [a.institutionId, after, isAdmin(a), a.subject, a.role],
     )
   ).rows;
   return {

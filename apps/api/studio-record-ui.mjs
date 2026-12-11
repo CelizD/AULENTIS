@@ -180,15 +180,28 @@ export function renderRecordList(path, data, query, binding) {
       : data.view === "kanban"
         ? '<div class="studio-kanban" tabindex="0">' + groups + "</div>"
         : calendar || "<p>Sin grupos.</p>");
-  const create = data.active
-    ? "<h2>Nuevo registro</h2><p>Campos: " +
-      fields
-        .map((f) => escape(f.key) + " (" + escape(f.type) + ")")
-        .join(", ") +
-      "</p>" +
-      editor(path + "/" + randomUUID(), binding, 0, {})
-    : "<p>Entidad retirada: no admite nuevos registros.</p>";
-  return document(data.schema.name, filter + content + next + create);
+  const create =
+    data.active && data.canCreate
+      ? "<h2>Nuevo registro</h2><p>Campos: " +
+        fields
+          .map((f) => escape(f.key) + " (" + escape(f.type) + ")")
+          .join(", ") +
+        "</p>" +
+        editor(path + "/" + randomUUID(), binding, 0, {})
+      : "<p>No se permite crear registros.</p>";
+  const exportLink = data.canExport
+    ? '<p><a href="' +
+      escape(
+        path.replace("/auth/", "/api/v1/") +
+          "?" +
+          new URLSearchParams({ ...query, export: "1" }),
+      ) +
+      '">Exportar esta página (JSON)</a></p>'
+    : "";
+  return document(
+    data.schema.name,
+    filter + exportLink + content + next + create,
+  );
 }
 /** @param {string} path @param {Detail} data @param {string} binding */
 export function renderRecordDetail(path, data, binding) {
@@ -228,14 +241,27 @@ export function renderRecordDetail(path, data, binding) {
       "</pre>" +
       (r.deleted
         ? "<p>Eliminado lógicamente.</p>"
-        : editor(path, binding, r.revision, r.values_json) +
-          '<form method="post" action="' +
-          escape(path + "/delete") +
-          '"><input type="hidden" name="context_binding" value="' +
-          escape(binding) +
-          '"><input type="hidden" name="expectedRevision" value="' +
-          r.revision +
-          '"><button>Eliminar lógicamente</button></form>') +
+        : (data.writableFields.length
+            ? editor(
+                path,
+                binding,
+                r.revision,
+                Object.fromEntries(
+                  Object.entries(r.values_json).filter(([k]) =>
+                    data.writableFields.includes(k),
+                  ),
+                ),
+              )
+            : "") +
+          (data.canDelete
+            ? '<form method="post" action="' +
+              escape(path + "/delete") +
+              '"><input type="hidden" name="context_binding" value="' +
+              escape(binding) +
+              '"><input type="hidden" name="expectedRevision" value="' +
+              r.revision +
+              '"><button>Eliminar lógicamente</button></form>'
+            : "")) +
       history,
   );
 }

@@ -51,14 +51,14 @@ Los identificadores F06.01–F06.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** CRUD autorizado, soft-delete según política, revisiones, relación tenant-safe, búsqueda y vistas tabla/Kanban/calendario.
 - **Entregable:** API y UI de registro con historial.
 - **AT-F06.04:** Validación idéntica para API e importador; revisión obsoleta devuelve conflicto sin pérdida.
-- **Evidencia:** migración 014, journal de revisiones, API y UI institucional de registros, validación compartida, pruebas studio-records.test.mjs y studio-records.integration.mjs. Candidato; CI pendiente.
+- **Evidencia:** migración 014, journal de revisiones, API y UI institucional de registros, validación compartida, pruebas studio-records.test.mjs y studio-records.integration.mjs. Integrado a main b9f91f1; CI #108 aprobado.
 
 ### F06.05 — Permisos y cuotas
 - **RF-06.05 / prioridad:** Must.
 - **Implementación:** Aplicar lectura/escritura por app/registro/campo, límites de tamaño y número; ocultar campos en exportación.
 - **Entregable:** Policies y pruebas negativas.
 - **AT-F06.05:** Usuario no autorizado no accede a valor oculto ni mediante filtros o exportación.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** migración 015, grants y proyección en servidor, exportación JSON paginada y cuotas; pruebas studio-permissions.test.mjs y studio-records.integration.mjs. Candidato sandbox, CI pendiente.
 
 ### F06.06 — Migración y pruebas
 - **RF-06.06 / prioridad:** Must · puerta de cierre.
