@@ -1,4 +1,9 @@
 import {
+  renderRecordDetail,
+  renderRecordList,
+  renderRecordCatalog,
+} from "./studio-record-ui.mjs";
+import {
   institutionStyleHash,
   institutionalShell,
 } from "./institution-shell.mjs";
@@ -684,6 +689,138 @@ export function securityHandler(
           throw new SecurityError(409, "STALE_CONTEXT");
         delete data.context_binding;
       };
+      if (
+        req.method === "GET" &&
+        ["/auth/studio", "/api/v1/studio/entities"].includes(url.pathname)
+      ) {
+        const catalog = await store.recordCatalog(
+          session,
+          url.searchParams.get("after"),
+        );
+        if (url.pathname.startsWith("/api/")) send(200, catalog);
+        else {
+          const context = await store.context(session);
+          res.writeHead(200, {
+            ...headers,
+            "content-type": "text/html; charset=utf-8",
+          });
+          res.end(
+            institutionalShell(
+              renderRecordCatalog(catalog),
+              context,
+              url.pathname,
+            ),
+          );
+        }
+        return true;
+      }
+      const recordRoute =
+        /^\/(api\/v1|auth)\/studio\/entities\/([a-f0-9-]{36})\/records(?:\/([a-f0-9-]{36})(?:\/(save|delete))?)?$/.exec(
+          url.pathname,
+        );
+      if (recordRoute && req.method === "GET" && !recordRoute[4]) {
+        const [, prefix, entity, rid] = recordRoute;
+        const query = Object.fromEntries(url.searchParams);
+        if (
+          Object.keys(query).some(
+            (k) =>
+              !(
+                rid
+                  ? ["before"]
+                  : ["view", "q", "field", "value", "group", "after", "month"]
+              ).includes(k),
+          )
+        )
+          throw bad();
+        if (prefix === "api/v1")
+          send(
+            200,
+            rid
+              ? await store.recordRead(
+                  session,
+                  entity,
+                  rid,
+                  url.searchParams.get("before"),
+                )
+              : await store.recordList(session, entity, query),
+          );
+        else {
+          const context = await store.context(session);
+          const html = rid
+            ? renderRecordDetail(
+                url.pathname,
+                await store.recordRead(
+                  session,
+                  entity,
+                  rid,
+                  url.searchParams.get("before"),
+                ),
+                binding,
+              )
+            : renderRecordList(
+                url.pathname,
+                await store.recordList(session, entity, query),
+                query,
+                binding,
+              );
+          res.writeHead(200, {
+            ...headers,
+            "content-type": "text/html; charset=utf-8",
+          });
+          res.end(institutionalShell(html, context, url.pathname));
+        }
+        return true;
+      }
+      if (
+        recordRoute &&
+        req.method === "POST" &&
+        recordRoute[3] &&
+        recordRoute[4]
+      ) {
+        const [, prefix, entity, rid, operation] = recordRoute;
+        const type = req.headers["content-type"]?.split(";")[0];
+        if (
+          (prefix === "api/v1" && type !== "application/json") ||
+          (prefix === "auth" && type !== "application/x-www-form-urlencoded")
+        )
+          throw bad();
+        const data = await body(req, prefix === "auth" ? 350000 : 102400);
+        if (prefix === "auth") {
+          checkBinding(data);
+          if (
+            typeof data.expectedRevision !== "string" ||
+            !/^\d{1,5}$/.test(data.expectedRevision)
+          )
+            throw bad();
+          data.expectedRevision = Number(data.expectedRevision);
+          if (operation === "save") {
+            if (typeof data.values !== "string") throw bad();
+            try {
+              data.values = JSON.parse(data.values);
+            } catch {
+              throw bad();
+            }
+          }
+        }
+        const result = await store.recordWrite(
+          session,
+          entity,
+          rid,
+          operation,
+          data,
+        );
+        if (prefix === "api/v1") send(200, result);
+        else
+          redirect(
+            settings.origin +
+              "/auth/studio/entities/" +
+              entity +
+              "/records" +
+              (operation === "delete" ? "" : "/" + rid),
+            [],
+          );
+        return true;
+      }
       const studio =
         /^\/api\/v1\/studio\/entities\/([a-f0-9-]{36})(?:\/(draft|publish|retire))?$/i.exec(
           url.pathname,

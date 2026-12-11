@@ -44,14 +44,14 @@ Los identificadores F06.01–F06.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Separar draft/published/retired; snapshot inmutable; comparar cambios compatibles y bloquear incompatibles sin plan.
 - **Entregable:** Servicio publish y diff de versiones.
 - **AT-F06.03:** Editar borrador no altera formulario publicado; registro antiguo se interpreta con su versión.
-- **Evidencia:** migración 013, servicio HTTP autenticado y pruebas studio-versions.test.mjs / studio.integration.mjs; candidato, CI pendiente. Ver registro F06.
+- **Evidencia:** CI #104/#105, SHA afa03245, ambos 25/25; migración 013 y pruebas HTTP/SQL. Ver registro F06.
 
 ### F06.04 — Registros y relaciones
 - **RF-06.04 / prioridad:** Must.
 - **Implementación:** CRUD autorizado, soft-delete según política, revisiones, relación tenant-safe, búsqueda y vistas tabla/Kanban/calendario.
 - **Entregable:** API y UI de registro con historial.
 - **AT-F06.04:** Validación idéntica para API e importador; revisión obsoleta devuelve conflicto sin pérdida.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** migración 014, journal de revisiones, API y UI institucional de registros, validación compartida, pruebas studio-records.test.mjs y studio-records.integration.mjs. Candidato; CI pendiente.
 
 ### F06.05 — Permisos y cuotas
 - **RF-06.05 / prioridad:** Must.

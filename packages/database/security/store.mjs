@@ -1,3 +1,9 @@
+import {
+  recordRead,
+  recordWrite,
+  recordList,
+  recordCatalog,
+} from "./studio-records.mjs";
 import { studioRead, studioWrite } from "./studio.mjs";
 import { institutionalAudit } from "./audit.mjs";
 import { readContext } from "./context.mjs";
@@ -222,6 +228,16 @@ export function createSecurityStore(pool) {
   }
   return {
     login,
+    recordCatalog: (cookie, after) =>
+      session(cookie, (c, a) => recordCatalog(c, a, after)),
+    recordRead: (cookie, entity, id, before) =>
+      session(cookie, (c, a) => recordRead(c, a, entity, id, before)),
+    recordWrite: (cookie, entity, id, operation, input) =>
+      session(cookie, (c, a) =>
+        recordWrite(c, a, entity, id, operation, input),
+      ),
+    recordList: (cookie, entity, query) =>
+      session(cookie, (c, a) => recordList(c, a, entity, query)),
     studioRead: (cookie, id, revision) =>
       session(cookie, (c, a) => studioRead(c, a, id, revision)),
     studioWrite: (cookie, id, action, input) =>
