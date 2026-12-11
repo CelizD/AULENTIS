@@ -58,24 +58,24 @@ Los identificadores F06.01–F06.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Aplicar lectura/escritura por app/registro/campo, límites de tamaño y número; ocultar campos en exportación.
 - **Entregable:** Policies y pruebas negativas.
 - **AT-F06.05:** Usuario no autorizado no accede a valor oculto ni mediante filtros o exportación.
-- **Evidencia:** migración 015, grants y proyección en servidor, exportación JSON paginada y cuotas; pruebas studio-permissions.test.mjs y studio-records.integration.mjs. Candidato sandbox, CI pendiente.
+- **Evidencia:** migración 015, grants y proyección en servidor, exportación JSON paginada y cuotas; pruebas studio-permissions.test.mjs y studio-records.integration.mjs. Integrado PR #18, CI #109/#110/#111 aprobado.
 
 ### F06.06 — Migración y pruebas
 - **RF-06.06 / prioridad:** Must · puerta de cierre.
 - **Implementación:** Definir mapeo versionado, simulación, ejecución por lote y rollback; probar ciclo crear→publicar→capturar→editar.
 - **Entregable:** E2E y reporte de migración.
 - **AT-F06.06:** AT-X03: nuevo schema no modifica historia; conflicto y acceso cruzado se rechazan.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** SQL 016, studio-migration.test.mjs, studio-migrations.integration.mjs (AT-X03 HTTP/SQL), [acta candidata](../progress/F06_CLOSURE_CANDIDATE.md). Cierre condicionado a CI y merge.
 
 ## 05. Casos de prueba y trazabilidad
 | Requisito | Bloque | Caso | Resultado |
 |---|---|---|---|
 | RF-06.01 | F06.01 | AT-F06.01: Modelo y tipos | 5/5 locales; CI aprobado |
 | RF-06.02 | F06.02 | AT-F06.02: Editor y previsualización | 4/4 locales; navegador CI aprobado (102/103) |
-| RF-06.03 | F06.03 | AT-F06.03: Publicación y versiones | Pendiente |
-| RF-06.04 | F06.04 | AT-F06.04: Registros y relaciones | Pendiente |
-| RF-06.05 | F06.05 | AT-F06.05: Permisos y cuotas | Pendiente |
-| RF-06.06 | F06.06 | AT-F06.06: Migración y pruebas | Pendiente |
+| RF-06.03 | F06.03 | AT-F06.03: Publicación y versiones | CI #104/#105 y main #111 aprobado |
+| RF-06.04 | F06.04 | AT-F06.04: Registros y relaciones | main #108/#111 aprobado |
+| RF-06.05 | F06.05 | AT-F06.05: Permisos y cuotas | CI #109/#110/#111 aprobado |
+| RF-06.06 | F06.06 | AT-F06.06: Migración y pruebas | Candidato HTTP/SQL; pendiente CI |
 
 Aplicar casos transversales de [Testing Specification](../specifications/TESTING_SPECIFICATION.md) según el dominio y las puertas comunes de [Release gates](../specifications/RELEASE_GATES.md). Las unitarias del prototipo no acreditan escenarios de integración, concurrencia, aislamiento ni piloto.
 
@@ -94,11 +94,11 @@ Aplicar casos transversales de [Testing Specification](../specifications/TESTING
 ## 08. Registro de evidencias
 | Bloque | PR / SHA | Pruebas | Estado | Responsable |
 |---|---|---|---|---|
-| F06.01 | — | — | No acreditado | Por asignar |
-| F06.02 | — | — | No acreditado | Por asignar |
-| F06.03 | — | — | No acreditado | Por asignar |
-| F06.04 | — | — | No acreditado | Por asignar |
-| F06.05 | — | — | No acreditado | Por asignar |
-| F06.06 | — | — | No acreditado | Por asignar |
+| F06.01 | PR #17 | Unitarias + CI main #111 | Integrado sandbox | Ingeniería |
+| F06.02 | PR #17 | Editor y navegador | Integrado sandbox | Ingeniería |
+| F06.03 | PR #17 | CI #104/#105 | Integrado sandbox | Ingeniería |
+| F06.04 | PR #17 | CI main #108 | Integrado sandbox | Ingeniería |
+| F06.05 | PR #18 | CI #109/#110/#111 | Integrado sandbox | Ingeniería |
+| F06.06 | PR candidato | AT-X03 HTTP/SQL | Pendiente CI | Ingeniería |
 
 No marcar una fase cerrada por la presencia de esta especificación. El código existente debe auditarse contra estos criterios antes de reclasificar cualquier bloque.

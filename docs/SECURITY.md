@@ -24,3 +24,6 @@ Campus de sesión no otorga acceso: revalidar grants y estado, FK compuesta y RL
 
 ## F04.06 — Auditoría institucional
 Lectura exclusiva admin/auditor MFA, proyección fija y RLS; historial append-only para runtime, sin borrado; rechazo autenticado persistido tras rollback. Alta por función de operador sin credencial en evento. Restore cifrado sintético y comparación de hashes/RLS. No es certificación externa ni prueba de producción.
+
+## F06 — Studio y migraciones
+RLS institucional, admin MFA para publicación/migración, grants explícitos por campo/registro, cuotas y journal append-only. Migración exige simulación y hash de estado, revoca ACL delegadas, preserva historia y bloquea acceso delegado a épocas anteriores. Los recibos no almacenan valores. Rollback compensatorio condicionado a ausencia de cambios posteriores, validación y cuotas. No habilita producción ni sustituye revisión externa. Ver [acta F06](progress/F06_CLOSURE_CANDIDATE.md).

@@ -60,6 +60,12 @@ export interface InstitutionalContext {
   mfa: boolean;
 }
 export interface SecurityStore {
+  studioMigration(
+    cookie: string,
+    entity: string,
+    operation: string,
+    input: unknown,
+  ): Promise<unknown>;
   studioGrant(cookie: string, entity: string, input: unknown): Promise<unknown>;
   recordCatalog(
     cookie: string,

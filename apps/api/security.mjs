@@ -714,6 +714,31 @@ export function securityHandler(
         }
         return true;
       }
+      const migrationRoute =
+        /^\/api\/v1\/studio\/entities\/([a-f0-9-]{36})\/migrations(?:\/(preview|apply|rollback-preview|rollback))?$/.exec(
+          url.pathname,
+        );
+      if (
+        migrationRoute &&
+        ((req.method === "GET" && !migrationRoute[2]) ||
+          (req.method === "POST" && migrationRoute[2]))
+      ) {
+        if (
+          req.method === "POST" &&
+          req.headers["content-type"]?.split(";")[0] !== "application/json"
+        )
+          throw bad();
+        send(
+          200,
+          await store.studioMigration(
+            session,
+            migrationRoute[1],
+            migrationRoute[2] ?? "history",
+            req.method === "GET" ? null : await body(req, 102400),
+          ),
+        );
+        return true;
+      }
       const grantRoute =
         /^\/api\/v1\/studio\/entities\/([a-f0-9-]{36})\/grants$/.exec(
           url.pathname,

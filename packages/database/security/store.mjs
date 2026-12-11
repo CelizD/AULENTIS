@@ -1,3 +1,4 @@
+import { studioMigration } from "./studio-migrations.mjs";
 import { manageGrant } from "./studio-permissions.mjs";
 import {
   recordRead,
@@ -229,6 +230,10 @@ export function createSecurityStore(pool) {
   }
   return {
     login,
+    studioMigration: (cookie, entity, operation, input) =>
+      session(cookie, (c, a) =>
+        studioMigration(c, a, entity, operation, input),
+      ),
     studioGrant: (cookie, entity, input) =>
       session(cookie, (c, a) => manageGrant(c, a, entity, input)),
     recordCatalog: (cookie, after) =>
