@@ -51,7 +51,7 @@ export function institutionalLinks(context) {
     ...(context.mfa && ["admin", "auditor"].includes(context.role)
       ? [{ href: "/api/v1/audit", label: "Auditoría institucional" }]
       : []),
-    ...(context.role === "admin" && context.mfa
+    ...(context.mfa
       ? [{ href: "/auth/studio", label: "Studio registros" }]
       : []),
     { href: "/api/v1/security-notices", label: "Avisos de seguridad" },

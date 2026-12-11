@@ -714,6 +714,26 @@ export function securityHandler(
         }
         return true;
       }
+      const grantRoute =
+        /^\/api\/v1\/studio\/entities\/([a-f0-9-]{36})\/grants$/.exec(
+          url.pathname,
+        );
+      if (grantRoute && ["GET", "POST"].includes(req.method ?? "")) {
+        if (
+          req.method === "POST" &&
+          req.headers["content-type"]?.split(";")[0] !== "application/json"
+        )
+          throw bad();
+        send(
+          200,
+          await store.studioGrant(
+            session,
+            grantRoute[1],
+            req.method === "GET" ? null : await body(req, 102400),
+          ),
+        );
+        return true;
+      }
       const recordRoute =
         /^\/(api\/v1|auth)\/studio\/entities\/([a-f0-9-]{36})\/records(?:\/([a-f0-9-]{36})(?:\/(save|delete))?)?$/.exec(
           url.pathname,
@@ -727,7 +747,16 @@ export function securityHandler(
               !(
                 rid
                   ? ["before"]
-                  : ["view", "q", "field", "value", "group", "after", "month"]
+                  : [
+                      "view",
+                      "q",
+                      "field",
+                      "value",
+                      "group",
+                      "after",
+                      "month",
+                      ...(prefix === "api/v1" ? ["export"] : []),
+                    ]
               ).includes(k),
           )
         )
@@ -743,6 +772,12 @@ export function securityHandler(
                   url.searchParams.get("before"),
                 )
               : await store.recordList(session, entity, query),
+            query.export === "1"
+              ? {
+                  "content-disposition":
+                    'attachment; filename="studio-records.json"',
+                }
+              : {},
           );
         else {
           const context = await store.context(session);
