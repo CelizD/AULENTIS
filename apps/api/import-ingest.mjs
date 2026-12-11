@@ -55,8 +55,12 @@ function safeText(s) {
   )
     throw active();
 }
-/** @param {Buffer} b @param {Limits} l */
-function csv(b, l) {
+/** @typedef {{value:string,type:string}} ImportCell */
+/** @typedef {{name:string,rows:Map<number,Map<number,ImportCell>>}} ImportSheet */
+/** @typedef {{sheets:ImportSheet[],dateSystem:"1900"|"1904"}} ImportWorkbook */
+/** @param {Buffer} b @param {Limits} l @param {ImportWorkbook} [capture] */
+function csv(b, l, capture) {
+  if (capture) capture.sheets.push({ name: "CSV", rows: new Map() });
   const text = utf8(b).replace(/^\uFEFF/, "");
   let rows = 0,
     cells = 0,
@@ -65,11 +69,14 @@ function csv(b, l) {
     field = "",
     quoted = false,
     closed = false;
+  /** @type {Map<number,ImportCell>} */
+  let values = new Map();
   function endCell() {
     safeText(field);
     cols++;
     cells++;
     if (cols > l.columns || cells > l.cells) throw quota();
+    if (capture) values.set(cols, { value: field, type: "text" });
     field = "";
     closed = false;
   }
@@ -78,6 +85,8 @@ function csv(b, l) {
     rows++;
     if (rows > l.rows) throw quota();
     maxColumns = Math.max(maxColumns, cols);
+    if (capture) capture.sheets[0].rows.set(rows, values);
+    values = new Map();
     cols = 0;
   }
   for (let i = 0; i < text.length; i++) {
@@ -259,8 +268,8 @@ function coordinate(address, l) {
   if (row > l.rows || col > l.columns) throw quota();
   return { row, col };
 }
-/** @param {Buffer} b @param {Limits} l */
-function xlsx(b, l) {
+/** @param {Buffer} b @param {Limits} l @param {ImportWorkbook} [capture] */
+function xlsx(b, l, capture) {
   const { parts, total } = zip(b, l);
   for (const n of [
     "[Content_Types].xml",
@@ -278,11 +287,15 @@ function xlsx(b, l) {
   /** @type {Map<string,string>} */ const sheetRelations = new Map();
   /** @type {Set<string>} */ const sheetIds = new Set();
   /** @type {Set<string>} */ const worksheetParts = new Set();
+  /** @type {Map<string,string>} */ const sheetNames = new Map();
+  /** @type {Map<string,ImportSheet>} */ const capturedSheets = new Map();
+  /** @type {ImportCell[]} */ const strings = [];
   let workbookLinked = false;
   /** @type {number[]} */ const sharedRefs = [];
   for (const [name, raw] of parts) {
     if (name.endsWith("/")) continue;
     const worksheet = /^xl\/worksheets\/sheet[1-9][0-9]*\.xml$/.test(name);
+    /** @type {ImportSheet} */ const sheetData = { name: "", rows: new Map() };
     let depth = 0,
       nodes = 0,
       root = "",
@@ -293,7 +306,9 @@ function xlsx(b, l) {
       cellText = "",
       cellType = "",
       stringDepth = 0,
-      stringText = "";
+      stringText = "",
+      complexString = false,
+      complexCell = false;
     /** @type {string[]} */ const parents = [];
     const p = new SaxesParser({ xmlns: true });
     p.on("processinginstruction", () => {
@@ -412,6 +427,12 @@ function xlsx(b, l) {
         )
           throw invalid();
       }
+      if (capture && name === "xl/workbook.xml" && local === "workbookPr") {
+        const date1904 = attr("date1904");
+        if (!["", "0", "1", "false", "true"].includes(date1904))
+          throw invalid();
+        capture.dateSystem = ["1", "true"].includes(date1904) ? "1904" : "1900";
+      }
       if (name === "xl/workbook.xml" && local === "sheet") {
         if (++declaredSheets > l.sheets) throw quota();
         const id = Object.values(tag.attributes).find(
@@ -422,7 +443,15 @@ function xlsx(b, l) {
         )?.value;
         if (!id || sheetIds.has(id) || tag.uri !== spreadsheet) throw invalid();
         sheetIds.add(id);
+        if (capture) {
+          const label = attr("name");
+          if (!label || label.length > 31) throw invalid();
+          safeText(label);
+          sheetNames.set(id, label);
+        }
       }
+      if (capture && worksheet && local === "mergeCell")
+        throw new SecurityError(400, "UNSUPPORTED_MERGED_CELLS");
       if (worksheet && local === "dimension") {
         for (const a of attr("ref").split(":")) coordinate(a, l);
       }
@@ -432,6 +461,7 @@ function xlsx(b, l) {
         if (!Number.isInteger(n) || n <= lastRow) throw invalid();
         if (n > l.rows) throw quota();
         lastRow = n;
+        if (capture) sheetData.rows.set(n, new Map());
         lastCol = 0;
         sheetRows++;
         rows++;
@@ -449,12 +479,18 @@ function xlsx(b, l) {
         cellDepth = depth;
         cellText = "";
         cellType = attr("t");
+        complexCell = false;
       }
       if (name === "xl/sharedStrings.xml" && local === "si") {
         if (++shared > l.cells) throw quota();
         stringDepth = depth;
         stringText = "";
+        complexString = false;
       }
+      if (stringDepth && ["r", "rPh", "phoneticPr"].includes(local))
+        complexString = true;
+      if (cellDepth && ["r", "rPh", "phoneticPr"].includes(local))
+        complexCell = true;
     });
     /** @param {string} value */
     const text = (value) => {
@@ -477,10 +513,20 @@ function xlsx(b, l) {
           if (!/^(0|[1-9][0-9]{0,5})$/.test(index)) throw invalid();
           sharedRefs.push(Number(index));
         }
+        if (capture)
+          sheetData.rows.get(lastRow)?.set(lastCol, {
+            value: cellText,
+            type: complexCell ? "complex" : cellType || "n",
+          });
         cellDepth = 0;
       }
       if (depth === stringDepth) {
         safeText(stringText);
+        if (capture)
+          strings.push({
+            value: stringText,
+            type: complexString ? "complex" : "text",
+          });
         stringDepth = 0;
       }
       parents.pop();
@@ -496,6 +542,7 @@ function xlsx(b, l) {
       if (root !== "worksheet" || !sheetRows) throw invalid();
       if (++sheets > l.sheets) throw quota();
       worksheetParts.add(name);
+      if (capture) capturedSheets.set(name, sheetData);
     } else if (name === "xl/workbook.xml" && root !== "workbook")
       throw invalid();
   }
@@ -511,6 +558,22 @@ function xlsx(b, l) {
     )
   )
     throw invalid();
+  if (capture)
+    for (const [id, label] of sheetNames) {
+      const sheet = capturedSheets.get(sheetRelations.get(id) ?? "");
+      if (!sheet) throw invalid();
+      sheet.name = label;
+      for (const row of sheet.rows.values())
+        for (const cell of row.values()) {
+          if (cell.type === "s") {
+            const sharedCell = strings[Number(cell.value.trim())];
+            cell.value = sharedCell.value;
+            cell.type = sharedCell.type;
+          } else if (["inlineStr", "str"].includes(cell.type))
+            cell.type = "text";
+        }
+      capture.sheets.push(sheet);
+    }
   return { sheets, rows, columns, cells, expandedBytes: total };
 }
 /** @param {string} filename @param {string} mime */
@@ -527,8 +590,8 @@ export function importFormat(filename, mime) {
     throw unsupported();
   return ext;
 }
-/** @param {Buffer} bytes @param {"csv"|"xlsx"} format @param {Limits} [limits] */
-export function inspectImport(bytes, format, limits = DEFAULT_LIMITS) {
+/** @param {Buffer} bytes @param {"csv"|"xlsx"} format @param {Limits} [limits] @param {ImportWorkbook} [capture] */
+export function inspectImport(bytes, format, limits = DEFAULT_LIMITS, capture) {
   if (!bytes.length) throw invalid();
   if (bytes.length > limits.compressed) throw quota();
   if (bytes.subarray(0, 8).equals(Buffer.from("d0cf11e0a1b11ae1", "hex")))
@@ -543,12 +606,19 @@ export function inspectImport(bytes, format, limits = DEFAULT_LIMITS) {
     format,
     sha256: createHash("sha256").update(bytes).digest("hex"),
     bytes: bytes.length,
-    ...(format === "csv" ? csv(bytes, limits) : xlsx(bytes, limits)),
+    ...(format === "csv"
+      ? csv(bytes, limits, capture)
+      : xlsx(bytes, limits, capture)),
   };
 }
 let inFlight = 0;
-/** @param {import("node:http").IncomingMessage} req @param {"csv"|"xlsx"} format @param {Limits} [limits] */
-export async function quarantineImport(req, format, limits = DEFAULT_LIMITS) {
+/** @param {import("node:http").IncomingMessage} req @param {"csv"|"xlsx"} format @param {Limits} [limits] @param {ImportWorkbook} [capture] */
+export async function quarantineImport(
+  req,
+  format,
+  limits = DEFAULT_LIMITS,
+  capture,
+) {
   if (inFlight >= 2) throw new SecurityError(429, "IMPORT_BUSY");
   if (
     req.headers["content-encoding"] &&
@@ -579,7 +649,7 @@ export async function quarantineImport(req, format, limits = DEFAULT_LIMITS) {
       clearTimeout(timeout);
       await handle.close();
     }
-    const result = inspectImport(await readFile(file), format, limits);
+    const result = inspectImport(await readFile(file), format, limits, capture);
     if (result.sha256 !== hash.digest("hex")) throw invalid();
     return result;
   } finally {

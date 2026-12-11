@@ -30,3 +30,6 @@ RLS institucional, admin MFA para publicación/migración, grants explícitos po
 
 ## F07.01 — Ingesta segura
 Ingesta API admin MFA con cuarentena temporal, SHA-256, cuotas, ZIP y XML restrictivos, no macros, fórmulas ni conexiones externas, recibos RLS sin contenido de archivo. No escritura Studio. Ver [registro F07](progress/F07_DATA.md). Antivirus y retención productivos pendientes.
+
+## F07.02 — Análisis y mapeo
+Reingesta exacta por SHA del recibo institucional, sesión admin con MFA y binding, no-store y CSP hash exclusivo para UI; valores solo texto, sin almacenamiento de archivo o muestras. SQL 018 conserva configuraciones append-only RLS y esquema publicado fijo; no autorización de escrituras Studio. Validación completa de staging y pruebas de carga/antivirus antes de producción pendientes.

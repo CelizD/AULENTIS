@@ -1,4 +1,9 @@
-import { importReceipt, readImportReceipt } from "./imports.mjs";
+import {
+  importReceipt,
+  readImportReceipt,
+  mappingHistory,
+  saveMapping,
+} from "./imports.mjs";
 import { studioMigration } from "./studio-migrations.mjs";
 import { manageGrant } from "./studio-permissions.mjs";
 import {
@@ -231,6 +236,10 @@ export function createSecurityStore(pool) {
   }
   return {
     login,
+    mappingHistory: (cookie, id, sha) =>
+      session(cookie, (c, a) => mappingHistory(c, a, id, sha)),
+    saveMapping: (cookie, id, sha, mapping, preview = false) =>
+      session(cookie, (c, a) => saveMapping(c, a, id, sha, mapping, preview)),
     importReceipt: (cookie, summary) =>
       session(cookie, (c, a) => importReceipt(c, a, summary)),
     readImportReceipt: (cookie, id) =>

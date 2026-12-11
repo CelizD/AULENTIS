@@ -1,0 +1,98 @@
+import { createHash } from "node:crypto";
+/* Static trusted script: all source data rendered through textContent, never HTML. */
+const script = `
+const $=id=>document.getElementById(id);
+let file, receipt, analysis, revision, busy=false;
+const output=$("import-output");
+async function request(path,options){
+ const r=await fetch(path,options);
+ const data=await r.json();
+ if(!r.ok)throw new Error(data.code||data.error||("HTTP "+r.status));
+ return data;
+}
+function upload(path,extra={}){
+ const mime=file.name.toLowerCase().endsWith(".csv")?"text/csv":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+ return request(path,{method:"POST",headers:{"content-type":mime,"x-file-name":file.name,"x-context-binding":$("import-binding").value,...extra},body:file});
+}
+function option(select,value,label){const o=document.createElement("option");o.value=value;o.textContent=label;select.append(o);}
+function show(data){
+ output.replaceChildren();
+ const add=(tag,text,parent=output)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;};
+ if(!data.preview){add("pre",JSON.stringify(data,null,2));return;}
+ add("h2","Hoja "+data.sheet+" · Sistema de fechas "+data.dateSystem);
+ add("p","Inconsistencias: "+data.errorCount+" · Versión "+(data.saved?.version??data.version??0));
+ const wrap=add("div","");wrap.className="studio-table";
+ const table=add("table","",wrap),head=add("thead","",table),tr=add("tr","",head);
+ add("th","Fila",tr);for(const c of data.columns)add("th",c.name+" ("+c.column+") "+c.types.join(", ")+(c.duplicate?" · duplicado":""),tr);
+ const body=add("tbody","",table);for(const r of data.preview){const row=add("tr","",body);add("th",String(r.row),row);for(const v of r.values)add("td",v.raw+(v.converted===null?"":" → "+v.converted),row);}
+ const details=add("ul","");for(const d of data.diagnostics)add("li","Fila "+d.row+" · Columna "+d.column+" · "+d.code,details);
+}
+async function run(task){if(busy)return;busy=true;const controls=Array.from(document.querySelectorAll("main button,main input,main select"));for(const c of controls)c.disabled=true;try{await task();}catch(e){output.textContent=e.message;}finally{for(const c of controls)c.disabled=false;busy=false;}}
+function mapping(){
+ return {sheet:Number($("import-sheet").value),header:Number($("import-header").value),entity:$("import-entity").value,schemaRevision:revision,expectedVersion:analysis.version,columns:Array.from($("import-columns").children).map(row=>({column:Number(row.dataset.column),field:row.querySelector("select").value,mode:row.querySelectorAll("select")[1].value})).filter(c=>c.field)};
+}
+async function inspect(){
+ if(!receipt)throw new Error("Carga primero el archivo");
+ analysis=await upload("/api/v1/imports/"+receipt.id+"/analysis",{"x-sheet":$("import-sheet").value||"1",...($("import-header").value?{"x-header-row":$("import-header").value}:{})});
+ const sheet=$("import-sheet");sheet.replaceChildren();for(const s of analysis.sheets)option(sheet,s.index,s.name);sheet.value=String(analysis.sheet);$("import-header").value=String(analysis.header);
+ $("import-columns").replaceChildren();revision=undefined;show(analysis);
+}
+$("import-upload").addEventListener("click",()=>run(async()=>{
+ file=$("import-file").files[0];receipt=undefined;analysis=undefined;revision=undefined;$("import-columns").replaceChildren();if(!file)throw new Error("Selecciona un archivo");
+ receipt=await upload("/api/v1/imports");$("import-sheet").replaceChildren();$("import-header").value="";await inspect();
+}));
+$("import-inspect").addEventListener("click",()=>run(inspect));
+$("import-fields").addEventListener("click",()=>run(async()=>{
+ if(!analysis||analysis.sheet!==Number($("import-sheet").value)||analysis.header!==Number($("import-header").value))throw new Error("Analiza primero la selección");
+ const schema=await request("/api/v1/studio/entities/"+$("import-entity").value);
+ revision=schema.activePublished;if(!revision)throw new Error("Sin esquema publicado activo");
+ const fields=schema.published.snapshot.sections.flatMap(s=>s.fields.map(r=>r.field));
+ const list=$("import-columns");list.replaceChildren();
+ for(const c of analysis.columns){const row=document.createElement("div");row.dataset.column=c.column;const title=document.createElement("p");title.textContent=c.column+": "+c.name+(c.duplicate?" (duplicado)":"");row.append(title);
+ const field=document.createElement("select");field.setAttribute("aria-label","Campo destino columna "+c.column);option(field,"","Omitir");for(const f of fields)option(field,f.key,f.key+" ("+f.type+")");row.append(field);
+ const mode=document.createElement("select");mode.setAttribute("aria-label","Formato columna "+c.column);option(mode,"","Selecciona formato");for(const m of ["text","integer","decimal-dot","decimal-comma","date-iso","date-dmy","date-mdy","date-excel","boolean"])option(mode,m,m);row.append(mode);list.append(row);}
+}));
+for(const id of ["import-sheet","import-header","import-entity"])$(id).addEventListener("change",()=>{revision=undefined;$("import-columns").replaceChildren();if(id==="import-sheet")$("import-header").value="";});
+$("import-history").addEventListener("click",()=>run(async()=>{if(!receipt)throw new Error("Carga primero el archivo");show(await request("/api/v1/imports/"+receipt.id+"/mapping"));}));
+for(const action of ["preview","mapping"])$("import-"+action).addEventListener("click",()=>run(async()=>{
+ if(!revision)throw new Error("Selecciona campos primero");
+ const data=await upload("/api/v1/imports/"+receipt.id+"/"+action,{"x-import-mapping":JSON.stringify(mapping())});
+ if(action==="mapping")analysis.version=data.saved.version;
+ show(data);
+}));
+`;
+export const importScriptHash =
+  "'sha256-" + createHash("sha256").update(script).digest("base64") + "'";
+/** @param {string} binding @param {{entity_id:string,name:string}[]} entities */
+export function renderImports(binding, entities) {
+  const escape = (/** @type {string} */ s) =>
+    s.replace(
+      /[&<>"']/g,
+      (c) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[c] ?? "",
+    );
+  return (
+    '<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Importaciones</title></head><main><h1>Importaciones Excel y CSV</h1><p>Analiza y configura el mapeo. No se crean registros.</p><input type="hidden" id="import-binding" value="' +
+    escape(binding) +
+    '"><label>Archivo <input id="import-file" type="file" accept=".xlsx,.csv"></label><button id="import-upload">Cargar y analizar</button><label>Hoja <select id="import-sheet"></select></label><label>Fila de encabezados <input id="import-header" type="number" min="1" max="2001" value="1"></label><button id="import-inspect">Analizar selección</button><label>Entidad Studio <select id="import-entity">' +
+    entities
+      .map(
+        (e) =>
+          '<option value="' +
+          escape(e.entity_id) +
+          '">' +
+          escape(e.name) +
+          "</option>",
+      )
+      .join("") +
+    '</select></label><button id="import-fields">Seleccionar campos</button><section id="import-columns"></section><button id="import-preview">Vista previa de mapeo</button><button id="import-mapping">Guardar versión</button><button id="import-history">Historial de versiones</button><section id="import-output" role="status" tabindex="0" class="studio-table"></section><script>' +
+    script +
+    "</script></main></html>"
+  );
+}

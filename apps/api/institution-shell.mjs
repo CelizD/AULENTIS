@@ -54,6 +54,9 @@ export function institutionalLinks(context) {
     ...(context.mfa
       ? [{ href: "/auth/studio", label: "Studio registros" }]
       : []),
+    ...(context.role === "admin" && context.mfa
+      ? [{ href: "/auth/imports", label: "Importaciones Excel" }]
+      : []),
     { href: "/api/v1/security-notices", label: "Avisos de seguridad" },
   ];
 }
@@ -78,6 +81,7 @@ export function institutionalShell(
     ["/api/v1/settings/history", "Settings history"],
     ["/api/v1/audit", "Institutional audit"],
     ["/auth/studio", "Studio records"],
+    ["/auth/imports", "Excel imports"],
     ["/api/v1/security-notices", "Security notices"],
   ]);
   const links = institutionalLinks(context).map((link) => ({

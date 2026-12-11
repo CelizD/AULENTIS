@@ -1,3 +1,5 @@
+import { analyzeWorkbook, parseMapping } from "./import-mapping.mjs";
+import { renderImports, importScriptHash } from "./import-ui.mjs";
 import { importFormat, quarantineImport } from "./import-ingest.mjs";
 import {
   renderRecordDetail,
@@ -686,6 +688,11 @@ export function securityHandler(
       const session = cookie(req, sessionName);
       if (req.method === "POST" && url.pathname === "/api/v1/imports") {
         authorize(await store.me(session), "studio.manage", true);
+        if (
+          req.headers["x-context-binding"] !== undefined &&
+          req.headers["x-context-binding"] !== hash(session)
+        )
+          throw new SecurityError(409, "STALE_CONTEXT");
         const filename = req.headers["x-file-name"],
           mime = req.headers["content-type"];
         if (
@@ -697,6 +704,94 @@ export function securityHandler(
         const format = importFormat(filename, mime);
         const summary = await quarantineImport(req, format);
         send(200, await store.importReceipt(session, summary));
+        return true;
+      }
+      if (req.method === "GET" && url.pathname === "/auth/imports") {
+        authorize(await store.me(session), "studio.manage", true);
+        const context = await store.context(session);
+        const catalog = await store.recordCatalog(session, null);
+        res.writeHead(200, {
+          ...headers,
+          "content-type": "text/html; charset=utf-8",
+          "content-security-policy":
+            headers["content-security-policy"] +
+            "; script-src " +
+            importScriptHash,
+        });
+        res.end(
+          institutionalShell(
+            renderImports(hash(session), catalog.items),
+            context,
+            url.pathname,
+          ),
+        );
+        return true;
+      }
+      const mappingRoute =
+        /^\/api\/v1\/imports\/([a-f0-9-]{36})\/(analysis|preview|mapping)$/.exec(
+          url.pathname,
+        );
+      if (mappingRoute) {
+        if (url.search) throw bad();
+        const [, id, operation] = mappingRoute;
+        if (req.method === "GET" && operation === "mapping") {
+          send(200, await store.mappingHistory(session, id));
+          return true;
+        }
+        if (req.method !== "POST") throw bad();
+        if (req.headers["x-context-binding"] !== hash(session))
+          throw new SecurityError(409, "STALE_CONTEXT");
+        await store.mappingHistory(session, id);
+        const filename = req.headers["x-file-name"],
+          mime = req.headers["content-type"];
+        if (typeof filename !== "string" || typeof mime !== "string")
+          throw bad();
+        const format = importFormat(filename, mime);
+        /** @type {import("./import-ingest.mjs").ImportWorkbook} */
+        const workbook = { sheets: [], dateSystem: "1900" };
+        const summary = await quarantineImport(
+          req,
+          format,
+          undefined,
+          workbook,
+        );
+        const history = await store.mappingHistory(session, id, summary.sha256);
+        if (operation === "analysis") {
+          const sheet = Number(req.headers["x-sheet"] ?? 1);
+          const header = Number(
+            req.headers["x-header-row"] ??
+              workbook.sheets[sheet - 1]?.rows.keys().next().value,
+          );
+          send(200, {
+            ...analyzeWorkbook(workbook, sheet, header),
+            version: history.version,
+          });
+          return true;
+        }
+        const raw = req.headers["x-import-mapping"];
+        if (typeof raw !== "string" || raw.length > 8192) throw bad();
+        let config;
+        try {
+          config = parseMapping(JSON.parse(raw));
+        } catch {
+          throw bad();
+        }
+        const analysis = analyzeWorkbook(
+          workbook,
+          config.sheet,
+          config.header,
+          config,
+        );
+        // An invalid conversion is a diagnostic, not a record write. Saving unresolved mappings is allowed
+        // for correction in later versions; staging will enforce full validation.
+        const saved = await store.saveMapping(
+          session,
+          id,
+          summary.sha256,
+          config,
+          operation === "preview",
+        );
+        send(200, { ...analysis, saved });
         return true;
       }
       const importRoute = /^\/api\/v1\/imports\/([a-f0-9-]{36})$/.exec(
