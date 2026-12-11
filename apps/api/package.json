@@ -10,6 +10,7 @@
     "@aulentis/contracts": "workspace:*",
     "@aulentis/database": "workspace:*",
     "@aulentis/runtime": "workspace:*",
-    "jose": "6.1.3"
+    "jose": "6.1.3",
+    "saxes": "5.0.1"
   }
 }

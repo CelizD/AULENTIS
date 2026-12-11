@@ -60,6 +60,20 @@ export interface InstitutionalContext {
   mfa: boolean;
 }
 export interface SecurityStore {
+  importReceipt(
+    cookie: string,
+    summary: {
+      sha256: string;
+      format: string;
+      bytes: number;
+      expandedBytes: number;
+      sheets: number;
+      rows: number;
+      columns: number;
+      cells: number;
+    },
+  ): Promise<unknown>;
+  readImportReceipt(cookie: string, id: string): Promise<unknown>;
   studioMigration(
     cookie: string,
     entity: string,

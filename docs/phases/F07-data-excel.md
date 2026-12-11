@@ -30,7 +30,7 @@ Los identificadores F07.01–F07.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Validar extensión y firma, MIME, tamaño, ZIP expandido, hojas/filas/celdas, contraseña y macros; cuarentena y hash SHA-256.
 - **Entregable:** Adaptador streaming con cuotas configurables.
 - **AT-F07.01:** Archivo excedido, cifrado, macro o estructura maliciosa se rechaza sin persistir registros.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** SQL 017, API de inspección, tests/import-ingest.test.mjs y apps/api/tests/import-ingest.integration.mjs; [registro F07.01](../progress/F07_DATA.md). Candidato sandbox; CI pendiente.
 
 ### F07.02 — Análisis y mapeo
 - **RF-07.02 / prioridad:** Must.
