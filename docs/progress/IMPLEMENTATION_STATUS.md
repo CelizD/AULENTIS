@@ -10,7 +10,7 @@ Referencia comprobada: main SHA beb9a7078a98a4172925c44c676715bde6a3b133, [CI 48
 | F03 | BLOQUEADO PARA CIERRE | Integrado a main; CI 69/69 pasos; [F03.06 #12](https://github.com/CelizD/AULENTIS/issues/12) y aceptación pendientes; [evidencia y pendientes](F03_SECURITY.md) |
 | F04 | CERRADO TÉCNICO | [F04.01 onboarding, F04.02 organigrama F04.03 membresías y F04.04 preferencias y F04.05 selector/panel y F04.06 auditoría](F04_INSTITUTIONAL.md); CI 69/69; [acta](F04_CLOSURE.md) |
 | F05 | INTEGRADO A MAIN — cierre técnico | PR #15; CI previo 50/50, autorización expresa; [acta candidata y decisión](F05_CLOSURE_CANDIDATE.md); AT-X08 manual pendiente, no cierre integral ni producción |
-| F06 | EN DESARROLLO | [F06.01 contrato de schema y tipos](F06_STUDIO.md), CI 50/50; F06.02 editor y borrador local candidato |
+| F06 | CANDIDATO | F06.01–05 integrados (CI main #111); [acta F06.06](F06_CLOSURE_CANDIDATE.md), cierre sandbox condicionado a AT-X03 y CI de main |
 | F07 | PARCIAL | CSV/XLSX primera hoja, local |
 | F08 | PARCIAL | parseMoney/multiplyMoney básicos |
 | F09 | PARCIAL | Transiciones locales |

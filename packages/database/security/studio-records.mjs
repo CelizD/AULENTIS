@@ -51,7 +51,7 @@ async function active(c, a, entity) {
     ).rows[0]?.state !== "retired"
   );
 }
-async function canonical(c, a, snapshot, raw) {
+export async function canonical(c, a, snapshot, raw) {
   if (
     !raw ||
     typeof raw !== "object" ||
@@ -200,10 +200,28 @@ export async function recordRead(c, a, entity, id, before) {
   if (!allowsRecord(grant, id)) throw denied();
   const current = await latest(c, a, entity, id);
   if (!current) throw missing();
+  // A newly granted field key may have meant something different before a migration.
+  const epoch = grant
+    ? Number(
+        (
+          await c.query(
+            "SELECT coalesce(max(published_revision),0) AS epoch FROM aulentis.studio_migrations WHERE institution_id=$1 AND entity_id=$2",
+            [a.institutionId, entity],
+          )
+        ).rows[0].epoch,
+      )
+    : 0;
+  if (grant && current.schema_revision < epoch) throw denied();
   const rows = (
     await c.query(
-      `SELECT ${columns} FROM aulentis.studio_record_revisions WHERE institution_id=$1 AND entity_id=$2 AND record_id=$3 AND revision<$4 ORDER BY revision DESC LIMIT 51`,
-      [a.institutionId, entity, id, before === null ? 10001 : Number(before)],
+      `SELECT ${columns} FROM aulentis.studio_record_revisions WHERE institution_id=$1 AND entity_id=$2 AND record_id=$3 AND revision<$4 AND schema_revision >= $5 ORDER BY revision DESC LIMIT 51`,
+      [
+        a.institutionId,
+        entity,
+        id,
+        before === null ? 10001 : Number(before),
+        epoch,
+      ],
     )
   ).rows;
   const snapshot = (await schema(c, a, entity, current.schema_revision))
