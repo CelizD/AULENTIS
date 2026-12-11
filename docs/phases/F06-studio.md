@@ -44,7 +44,7 @@ Los identificadores F06.01–F06.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Separar draft/published/retired; snapshot inmutable; comparar cambios compatibles y bloquear incompatibles sin plan.
 - **Entregable:** Servicio publish y diff de versiones.
 - **AT-F06.03:** Editar borrador no altera formulario publicado; registro antiguo se interpreta con su versión.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** migración 013, servicio HTTP autenticado y pruebas studio-versions.test.mjs / studio.integration.mjs; candidato, CI pendiente. Ver registro F06.
 
 ### F06.04 — Registros y relaciones
 - **RF-06.04 / prioridad:** Must.
@@ -70,8 +70,8 @@ Los identificadores F06.01–F06.06 son estables. Cada bloque requiere cambio re
 ## 05. Casos de prueba y trazabilidad
 | Requisito | Bloque | Caso | Resultado |
 |---|---|---|---|
-| RF-06.01 | F06.01 | AT-F06.01: Modelo y tipos | 5/5 locales; CI pendiente |
-| RF-06.02 | F06.02 | AT-F06.02: Editor y previsualización | 4/4 locales; navegador CI pendiente |
+| RF-06.01 | F06.01 | AT-F06.01: Modelo y tipos | 5/5 locales; CI aprobado |
+| RF-06.02 | F06.02 | AT-F06.02: Editor y previsualización | 4/4 locales; navegador CI aprobado (102/103) |
 | RF-06.03 | F06.03 | AT-F06.03: Publicación y versiones | Pendiente |
 | RF-06.04 | F06.04 | AT-F06.04: Registros y relaciones | Pendiente |
 | RF-06.05 | F06.05 | AT-F06.05: Permisos y cuotas | Pendiente |

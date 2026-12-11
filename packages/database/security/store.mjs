@@ -1,3 +1,4 @@
+import { studioRead, studioWrite } from "./studio.mjs";
 import { institutionalAudit } from "./audit.mjs";
 import { readContext } from "./context.mjs";
 import {
@@ -37,6 +38,7 @@ const permissions = {
     "settings.write",
     "settings.history",
     "audit.read",
+    "studio.manage",
   ],
   designer: ["campus.read"],
   reviewer: ["campus.read"],
@@ -220,6 +222,10 @@ export function createSecurityStore(pool) {
   }
   return {
     login,
+    studioRead: (cookie, id, revision) =>
+      session(cookie, (c, a) => studioRead(c, a, id, revision)),
+    studioWrite: (cookie, id, action, input) =>
+      session(cookie, (c, a) => studioWrite(c, a, id, action, input)),
     auditHistory: (cookie, cursor) =>
       session(cookie, (c, a) => institutionalAudit(c, a, cursor)),
     context: (cookie) =>

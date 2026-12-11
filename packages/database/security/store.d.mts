@@ -60,6 +60,17 @@ export interface InstitutionalContext {
   mfa: boolean;
 }
 export interface SecurityStore {
+  studioRead(
+    cookie: string,
+    id: string,
+    revision: string | null,
+  ): Promise<unknown>;
+  studioWrite(
+    cookie: string,
+    id: string,
+    action: string,
+    input: unknown,
+  ): Promise<unknown>;
   auditHistory(
     cookie: string,
     cursor: string | null,

@@ -63,6 +63,8 @@ TEST_DATABASE_URL="postgres://postgres:synthetic-only@127.0.0.1:$port/restored_f
 diff -u "$dir/f04-before" "$dir/f04-after"
 echo "AT-F04.06 recovery passed; synthetic audit snapshot RPO=0; seconds=$((SECONDS-start))"
 
+node --test apps/api/tests/studio.integration.mjs
+
 # Real IdP test; separate disposable Keycloak, never a live tenant.
 docker run -d --name "$name-mail" --network host -e MP_SMTP_BIND_ADDR=127.0.0.1:39034 -e MP_UI_BIND_ADDR=127.0.0.1:39033 axllent/mailpit:v1.21.8 >/dev/null
 docker run -d --name "$name-oidc" --network host -e KC_BOOTSTRAP_ADMIN_USERNAME=synthetic-admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=synthetic-admin-only \

@@ -202,7 +202,7 @@ function cookie(req, name) {
   return matches.length === 1 ? matches[0].slice(name.length + 1) : "";
 }
 /** @param {Req} req */
-async function body(req) {
+async function body(req, maxBytes = 4096) {
   const type = req.headers["content-type"]?.split(";")[0];
   if (
     type !== "application/json" &&
@@ -213,7 +213,7 @@ async function body(req) {
   const chunks = [];
   for await (const chunk of req) {
     bytes += chunk.length;
-    if (bytes > 4096) throw new SecurityError(413, "TOO_LARGE");
+    if (bytes > maxBytes) throw new SecurityError(413, "TOO_LARGE");
     chunks.push(chunk);
   }
   const raw = Buffer.concat(chunks).toString("utf8");
@@ -684,7 +684,39 @@ export function securityHandler(
           throw new SecurityError(409, "STALE_CONTEXT");
         delete data.context_binding;
       };
-      if (req.method === "GET" && url.pathname === "/api/v1/audit") {
+      const studio =
+        /^\/api\/v1\/studio\/entities\/([a-f0-9-]{36})(?:\/(draft|publish|retire))?$/i.exec(
+          url.pathname,
+        );
+      if (studio && req.method === "GET" && !studio[2]) {
+        send(
+          200,
+          await store.studioRead(
+            session,
+            studio[1],
+            url.searchParams.get("revision"),
+          ),
+        );
+      } else if (studio && req.method === "POST" && studio[2]) {
+        if (req.headers["content-type"]?.split(";")[0] !== "application/json")
+          throw bad();
+        const operation = studio[2].toLowerCase();
+        const action =
+          operation === "publish"
+            ? "published"
+            : operation === "retire"
+              ? "retired"
+              : "draft";
+        send(
+          200,
+          await store.studioWrite(
+            session,
+            studio[1],
+            action,
+            await body(req, 102400),
+          ),
+        );
+      } else if (req.method === "GET" && url.pathname === "/api/v1/audit") {
         send(
           200,
           await store.auditHistory(session, url.searchParams.get("cursor")),
