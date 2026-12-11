@@ -30,28 +30,28 @@ Los identificadores F06.01–F06.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Definir campos text, integer, decimal, money, date, boolean, enum, relation, attachment y restricciones; limitar profundidad y tamaños.
 - **Entregable:** Contrato de schema y catálogo de tipos.
 - **AT-F06.01:** Rechazar claves duplicadas, campos reservados, relaciones externas y valores fuera de rango.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** contrato `@aulentis/domain/studio`, `node --test tests/studio.test.mjs` (5/5 local), CI 48555476379 / 48555528769 50/50. Ver [registro F06](../progress/F06_STUDIO.md). Estado: candidato.
 
 ### F06.02 — Editor y previsualización
 - **RF-06.02 / prioridad:** Must.
 - **Implementación:** Construir editor de campos, secciones, orden, validaciones, dependencias y visibilidad condicional con operadores allowlist.
 - **Entregable:** UI Studio con borrador guardado.
 - **AT-F06.02:** Previsualizar no crea registros reales; guardar conserva orden y validaciones.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** `node --test tests/studio-editor.test.mjs` 4/4 local; prueba real navegador en CI, guardado y recarga, visibilidad y ausencia de escrituras de registros. Candidato en PR #17.
 
 ### F06.03 — Publicación y versiones
 - **RF-06.03 / prioridad:** Must.
 - **Implementación:** Separar draft/published/retired; snapshot inmutable; comparar cambios compatibles y bloquear incompatibles sin plan.
 - **Entregable:** Servicio publish y diff de versiones.
 - **AT-F06.03:** Editar borrador no altera formulario publicado; registro antiguo se interpreta con su versión.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** CI #104/#105, SHA afa03245, ambos 25/25; migración 013 y pruebas HTTP/SQL. Ver registro F06.
 
 ### F06.04 — Registros y relaciones
 - **RF-06.04 / prioridad:** Must.
 - **Implementación:** CRUD autorizado, soft-delete según política, revisiones, relación tenant-safe, búsqueda y vistas tabla/Kanban/calendario.
 - **Entregable:** API y UI de registro con historial.
 - **AT-F06.04:** Validación idéntica para API e importador; revisión obsoleta devuelve conflicto sin pérdida.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** migración 014, journal de revisiones, API y UI institucional de registros, validación compartida, pruebas studio-records.test.mjs y studio-records.integration.mjs. Candidato; CI pendiente.
 
 ### F06.05 — Permisos y cuotas
 - **RF-06.05 / prioridad:** Must.
@@ -70,8 +70,8 @@ Los identificadores F06.01–F06.06 son estables. Cada bloque requiere cambio re
 ## 05. Casos de prueba y trazabilidad
 | Requisito | Bloque | Caso | Resultado |
 |---|---|---|---|
-| RF-06.01 | F06.01 | AT-F06.01: Modelo y tipos | Pendiente |
-| RF-06.02 | F06.02 | AT-F06.02: Editor y previsualización | Pendiente |
+| RF-06.01 | F06.01 | AT-F06.01: Modelo y tipos | 5/5 locales; CI aprobado |
+| RF-06.02 | F06.02 | AT-F06.02: Editor y previsualización | 4/4 locales; navegador CI aprobado (102/103) |
 | RF-06.03 | F06.03 | AT-F06.03: Publicación y versiones | Pendiente |
 | RF-06.04 | F06.04 | AT-F06.04: Registros y relaciones | Pendiente |
 | RF-06.05 | F06.05 | AT-F06.05: Permisos y cuotas | Pendiente |

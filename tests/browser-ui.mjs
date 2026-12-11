@@ -238,6 +238,8 @@ try {
     const roles = new Set(["button", "link", "textbox", "searchbox", "combobox", "checkbox", "spinbutton"]);
     const controls = tree.nodes.filter(n => !n.ignored && roles.has(n.role?.value));
     const missing = controls.filter(n => !String(n.name?.value ?? "").trim());
+    const unnamedDom=await evaluate("Array.from(document.querySelectorAll('input:not([type=hidden]),select,textarea')).filter(e=>e.getClientRects().length&&!e.labels?.length&&!e.getAttribute('aria-label')&&!e.getAttribute('aria-labelledby')).map(e=>e.id||e.tagName)");
+    assert.deepEqual(unnamedDom,[],label+": unnamed native controls");
     assert.equal(missing.length, 0, label + ": unnamed accessibility controls " + JSON.stringify(missing.map(n => n.role?.value)));
     assert.ok(tree.nodes.some(n => !n.ignored && n.role?.value === "main"), label + ": missing main landmark");
     const ids = await evaluate("Array.from(document.querySelectorAll('[id]')).map(e=>e.id)");
@@ -294,6 +296,38 @@ try {
   await key("Enter", "Enter", 13);
   await check("document.activeElement.id==='demo-main'", "Skip link did not move focus");
   console.log("AT-F05.04 PASS: essential demo views at 360, 768, 1280, navigation search and skip link");
+  // AT-F06.02: actual editor, durable local draft and isolated preview.
+  await evaluate("Array.from(document.querySelectorAll('.sidebar nav button')).find(b=>b.textContent==='Studio').click()");
+  await check("document.querySelector('#studio-save')?.disabled===false","Studio editor not ready");
+  const legacyBefore=await evaluate("localStorage.getItem('aulentis-demo-v1')");
+  await evaluate("document.querySelector('#studio-name').focus();document.querySelector('#studio-name').select()");
+  await cdp("Input.insertText",{text:"Borrador sintético"});
+  await evaluate("Array.from(document.querySelectorAll('#studio-editor button')).find(b=>b.textContent==='Bajar campo'&&!b.disabled).click()");
+  await check("document.querySelector('#studio-field-0-0-key').value==='enabled'","Field order did not change");
+  await click("#studio-add-section");
+  await check("document.querySelector('#studio-field-1-0-source')!==null","Section not created");
+  const setStudioSelect=(selector,value)=>evaluate(`(()=>{const s=document.querySelector(${JSON.stringify(selector)});s.value=${JSON.stringify(value)};s.dispatchEvent(new Event("change",{bubbles:true}));})()`);
+  await setStudioSelect("#studio-field-1-0-source","enabled");
+  await check("document.querySelector('#studio-condition-value-1-0')!==null","Condition not configured");
+  const conditionalKey=await evaluate("document.querySelector('#studio-field-1-0-key').value");
+  const conditionalSelector="#studio-preview-"+conditionalKey;
+  await check(`!document.querySelector(${JSON.stringify(conditionalSelector)})`,"Conditional field visible without controller value");
+  await setStudioSelect("#studio-preview-enabled","true");
+  await check(`document.querySelector(${JSON.stringify(conditionalSelector)})!==null`,"Conditional field did not appear");
+  await setStudioSelect("#studio-preview-enabled","false");
+  await check(`!document.querySelector(${JSON.stringify(conditionalSelector)})`,"Conditional field did not hide");
+  await click("#studio-save");
+  await check("document.querySelector('#studio-editor [role=status]')?.textContent.includes('Borrador guardado')","Draft did not save");
+  assert.equal(await evaluate("localStorage.getItem('aulentis-demo-v1')"),legacyBefore);
+  assert.equal(await evaluate("JSON.parse(localStorage.getItem('aulentis-studio-draft-v1')).sections[0].fields[0].field.key"),"enabled");
+  await screenshot("studio-editor-saved");
+  await cdp("Page.reload");
+  await check("document.querySelector('.sidebar nav')!==null","Demo reload failed");
+  await until(async()=>{if(await evaluate("document.querySelector('#studio-save')?.disabled===false"))return true;await evaluate("Array.from(document.querySelectorAll('.sidebar nav button')).find(b=>b.textContent==='Studio')?.click()");return false;},"Studio draft recovery failed",15000);
+  await check("document.querySelector('#studio-name').value==='Borrador sintético' && document.querySelector('#studio-field-0-0-key').value==='enabled' && document.querySelector('#studio-field-1-0-source').value==='enabled'","Saved draft order or visibility not restored");
+  assert.equal(await evaluate("localStorage.getItem('aulentis-demo-v1')"),legacyBefore);
+  console.log("AT-F06.02 PASS: editable order, conditional preview, draft recovery, zero record writes");
+
   // Render the same authenticated shell template with fictional context; actual
   // authenticated permission enforcement is tested separately by test:db.
   const fixture = {institution:{id:"demo",name:"AULENTIS Institución de demostración"},campuses:[{id:"a",name:"Campus Centro"},{id:"b",name:"Campus Norte"}],campus_id:"a",role:"admin",mfa:true};

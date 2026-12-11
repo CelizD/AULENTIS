@@ -3,5 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "exports": "./engine.mjs"
+  "exports": {
+    ".": "./engine.mjs",
+    "./studio": "./studio.mjs",
+    "./studio-editor": "./studio-editor.mjs",
+    "./studio-records": "./studio-records.mjs"
+  }
 }

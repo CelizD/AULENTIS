@@ -60,6 +60,43 @@ export interface InstitutionalContext {
   mfa: boolean;
 }
 export interface SecurityStore {
+  recordCatalog(
+    cookie: string,
+    after: string | null,
+  ): Promise<{
+    items: { entity_id: string; revision: number; name: string }[];
+    nextAfter: string | null;
+  }>;
+  recordRead(
+    cookie: string,
+    entity: string,
+    id: string,
+    before: string | null,
+  ): Promise<import("./studio-records.mjs").RecordDetail>;
+  recordWrite(
+    cookie: string,
+    entity: string,
+    id: string,
+    operation: string,
+    input: unknown,
+  ): Promise<unknown>;
+  recordList(
+    cookie: string,
+    entity: string,
+    query: Record<string, string>,
+  ): Promise<import("./studio-records.mjs").RecordList>;
+
+  studioRead(
+    cookie: string,
+    id: string,
+    revision: string | null,
+  ): Promise<unknown>;
+  studioWrite(
+    cookie: string,
+    id: string,
+    action: string,
+    input: unknown,
+  ): Promise<unknown>;
   auditHistory(
     cookie: string,
     cursor: string | null,

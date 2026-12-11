@@ -14,7 +14,7 @@ form{display:grid;gap:8px;margin:12px 0;max-width:100%}main form{border:1px soli
 label{display:block;font-size:.9rem}input:not([type=checkbox]):not([type=hidden]),select,textarea{display:block;width:100%;min-width:0;max-width:100%;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;min-height:44px}
 button{padding:8px 12px;border-radius:8px;min-height:44px;background:var(--primary);color:var(--on-primary);border:1px solid var(--primary);font:inherit;cursor:pointer;max-width:100%}
 .skip-link{position:absolute;left:8px;top:-100px;background:var(--surface);padding:12px;z-index:2}.skip-link:focus{top:8px}
-section{max-width:100%;min-width:0}ul{padding-inline-start:24px}svg{max-width:100%}
+.studio-table{overflow:auto;max-width:100%}.studio-table table{border-collapse:collapse;width:100%}.studio-table th,.studio-table td{border:1px solid var(--border);padding:8px;text-align:left;vertical-align:top}.studio-kanban{display:flex;gap:12px;overflow:auto}.studio-kanban section{min-width:220px;flex:1;border:1px solid var(--border);padding:12px;border-radius:8px}.studio-calendar{display:grid;grid-template-columns:repeat(7,minmax(110px,1fr));gap:4px;overflow:auto}.studio-calendar section{border:1px solid var(--border);padding:6px;min-height:80px}.studio-calendar h2{font-size:.95rem;margin:0}.studio-calendar ul{padding-left:16px}section{max-width:100%;min-width:0}ul{padding-inline-start:24px}svg{max-width:100%}
 @media(max-width:760px){.institution-shell{grid-template-columns:minmax(0,1fr);padding:8px;gap:8px}.shell-header,main,.shell-nav{padding:12px}.shell-nav ul{display:flex;overflow-x:auto;overflow-y:hidden;padding:6px;margin:6px -6px;scrollbar-width:auto}.shell-nav li{flex:0 0 auto}.shell-nav li a{white-space:nowrap;scroll-margin-inline:6px}.shell-nav form{grid-template-columns:minmax(0,1fr) auto;align-items:end;margin:0}.shell-nav p{margin:4px 0 0}.shell-nav p a{padding:8px 0}}
 `;
 export const institutionStyleHash =
@@ -51,6 +51,9 @@ export function institutionalLinks(context) {
     ...(context.mfa && ["admin", "auditor"].includes(context.role)
       ? [{ href: "/api/v1/audit", label: "Auditoría institucional" }]
       : []),
+    ...(context.role === "admin" && context.mfa
+      ? [{ href: "/auth/studio", label: "Studio registros" }]
+      : []),
     { href: "/api/v1/security-notices", label: "Avisos de seguridad" },
   ];
 }
@@ -74,6 +77,7 @@ export function institutionalShell(
     ["/auth/memberships", "Memberships and scopes"],
     ["/api/v1/settings/history", "Settings history"],
     ["/api/v1/audit", "Institutional audit"],
+    ["/auth/studio", "Studio records"],
     ["/api/v1/security-notices", "Security notices"],
   ]);
   const links = institutionalLinks(context).map((link) => ({
