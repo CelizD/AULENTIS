@@ -1,3 +1,4 @@
+import { stageOptions, savedMapping, prepareStage } from "./import-staging.mjs";
 import { analyzeWorkbook, parseMapping } from "./import-mapping.mjs";
 import { renderImports, importScriptHash } from "./import-ui.mjs";
 import { importFormat, quarantineImport } from "./import-ingest.mjs";
@@ -725,6 +726,86 @@ export function securityHandler(
             url.pathname,
           ),
         );
+        return true;
+      }
+      const stageRoute = /^\/api\/v1\/imports\/([a-f0-9-]{36})\/stage$/.exec(
+        url.pathname,
+      );
+      if (stageRoute) {
+        if (req.method !== "POST" || url.search) throw bad();
+        if (req.headers["x-context-binding"] !== hash(session))
+          throw new SecurityError(409, "STALE_CONTEXT");
+        const encoded = req.headers["x-stage-options"];
+        if (typeof encoded !== "string" || encoded.length > 1024) throw bad();
+        let options;
+        try {
+          options = stageOptions(JSON.parse(encoded));
+        } catch {
+          throw bad();
+        }
+        const history = await store.mappingHistory(session, stageRoute[1]);
+        if (history.version !== options.mappingVersion)
+          throw new SecurityError(409, "MAPPING_VERSION_CONFLICT");
+        const mapping = savedMapping(history.items[0]);
+        const filename = req.headers["x-file-name"],
+          mime = req.headers["content-type"];
+        if (typeof filename !== "string" || typeof mime !== "string")
+          throw bad();
+        const format = importFormat(filename, mime);
+        /** @type {import("./import-ingest.mjs").ImportWorkbook} */
+        const workbook = { sheets: [], dateSystem: "1900" };
+        const summary = await quarantineImport(
+          req,
+          format,
+          undefined,
+          workbook,
+        );
+        await store.mappingHistory(session, stageRoute[1], summary.sha256);
+        const source = prepareStage(workbook, mapping);
+        send(
+          200,
+          await store.stageImport(
+            session,
+            stageRoute[1],
+            summary.sha256,
+            options,
+            source,
+          ),
+        );
+        return true;
+      }
+      const stageRead =
+        /^\/api\/v1\/import-stages\/([a-f0-9-]{36})(?:\/(errors))?$/.exec(
+          url.pathname,
+        );
+      if (stageRead) {
+        if (req.method !== "GET" || url.search) throw bad();
+        const result = await store.readStage(
+          session,
+          stageRead[1],
+          !!stageRead[2],
+        );
+        if (!stageRead[2]) send(200, result);
+        else {
+          // No source values in this report. Closed alphabet neutralizes spreadsheet formulas.
+          const csv =
+            "sheet,row,column,field,code\r\n" +
+            (result.errors_json ?? [])
+              .map((e) =>
+                [e.sheet, e.row, e.column, e.field, e.code]
+                  .map((v) =>
+                    /^[A-Za-z0-9_]+$/.test(String(v)) ? String(v) : "INVALID",
+                  )
+                  .join(","),
+              )
+              .join("\r\n");
+          res.writeHead(200, {
+            ...headers,
+            "content-type": "text/csv; charset=utf-8",
+            "content-disposition": 'attachment; filename="staging-errors.csv"',
+          });
+          res.end(csv);
+        }
         return true;
       }
       const mappingRoute =

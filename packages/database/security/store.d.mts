@@ -60,6 +60,26 @@ export interface InstitutionalContext {
   mfa: boolean;
 }
 export interface SecurityStore {
+  stageImport(
+    cookie: string,
+    id: string,
+    sha: string,
+    options: unknown,
+    source: unknown,
+  ): Promise<unknown>;
+  readStage(
+    cookie: string,
+    id: string,
+    report?: boolean,
+  ): Promise<{
+    errors_json?: {
+      sheet: number;
+      row: number;
+      column: number;
+      field: string;
+      code: string;
+    }[];
+  }>;
   mappingHistory(
     cookie: string,
     id: string,
