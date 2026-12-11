@@ -30,14 +30,14 @@ Los identificadores F07.01–F07.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Validar extensión y firma, MIME, tamaño, ZIP expandido, hojas/filas/celdas, contraseña y macros; cuarentena y hash SHA-256.
 - **Entregable:** Adaptador streaming con cuotas configurables.
 - **AT-F07.01:** Archivo excedido, cifrado, macro o estructura maliciosa se rechaza sin persistir registros.
-- **Evidencia:** SQL 017, API de inspección, tests/import-ingest.test.mjs y apps/api/tests/import-ingest.integration.mjs; [registro F07.01](../progress/F07_DATA.md). Candidato sandbox; CI pendiente.
+- **Evidencia:** SQL 017, API de inspección, tests/import-ingest.test.mjs y apps/api/tests/import-ingest.integration.mjs; [registro F07.01](../progress/F07_DATA.md). PR #20 integrado a main, CI #115/#116/#117 aprobado para sandbox.
 
 ### F07.02 — Análisis y mapeo
 - **RF-07.02 / prioridad:** Must.
 - **Implementación:** Detectar hojas, encabezados duplicados, fechas Excel 1900/1904, separadores, números, celdas complejas y fórmulas no admitidas; mapeo explícito.
 - **Entregable:** UI de selección de hoja, mapa versionado y diagnóstico.
 - **AT-F07.02:** Fixture multihoja con fecha y decimal ambiguos pide decisión; no convierte silenciosamente.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** SQL 018, UI /auth/imports, tests/import-mapping.test.mjs y apps/api/tests/import-mapping.integration.mjs; [registro F07](../progress/F07_DATA.md). Candidato sandbox, CI pendiente.
 
 ### F07.03 — Staging y validación
 - **RF-07.03 / prioridad:** Must.
@@ -70,8 +70,8 @@ Los identificadores F07.01–F07.06 son estables. Cada bloque requiere cambio re
 ## 05. Casos de prueba y trazabilidad
 | Requisito | Bloque | Caso | Resultado |
 |---|---|---|---|
-| RF-07.01 | F07.01 | AT-F07.01: Ingesta segura | Pendiente |
-| RF-07.02 | F07.02 | AT-F07.02: Análisis y mapeo | Pendiente |
+| RF-07.01 | F07.01 | AT-F07.01: Ingesta segura | Aprobado sandbox (PR #20) |
+| RF-07.02 | F07.02 | AT-F07.02: Análisis y mapeo | Candidato, CI pendiente |
 | RF-07.03 | F07.03 | AT-F07.03: Staging y validación | Pendiente |
 | RF-07.04 | F07.04 | AT-F07.04: Confirmación transaccional | Pendiente |
 | RF-07.05 | F07.05 | AT-F07.05: Reconciliación y reversión | Pendiente |
@@ -94,8 +94,8 @@ Aplicar casos transversales de [Testing Specification](../specifications/TESTING
 ## 08. Registro de evidencias
 | Bloque | PR / SHA | Pruebas | Estado | Responsable |
 |---|---|---|---|---|
-| F07.01 | — | — | No acreditado | Por asignar |
-| F07.02 | — | — | No acreditado | Por asignar |
+| F07.01 | PR #20 / 9258c34 | CI #115/#116/#117 | Aprobado sandbox | Ingeniería |
+| F07.02 | Candidato | Unitarias e integración HTTP/SQL | CI pendiente | Ingeniería |
 | F07.03 | — | — | No acreditado | Por asignar |
 | F07.04 | — | — | No acreditado | Por asignar |
 | F07.05 | — | — | No acreditado | Por asignar |

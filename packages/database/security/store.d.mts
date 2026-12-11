@@ -60,6 +60,18 @@ export interface InstitutionalContext {
   mfa: boolean;
 }
 export interface SecurityStore {
+  mappingHistory(
+    cookie: string,
+    id: string,
+    sha?: string,
+  ): Promise<{ items: unknown[]; version: number }>;
+  saveMapping(
+    cookie: string,
+    id: string,
+    sha: string,
+    mapping: unknown,
+    preview?: boolean,
+  ): Promise<unknown>;
   importReceipt(
     cookie: string,
     summary: {
