@@ -18,7 +18,7 @@ function option(select,value,label){const o=document.createElement("option");o.v
 function show(data){
  output.replaceChildren();
  const add=(tag,text,parent=output)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;};
- if(!data.preview){add("pre",JSON.stringify(data,null,2));return;}
+ if(!data.preview){add("pre",JSON.stringify(data,null,2));if(data.id&&/^[a-f0-9-]{36}$/.test(data.id)&&data.mapping_version){const link=add("a","Descargar reporte CSV de inconsistencias");link.href="/api/v1/import-stages/"+data.id+"/errors";link.download="staging-errors.csv";}return;}
  add("h2","Hoja "+data.sheet+" · Sistema de fechas "+data.dateSystem);
  add("p","Inconsistencias: "+data.errorCount+" · Versión "+(data.saved?.version??data.version??0));
  const wrap=add("div","");wrap.className="studio-table";
@@ -54,6 +54,14 @@ $("import-fields").addEventListener("click",()=>run(async()=>{
 }));
 for(const id of ["import-sheet","import-header","import-entity"])$(id).addEventListener("change",()=>{revision=undefined;$("import-columns").replaceChildren();if(id==="import-sheet")$("import-header").value="";});
 $("import-history").addEventListener("click",()=>run(async()=>{if(!receipt)throw new Error("Carga primero el archivo");show(await request("/api/v1/imports/"+receipt.id+"/mapping"));}));
+$("import-stage").addEventListener("click",()=>run(async()=>{
+ if(!receipt||!analysis||!analysis.version)throw new Error("Guarda primero una configuración de mapeo");
+ const naturalKeys=$("import-natural-keys").value.split(",").map(v=>v.trim()).filter(Boolean);
+ const strategy=$("import-strategy").value;
+ if(!strategy)throw new Error("Selecciona explícitamente la estrategia de duplicados");
+ const data=await upload("/api/v1/imports/"+receipt.id+"/stage",{"x-stage-options":JSON.stringify({mappingVersion:analysis.version,naturalKeys,strategy})});
+ show(data);
+}));
 for(const action of ["preview","mapping"])$("import-"+action).addEventListener("click",()=>run(async()=>{
  if(!revision)throw new Error("Selecciona campos primero");
  const data=await upload("/api/v1/imports/"+receipt.id+"/"+action,{"x-import-mapping":JSON.stringify(mapping())});
@@ -91,7 +99,7 @@ export function renderImports(binding, entities) {
           "</option>",
       )
       .join("") +
-    '</select></label><button id="import-fields">Seleccionar campos</button><section id="import-columns"></section><button id="import-preview">Vista previa de mapeo</button><button id="import-mapping">Guardar versión</button><button id="import-history">Historial de versiones</button><section id="import-output" role="status" tabindex="0" class="studio-table"></section><script>' +
+    '</select></label><button id="import-fields">Seleccionar campos</button><section id="import-columns"></section><button id="import-preview">Vista previa de mapeo</button><button id="import-mapping">Guardar versión</button><button id="import-history">Historial de versiones</button><h2>Validar lote temporal</h2><p>Se utiliza la última versión guardada, no los cambios sin guardar. No modifica Studio.</p><label>Claves naturales obligatorias (separadas por coma)<input id="import-natural-keys" type="text" maxlength="259" placeholder="codigo"></label><label>Estrategia de duplicados<select id="import-strategy"><option value="">Selecciona</option><option value="reject">Rechazar</option><option value="update">Proponer reemplazo completo (no ejecutar)</option></select></label><button id="import-stage">Validar y preparar lote</button><section id="import-output" role="status" tabindex="0" class="studio-table"></section><script>' +
     script +
     "</script></main></html>"
   );

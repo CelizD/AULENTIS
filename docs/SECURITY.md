@@ -33,3 +33,6 @@ Ingesta API admin MFA con cuarentena temporal, SHA-256, cuotas, ZIP y XML restri
 
 ## F07.02 — Análisis y mapeo
 Reingesta exacta por SHA del recibo institucional, sesión admin con MFA y binding, no-store y CSP hash exclusivo para UI; valores solo texto, sin almacenamiento de archivo o muestras. SQL 018 conserva configuraciones append-only RLS y esquema publicado fijo; no autorización de escrituras Studio. Validación completa de staging y pruebas de carga/antivirus antes de producción pendientes.
+
+## F07.03 — Staging temporal
+Admin MFA, binding, reingesta con SHA, mapping/schema fijados, validación canónica y relaciones tenant-local, RLS forzada en SQL 019; lotes acotados, vigencia 24h y purga de expirados al crear otro lote. Reporte CSV sin datos fuente. No commit Studio. Antes de producción: retención autónoma, cifrado/backup, pruebas de carga y revisión de privacidad.

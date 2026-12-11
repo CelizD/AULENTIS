@@ -1,3 +1,4 @@
+import { stageImport, readStage } from "./import-stages.mjs";
 import {
   importReceipt,
   readImportReceipt,
@@ -236,6 +237,10 @@ export function createSecurityStore(pool) {
   }
   return {
     login,
+    stageImport: (cookie, id, sha, options, source) =>
+      session(cookie, (c, a) => stageImport(c, a, id, sha, options, source)),
+    readStage: (cookie, id, report = false) =>
+      session(cookie, (c, a) => readStage(c, a, id, report)),
     mappingHistory: (cookie, id, sha) =>
       session(cookie, (c, a) => mappingHistory(c, a, id, sha)),
     saveMapping: (cookie, id, sha, mapping, preview = false) =>
