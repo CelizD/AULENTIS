@@ -27,3 +27,6 @@ Lectura exclusiva admin/auditor MFA, proyección fija y RLS; historial append-on
 
 ## F06 — Studio y migraciones
 RLS institucional, admin MFA para publicación/migración, grants explícitos por campo/registro, cuotas y journal append-only. Migración exige simulación y hash de estado, revoca ACL delegadas, preserva historia y bloquea acceso delegado a épocas anteriores. Los recibos no almacenan valores. Rollback compensatorio condicionado a ausencia de cambios posteriores, validación y cuotas. No habilita producción ni sustituye revisión externa. Ver [acta F06](progress/F06_CLOSURE_CANDIDATE.md).
+
+## F07.01 — Ingesta segura
+Ingesta API admin MFA con cuarentena temporal, SHA-256, cuotas, ZIP y XML restrictivos, no macros, fórmulas ni conexiones externas, recibos RLS sin contenido de archivo. No escritura Studio. Ver [registro F07](progress/F07_DATA.md). Antivirus y retención productivos pendientes.

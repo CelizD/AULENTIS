@@ -27,7 +27,7 @@ Ruta canónica F00→F01→…→F25. Las dependencias mínimas permiten cortes 
 | [F04](phases/F04-core-institucional.md) | Core institucional | 02,03 | BR-05, BR-10, BR-11 | Onboarding, scopes y auditoría | Cierre técnico 6/6 en PR #14, CI 69/69 incluyendo main |
 | [F05](phases/F05-design-system.md) | Design system | 01,04 | BR-12 | AT-X08 y flujos accesibles | PR #15 integrado a main por autorización del propietario; cierre técnico, AT-X08 manual pendiente |
 | [F06](phases/F06-studio.md) | Constructor de aplicaciones | 02–05 | BR-05, BR-13, BR-14 | AT-X03: esquema versionado y validación | F06.01–05 integrados, main #111 aprobado; F06.06 candidato de cierre técnico, ver acta y CI del PR |
-| [F07](phases/F07-data-excel.md) | Migración Excel | 06 | BR-14, BR-15, BR-16 | AT-X04, importaciones conciliadas | CSV/XLSX primera hoja, local |
+| [F07](phases/F07-data-excel.md) | Migración Excel | 06 | BR-14, BR-15, BR-16 | AT-X04, importaciones conciliadas | F07.01 ingesta segura API candidato, CSV local sintético; F07.02 pendiente |
 | [F08](phases/F08-formula-engine.md) | Fórmulas | 06,07 | BR-17, BR-18 | AT-X05, exactitud y dependencias | parseMoney/multiplyMoney básicos |
 | [F09](phases/F09-flow.md) | Automatizaciones | 03,06,08 | BR-07, BR-09, BR-19, BR-20 | AT-X06, concurrencia y auditoría | Transiciones locales |
 | [F10](phases/F10-notifications.md) | Notificaciones | 09 | BR-20, BR-21 | AT-X07, entrega trazable | Pendiente |

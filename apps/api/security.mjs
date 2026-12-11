@@ -1,3 +1,4 @@
+import { importFormat, quarantineImport } from "./import-ingest.mjs";
 import {
   renderRecordDetail,
   renderRecordList,
@@ -22,6 +23,7 @@ import {
   hash,
   validTenant,
   SecurityError,
+  authorize,
 } from "@aulentis/database/security/store.mjs";
 /** @typedef {import("@aulentis/database/security/store.mjs").SecurityStore} Store */
 /** @typedef {import("node:http").IncomingMessage} Req */
@@ -682,6 +684,29 @@ export function securityHandler(
         return true;
       }
       const session = cookie(req, sessionName);
+      if (req.method === "POST" && url.pathname === "/api/v1/imports") {
+        authorize(await store.me(session), "studio.manage", true);
+        const filename = req.headers["x-file-name"],
+          mime = req.headers["content-type"];
+        if (
+          typeof filename !== "string" ||
+          typeof mime !== "string" ||
+          url.search
+        )
+          throw bad();
+        const format = importFormat(filename, mime);
+        const summary = await quarantineImport(req, format);
+        send(200, await store.importReceipt(session, summary));
+        return true;
+      }
+      const importRoute = /^\/api\/v1\/imports\/([a-f0-9-]{36})$/.exec(
+        url.pathname,
+      );
+      if (req.method === "GET" && importRoute) {
+        if (url.search) throw bad();
+        send(200, await store.readImportReceipt(session, importRoute[1]));
+        return true;
+      }
       const binding = hash(session);
       /** @param {Record<string, unknown>} data */
       const checkBinding = (data) => {
