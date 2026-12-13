@@ -1,3 +1,4 @@
+import { moneyTotals } from "./import-money.mjs";
 import { randomUUID, createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { authorize, SecurityError, validTenant } from "./store.mjs";
@@ -150,6 +151,7 @@ export async function confirmImport(c, a, id, operation, input) {
   const stage = await loadStage(c, a, id);
   if (stageFingerprint(stage) !== stageHash)
     throw conflict("STAGE_HASH_MISMATCH");
+  let sourceMoney;
   if (operation === "commit") {
     const history = await mappingHistory(c, a, stage.receipt_id, stage.sha256);
     if (history.version !== stage.mapping_version)
@@ -183,6 +185,10 @@ export async function confirmImport(c, a, id, operation, input) {
     ).rows;
     if (existing.length > 10000) throw conflict("STAGE_TARGET_LIMIT");
     validateCommitPlan(stage, existing);
+    sourceMoney = moneyTotals(
+      schema.published.snapshot,
+      stage.rows_json.map((row) => row.values),
+    );
   }
   // Session owns tenant lock and savepoint: journal, all writes and links commit together.
   let result;
@@ -210,6 +216,16 @@ export async function confirmImport(c, a, id, operation, input) {
     throw e;
   }
   if (operation === "commit") {
+    await c.query(
+      "INSERT INTO aulentis.import_reconciliations(institution_id,stage_id,source_count,skipped_count,source_money) VALUES($1,$2,$3,$4,$5)",
+      [
+        a.institutionId,
+        id,
+        stage.valid,
+        stage.skipped,
+        JSON.stringify(sourceMoney),
+      ],
+    );
     for (const row of stage.rows_json) {
       const record = row.target?.id ?? randomUUID(),
         revision = row.target?.revision ?? 0;

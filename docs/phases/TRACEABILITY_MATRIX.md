@@ -47,11 +47,11 @@ Matriz de especificación y aceptación, no reporte de pruebas ejecutadas. RF id
 | RF-06.04 | [F06.04](F06-studio.md) | Registros y relaciones | BR-05, BR-13, BR-14 | AT-F06.04 | No acreditado |
 | RF-06.05 | [F06.05](F06-studio.md) | Permisos y cuotas | BR-05, BR-13, BR-14 | AT-F06.05 | No acreditado |
 | RF-06.06 | [F06.06](F06-studio.md) | Migración y pruebas | BR-05, BR-13, BR-14 | AT-F06.06 | No acreditado |
-| RF-07.01 | [F07.01](F07-data-excel.md) | Ingesta segura | BR-14, BR-15, BR-16 | AT-F07.01 | No acreditado |
-| RF-07.02 | [F07.02](F07-data-excel.md) | Análisis y mapeo | BR-14, BR-15, BR-16 | AT-F07.02 | No acreditado |
-| RF-07.03 | [F07.03](F07-data-excel.md) | Staging y validación | BR-14, BR-15, BR-16 | AT-F07.03 | No acreditado |
-| RF-07.04 | [F07.04](F07-data-excel.md) | Confirmación transaccional | BR-14, BR-15, BR-16 | AT-F07.04 | No acreditado |
-| RF-07.05 | [F07.05](F07-data-excel.md) | Reconciliación y reversión | BR-14, BR-15, BR-16 | AT-F07.05 | No acreditado |
+| RF-07.01 | [F07.01](F07-data-excel.md) | Ingesta segura | BR-14, BR-15, BR-16 | AT-F07.01 | Aprobado sandbox PR #20 |
+| RF-07.02 | [F07.02](F07-data-excel.md) | Análisis y mapeo | BR-14, BR-15, BR-16 | AT-F07.02 | Aprobado sandbox PR #21 |
+| RF-07.03 | [F07.03](F07-data-excel.md) | Staging y validación | BR-14, BR-15, BR-16 | AT-F07.03 | Aprobado sandbox PR #22 |
+| RF-07.04 | [F07.04](F07-data-excel.md) | Confirmación transaccional | BR-14, BR-15, BR-16 | AT-F07.04 | Aprobado sandbox PR #23 |
+| RF-07.05 | [F07.05](F07-data-excel.md) | Reconciliación y reversión | BR-14, BR-15, BR-16 | AT-F07.05 | Candidato, CI pendiente |
 | RF-07.06 | [F07.06](F07-data-excel.md) | Exportaciones y pruebas | BR-14, BR-15, BR-16 | AT-F07.06 | No acreditado |
 | RF-08.01 | [F08.01](F08-formula-engine.md) | Lenguaje y tipos | BR-17, BR-18 | AT-F08.01 | No acreditado |
 | RF-08.02 | [F08.02](F08-formula-engine.md) | Dinero y precisión | BR-17, BR-18 | AT-F08.02 | No acreditado |

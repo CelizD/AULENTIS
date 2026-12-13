@@ -1,3 +1,8 @@
+import {
+  importReport,
+  rollbackImport,
+  importHistory,
+} from "./import-reconciliation.mjs";
 import { confirmImport, readOutcome } from "./import-confirm.mjs";
 import { stageImport, readStage } from "./import-stages.mjs";
 import {
@@ -240,6 +245,12 @@ export function createSecurityStore(pool) {
     login,
     confirmImport: (cookie, id, operation, input) =>
       session(cookie, (c, a) => confirmImport(c, a, id, operation, input)),
+    importReport: (cookie, id) =>
+      session(cookie, (c, a) => importReport(c, a, id)),
+    rollbackImport: (cookie, id, input) =>
+      session(cookie, (c, a) => rollbackImport(c, a, id, input)),
+    importHistory: (cookie, after) =>
+      session(cookie, (c, a) => importHistory(c, a, after)),
     readOutcome: (cookie, id) =>
       session(cookie, (c, a) => readOutcome(c, a, id)),
     stageImport: (cookie, id, sha, options, source) =>
