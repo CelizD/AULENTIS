@@ -73,7 +73,87 @@ export interface ExportJob {
   expires_at: Date;
   artifact_hash: string | null;
 }
+export interface FormulaPublication {
+  entity_id: string;
+  graph_revision: number;
+  schema_revision: number;
+  definitions: { key: string; source: string; revision: number }[];
+  created_at: Date;
+}
+export interface FormulaCatalog {
+  entity_id: string;
+  schema_revision: number;
+  fields: { key: string; type: string; required: boolean; currency?: string }[];
+  latest: FormulaPublication | null;
+}
+export interface FormulaJob {
+  id: string;
+  entity_id: string;
+  graph_revision: number;
+  schema_revision: number;
+  row_count: number;
+  state: "queued" | "completed" | "failed";
+  error_code: string | null;
+  processed: number;
+  errors: number;
+  items?: {
+    record_id: string;
+    record_revision: number;
+    state: string;
+    error_code: string | null;
+  }[];
+  outcome?: {
+    record_id: string;
+    record_revision: number;
+    state: string;
+    error_code: string | null;
+    result: {
+      version: 1;
+      policyVersion: 1;
+      baseline: {
+        jobId: string;
+        graphRevision: number;
+        recordRevision: number;
+      } | null;
+      recalculated: string[];
+      usedOperations: number;
+      results: {
+        key: string;
+        revision: number;
+        result: {
+          value: unknown;
+          explanation: {
+            inputsRead: string[];
+            branches: { path: string; chosen: string }[];
+          };
+        };
+      }[];
+      differences: {
+        key: string;
+        kind: "added" | "changed" | "unchanged" | "removed";
+      }[];
+    } | null;
+  };
+}
 export interface SecurityStore {
+  formulaCatalog(cookie: string, entity: string): Promise<FormulaCatalog>;
+  formulaHistory(
+    cookie: string,
+    entity: string,
+  ): Promise<{ items: FormulaPublication[] }>;
+  publishFormula(
+    cookie: string,
+    entity: string,
+    input: unknown,
+  ): Promise<FormulaPublication>;
+  enqueueFormula(cookie: string, input: unknown): Promise<FormulaJob>;
+  formulaJobs(cookie: string): Promise<{ items: FormulaJob[] }>;
+  formulaJob(
+    cookie: string,
+    id: string,
+    record?: string | null,
+  ): Promise<FormulaJob>;
+
   exportCatalog(
     cookie: string,
     selected: string | null,

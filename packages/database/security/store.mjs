@@ -1,4 +1,12 @@
 import {
+  formulaCatalog,
+  formulaHistory,
+  publishFormula,
+  enqueueFormula,
+  formulaJob,
+  formulaJobs,
+} from "./formula-calculations.mjs";
+import {
   importReport,
   rollbackImport,
   importHistory,
@@ -249,6 +257,21 @@ export function createSecurityStore(pool) {
   }
   return {
     login,
+    formulaCatalog: (cookie, entity) =>
+      session(cookie, (c, a) => formulaCatalog(c, a, entity)),
+    formulaHistory: (cookie, entity) =>
+      session(cookie, (c, a) => formulaHistory(c, a, entity)),
+    publishFormula: (cookie, entity, input) =>
+      session(cookie, (c, a, _sid, binding) =>
+        publishFormula(c, a, binding, entity, input),
+      ),
+    enqueueFormula: (cookie, input) =>
+      session(cookie, (c, a, _sid, binding) =>
+        enqueueFormula(c, a, binding, input),
+      ),
+    formulaJobs: (cookie) => session(cookie, (c, a) => formulaJobs(c, a)),
+    formulaJob: (cookie, id, record = null) =>
+      session(cookie, (c, a) => formulaJob(c, a, id, record)),
     exportCatalog: (cookie, selected) =>
       session(cookie, (c, a) => exportCatalog(c, a, selected)),
     enqueueExport: (cookie, input) =>

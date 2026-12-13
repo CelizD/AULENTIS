@@ -1,3 +1,4 @@
+import { processFormulaJob } from "@aulentis/database/security/formula-calculations.mjs";
 import { config } from "@aulentis/runtime";
 import { createPool } from "@aulentis/database/security/pool.mjs";
 import { processExport } from "@aulentis/database/security/export-jobs.mjs";
@@ -5,13 +6,20 @@ import { serializeExport } from "./export-file.mjs";
 import { setTimeout as sleep } from "node:timers/promises";
 
 config();
-if (process.env.AULENTIS_EXPORT_TEST !== "1") {
+const formulas = process.env.AULENTIS_FORMULA_TEST === "1";
+const exportsEnabled = process.env.AULENTIS_EXPORT_TEST === "1";
+if (formulas && exportsEnabled)
+  throw new Error("Select one sandbox worker mode");
+if (!formulas && !exportsEnabled) {
   console.log(JSON.stringify({ event: "worker.idle", mode: "demo" }));
   const timer = setInterval(() => {}, 60000);
   for (const signal of ["SIGTERM", "SIGINT"])
     process.once(signal, () => clearInterval(timer));
 } else {
-  const tenant = process.env.AULENTIS_EXPORT_TENANT ?? "";
+  const tenant =
+    (formulas
+      ? process.env.AULENTIS_FORMULA_TENANT
+      : process.env.AULENTIS_EXPORT_TENANT) ?? "";
   let url;
   try {
     url = new URL(process.env.DATABASE_URL ?? "");
@@ -33,16 +41,27 @@ if (process.env.AULENTIS_EXPORT_TEST !== "1") {
       stopping = true;
     });
   console.log(
-    JSON.stringify({ event: "worker.exports.started", mode: "demo" }),
+    JSON.stringify({
+      event: formulas ? "worker.formulas.started" : "worker.exports.started",
+      mode: "demo",
+    }),
   );
   try {
     while (!stopping) {
       try {
-        if (!(await processExport(pool, tenant, serializeExport)))
+        if (
+          !(await (formulas
+            ? processFormulaJob(pool, tenant)
+            : processExport(pool, tenant, serializeExport)))
+        )
           await sleep(1000);
       } catch {
         // No database URLs, errors, job payloads, identifiers or source values in logs.
-        console.log(JSON.stringify({ event: "worker.exports.retry" }));
+        console.log(
+          JSON.stringify({
+            event: formulas ? "worker.formulas.retry" : "worker.exports.retry",
+          }),
+        );
         await sleep(1000);
       }
     }
