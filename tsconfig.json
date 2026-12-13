@@ -15,7 +15,8 @@
     "tests/precision-contract.typecheck.mts",
     "tests/formula-graph-contract.typecheck.mts",
     "tests/formula-evaluator-contract.typecheck.mts",
-    "tests/workflow-contract.typecheck.mts"
+    "tests/workflow-contract.typecheck.mts",
+    "tests/workflow-simulation-contract.typecheck.mts"
   ],
   "exclude": [
     "apps/api/tests/**"

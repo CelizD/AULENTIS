@@ -1,3 +1,9 @@
+import {
+  TRIGGER_CATALOG,
+  normalizeTrigger,
+  simulateWorkflow,
+  WorkflowSimulationError,
+} from "../../domain/workflow-simulation.mjs";
 import { SecurityError, authorize, validTenant } from "./store.mjs";
 import {
   normalizeWorkflowDraft,
@@ -229,4 +235,206 @@ export async function publishWorkflow(c, a, binding, id, input) {
     "published",
     row.snapshot,
   );
+}
+
+const triggerColumns =
+  "workflow_id,trigger_id,revision,workflow_revision,kind,definition,created_at";
+const triggerRevision = (v) => Number.isSafeInteger(v) && v >= 0 && v <= 30;
+const badTrigger = () => new SecurityError(400, "INVALID_TRIGGER");
+const triggerStale = () => new SecurityError(409, "STALE_TRIGGER");
+async function pinnedWorkflow(c, a, id, rev, published = false) {
+  const w = await workflowVersion(c, a, id, rev);
+  if (published && w.state !== "published")
+    throw new SecurityError(409, "WORKFLOW_NOT_PUBLISHED");
+  const s = await schema(c, a.institutionId, w.entity_id);
+  if (!s || s.revision !== w.schema_revision)
+    throw new SecurityError(409, "STALE_SCHEMA");
+  return { w, fields: catalog(s.snapshot) };
+}
+async function triggerRow(c, t, id, trigger, rev = null) {
+  if (
+    !uuid(id) ||
+    !uuid(trigger) ||
+    (rev !== null && (!triggerRevision(rev) || rev < 1))
+  )
+    throw badTrigger();
+  return one(
+    c,
+    `SELECT ${triggerColumns} FROM aulentis.workflow_trigger_versions WHERE institution_id=$1 AND workflow_id=$2 AND trigger_id=$3 AND ($4::int IS NULL OR revision=$4) ORDER BY revision DESC LIMIT 1`,
+    [t, id, trigger, rev],
+  );
+}
+export async function workflowTriggers(c, a, id) {
+  await member(c, a);
+  const t = a.institutionId;
+  if (!(await latest(c, t, id))) throw missing();
+  const items = (
+    await c.query(
+      `SELECT DISTINCT ON(trigger_id) ${triggerColumns} FROM aulentis.workflow_trigger_versions WHERE institution_id=$1 AND workflow_id=$2 ORDER BY trigger_id,revision DESC LIMIT 10`,
+      [t, id],
+    )
+  ).rows;
+  return { catalog: TRIGGER_CATALOG, items };
+}
+export async function workflowTriggerVersion(c, a, id, trigger, rev) {
+  await member(c, a);
+  if (!triggerRevision(rev) || rev < 1) throw badTrigger();
+  const row = await triggerRow(c, a.institutionId, id, trigger, rev);
+  if (!row) throw missing();
+  return row;
+}
+export async function registerWorkflowTrigger(
+  c,
+  a,
+  binding,
+  id,
+  trigger,
+  input,
+) {
+  const m = await member(c, a),
+    t = a.institutionId;
+  if (
+    !uuid(id) ||
+    !uuid(trigger) ||
+    !exact(input, ["expectedRevision", "workflowRevision", "definition"]) ||
+    !triggerRevision(input.expectedRevision) ||
+    !revision(input.workflowRevision) ||
+    input.workflowRevision < 1
+  )
+    throw badTrigger();
+  const { w, fields } = await pinnedWorkflow(
+    c,
+    a,
+    id,
+    input.workflowRevision,
+    true,
+  );
+  let definition;
+  try {
+    definition = normalizeTrigger(input.definition, fields);
+  } catch (e) {
+    if (e instanceof WorkflowSimulationError)
+      throw new SecurityError(400, e.code);
+    throw e;
+  }
+  // Registration additionally revalidates the graph at the pinned published schema.
+  try {
+    compileWorkflow(w.snapshot, fields);
+  } catch (e) {
+    if (e instanceof WorkflowValidationError)
+      throw new SecurityError(400, e.code);
+    throw e;
+  }
+  const prev = await triggerRow(c, t, id, trigger);
+  if ((prev?.revision ?? 0) !== input.expectedRevision) throw triggerStale();
+  const caps = await one(
+    c,
+    "SELECT count(*)::int AS versions,count(DISTINCT trigger_id) FILTER(WHERE workflow_id=$2)::int AS triggers FROM aulentis.workflow_trigger_versions WHERE institution_id=$1",
+    [t, id],
+  );
+  if (
+    caps.versions >= 500 ||
+    (!prev && caps.triggers >= 10) ||
+    prev?.revision >= 30
+  )
+    throw new SecurityError(409, "TRIGGER_LIMIT");
+  const row = await one(
+    c,
+    `INSERT INTO aulentis.workflow_trigger_versions(institution_id,workflow_id,trigger_id,revision,workflow_revision,kind,definition,actor_subject,session_hash,membership_revision)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING ${triggerColumns}`,
+    [
+      t,
+      id,
+      trigger,
+      input.expectedRevision + 1,
+      w.revision,
+      definition.kind,
+      definition,
+      a.subject,
+      binding,
+      m,
+    ],
+  );
+  await c.query(
+    "INSERT INTO aulentis.security_events(institution_id,actor_subject,action) VALUES($1,$2,'workflow.trigger_registered')",
+    [t, a.subject],
+  );
+  return row;
+}
+export async function previewWorkflow(c, a, id, input) {
+  await member(c, a);
+  if (!uuid(id) || !input || typeof input !== "object") throw badTrigger();
+  let pinned, trigger, provenance;
+  if (
+    input.source === "candidate" &&
+    exact(input, [
+      "source",
+      "workflowRevision",
+      "trigger",
+      "event",
+      "values",
+      "decisions",
+    ])
+  ) {
+    if (!revision(input.workflowRevision) || input.workflowRevision < 1)
+      throw badTrigger();
+    pinned = await pinnedWorkflow(c, a, id, input.workflowRevision);
+    trigger = input.trigger;
+    provenance = {
+      source: "candidate",
+      triggerId: null,
+      triggerRevision: null,
+    };
+  } else if (
+    input.source === "registered" &&
+    exact(input, [
+      "source",
+      "triggerId",
+      "triggerRevision",
+      "event",
+      "values",
+      "decisions",
+    ])
+  ) {
+    if (
+      !uuid(input.triggerId) ||
+      !triggerRevision(input.triggerRevision) ||
+      input.triggerRevision < 1
+    )
+      throw badTrigger();
+    const row = await triggerRow(
+      c,
+      a.institutionId,
+      id,
+      input.triggerId,
+      input.triggerRevision,
+    );
+    if (!row) throw missing();
+    pinned = await pinnedWorkflow(c, a, id, row.workflow_revision, true);
+    trigger = row.definition;
+    provenance = {
+      source: "registered",
+      triggerId: row.trigger_id,
+      triggerRevision: row.revision,
+    };
+  } else throw badTrigger();
+  try {
+    const result = simulateWorkflow(pinned.w.snapshot, pinned.fields, {
+      trigger,
+      event: input.event,
+      values: input.values,
+      decisions: input.decisions,
+    });
+    return {
+      ...result,
+      workflowId: pinned.w.workflow_id,
+      workflowRevision: pinned.w.revision,
+      schemaRevision: pinned.w.schema_revision,
+      ...provenance,
+    };
+  } catch (e) {
+    if (e instanceof WorkflowSimulationError)
+      throw new SecurityError(400, e.code);
+    throw e;
+  }
 }

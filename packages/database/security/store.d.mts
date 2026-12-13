@@ -1,3 +1,8 @@
+import type {
+  WorkflowTrigger,
+  WorkflowSimulation,
+  TRIGGER_CATALOG,
+} from "../../domain/workflow-simulation.mjs";
 import type { WorkflowDraft } from "../../domain/workflow.mjs";
 import type { FormulaField } from "../../domain/formula.mjs";
 export function secret(): string;
@@ -156,7 +161,48 @@ export interface WorkflowDetail {
   currentSchemaRevision: number | null;
   validation: { valid: boolean; code: string | null; nodeId: string | null };
 }
+export interface WorkflowTriggerVersion {
+  workflow_id: string;
+  trigger_id: string;
+  revision: number;
+  workflow_revision: number;
+  kind: WorkflowTrigger["kind"];
+  definition: WorkflowTrigger;
+  created_at: string;
+}
+export interface WorkflowPreview extends WorkflowSimulation {
+  workflowId: string;
+  workflowRevision: number;
+  schemaRevision: number;
+  source: "candidate" | "registered";
+  triggerId: string | null;
+  triggerRevision: number | null;
+}
 export interface SecurityStore {
+  workflowTriggers(
+    cookie: string,
+    id: string,
+  ): Promise<{
+    catalog: typeof TRIGGER_CATALOG;
+    items: WorkflowTriggerVersion[];
+  }>;
+  workflowTriggerVersion(
+    cookie: string,
+    id: string,
+    trigger: string,
+    rev: number,
+  ): Promise<WorkflowTriggerVersion>;
+  registerWorkflowTrigger(
+    cookie: string,
+    id: string,
+    trigger: string,
+    input: unknown,
+  ): Promise<WorkflowTriggerVersion>;
+  previewWorkflow(
+    cookie: string,
+    id: string,
+    input: unknown,
+  ): Promise<WorkflowPreview>;
   workflowList(cookie: string): Promise<{
     items: (Omit<WorkflowVersion, "snapshot"> & { name: string })[];
   }>;
