@@ -1,4 +1,9 @@
 import {
+  notificationPreferences,
+  setNotificationPreference,
+  previewNotificationAudience,
+} from "./notifications.mjs";
+import {
   registerWorkflowSla,
   delegateWorkflowTask,
   revokeWorkflowDelegation,
@@ -285,6 +290,14 @@ export function createSecurityStore(pool) {
   }
   return {
     login,
+    notificationPreferences: (cookie) =>
+      session(cookie, (c, a) => notificationPreferences(c, a)),
+    setNotificationPreference: (cookie, input) =>
+      session(cookie, (c, a, _sid, binding) =>
+        setNotificationPreference(c, a, binding, input),
+      ),
+    previewNotificationAudience: (cookie, input) =>
+      session(cookie, (c, a) => previewNotificationAudience(c, a, input)),
     startWorkflowRun: (cookie, id, input) =>
       session(cookie, (c, a, _sid, binding) =>
         startWorkflowRun(c, a, binding, id, input),

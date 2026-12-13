@@ -10,7 +10,11 @@ import { migrate } from "../../../packages/database/migrate.mjs";
 const A = "00000000-0000-4000-8000-000000000001",
   B = "00000000-0000-4000-8000-000000000002";
 test("AT-F06.03 authenticated version lifecycle, conflicts, history and isolation", async () => {
-  await migrate(process.env.TEST_DATABASE_URL);
+  // In the ordered database suite, F10.01 explicitly upgrades populated F09
+  // tables from 028 to 029, rather than applying 029 before F09 fixtures exist.
+  await migrate(process.env.TEST_DATABASE_URL, {
+    through: process.env.TEST_F10_UPGRADE === "1" ? 28 : Infinity,
+  });
   const pool = createPool(process.env.TEST_RUNTIME_URL),
     store = createSecurityStore(pool);
   let handler;
