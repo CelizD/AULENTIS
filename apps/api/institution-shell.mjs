@@ -67,6 +67,14 @@ export function institutionalLinks(context, workflowSandbox = false) {
             : []),
         ]
       : []),
+    ...(workflowSandbox &&
+    context.mfa &&
+    ["admin", "requester", "reviewer"].includes(context.role)
+      ? [
+          { href: "/auth/flow-runs", label: "Ejecuciones de flujo" },
+          { href: "/auth/flow-tasks", label: "Mi bandeja de tareas" },
+        ]
+      : []),
     { href: "/api/v1/security-notices", label: "Avisos de seguridad" },
   ];
 }
@@ -95,6 +103,8 @@ export function institutionalShell(
     ["/auth/imports", "Excel imports"],
     ["/auth/formulas", "Formulas and calculations"],
     ["/auth/workflows", "Workflows"],
+    ["/auth/flow-runs", "Workflow runs"],
+    ["/auth/flow-tasks", "My tasks"],
     ["/auth/exports", "Exports"],
     ["/api/v1/security-notices", "Security notices"],
   ]);

@@ -1,9 +1,9 @@
 # F09 — Flow: automatizaciones y aprobaciones
 
-**AULENTIS · Plan de implementación v1.0 · Estado:** F09.01 integrado; F09.02 candidato sandbox; fase no cerrada.
+**AULENTIS · Plan de implementación v1.0 · Estado:** F09.01 y F09.02 integrados; F09.03 candidato sandbox; fase no cerrada.
 **Base de referencia:** [Master Specification](../MASTER_SPECIFICATION.md), [Roadmap](../ROADMAP.md), [Arquitectura](../ARCHITECTURE.md), [Seguridad](../SECURITY.md).  
 **Dependencias:** F03, F06, F08.  
-**Situación comprobada / alcance actual:** Demo secuencial preexistente; F09.01 añade modelo versionado, validación y editor institucional autenticado en sandbox. F09.02 registra configuraciones versionadas y simula rutas sin efectos; runs/tareas y ejecución durable aún no implementados.
+**Situación comprobada / alcance actual:** Demo secuencial preexistente; F09.01 añade modelo versionado, validación y editor institucional autenticado en sandbox. F09.02 registra configuraciones versionadas y simula rutas sin efectos; F09.03 incorpora runs y tareas humanas transaccionales; workers y efectos externos pendientes.
 
 ## 01. Objetivo y alcance
 Ejecutar procesos versionados y durables con responsables, decisiones, escalamiento y auditoría.
@@ -18,7 +18,7 @@ Ejecutar procesos versionados y durables con responsables, decisiones, escalamie
 ## 03. Diseño técnico y contratos
 **Modelo o artefactos objetivo:** workflow_definitions, workflow_versions, nodes, edges, runs, tasks, decisions, deadlines, outbox, dead_letters.
 
-**Interfaces candidatas:** /workflows, /publish, /simulate, /runs, /tasks/{id}/approve|reject|delegate; estado draft→published; run pending/running/completed/failed/cancelled. F09.01 implementa listado, borrador, publicación e historial en sandbox; F09.02 implementa registro versionado y simulación; runs y tareas siguen propuestas. Ver [workflow v1](../specifications/WORKFLOW_MODEL_V1.md).
+**Interfaces candidatas:** /workflows, /publish, /simulate, /runs, /tasks/{id}/approve|reject|delegate; estado draft→published; run pending/running/completed/failed/cancelled. F09.01 implementa listado, borrador, publicación e historial en sandbox; F09.02 implementa registro versionado y simulación; F09.03 runs, tareas, decisiones y bandeja; delegación y workers siguen pendientes. Ver [workflow v1](../specifications/WORKFLOW_MODEL_V1.md).
 
 **Reglas e invariantes:** Versiones inmutables; cada transición autorizada y transaccional; idempotencia por evento/acción; evitar autoaprobación según política; reintento no duplica efectos.
 
@@ -37,14 +37,14 @@ Los identificadores F09.01–F09.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Registrar eventos por cambio, fecha o API; previsualizar condiciones y responsables sin efectos reales.
 - **Entregable:** Simulador y catálogo de triggers.
 - **AT-F09.02:** Simulación no envía correo ni cambia datos; condición inválida reporta error.
-- **Evidencia:** [issue #41](https://github.com/CelizD/AULENTIS/issues/41), [contrato de simulación v1](../specifications/WORKFLOW_SIMULATION_V1.md), migración 025, tests/workflow-simulation.test.mjs, apps/api/tests/workflow-simulation.integration.mjs. [Progreso](../progress/F09_FLOW.md). Candidato local; CI remoto pendiente.
+- **Evidencia:** [issue #41](https://github.com/CelizD/AULENTIS/issues/41), [contrato de simulación v1](../specifications/WORKFLOW_SIMULATION_V1.md), migración 025, tests/workflow-simulation.test.mjs, apps/api/tests/workflow-simulation.integration.mjs. [Progreso](../progress/F09_FLOW.md). Integrado PR #42; CI #158/#159 aprobados.
 
 ### F09.03 — Transiciones y asignaciones
 - **RF-09.03 / prioridad:** Must.
 - **Implementación:** Crear run/task y resolver permisos, responsables, revisión y políticas de separación; decisiones auditadas.
 - **Entregable:** Servicio transaccional, UI bandeja de tareas.
 - **AT-F09.03:** Aprobador no asignado o actor que incumple segregación recibe 403; dos decisiones simultáneas no duplican.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** [issue #43](https://github.com/CelizD/AULENTIS/issues/43), [ejecución v1](../specifications/WORKFLOW_EXECUTION_V1.md), migración 026, tests/workflow-execution.test.mjs, apps/api/tests/workflow-runs.integration.mjs; [Progreso](../progress/F09_FLOW.md). Candidato local; CI remoto pendiente.
 
 ### F09.04 — Workers y tolerancia a fallos
 - **RF-09.04 / prioridad:** Must.
@@ -71,8 +71,8 @@ Los identificadores F09.01–F09.06 son estables. Cada bloque requiere cambio re
 | Requisito | Bloque | Caso | Resultado |
 |---|---|---|---|
 | RF-09.01 | F09.01 | AT-F09.01: Modelo y editor visual | PR #40 integrado; CI main #157 aprobado |
-| RF-09.02 | F09.02 | AT-F09.02: Disparadores y simulación | Candidato local; CI remoto pendiente |
-| RF-09.03 | F09.03 | AT-F09.03: Transiciones y asignaciones | Pendiente |
+| RF-09.02 | F09.02 | AT-F09.02: Disparadores y simulación | PR #42 integrado; CI #158/#159 aprobados |
+| RF-09.03 | F09.03 | AT-F09.03: Transiciones y asignaciones | Candidato local; CI remoto pendiente |
 | RF-09.04 | F09.04 | AT-F09.04: Workers y tolerancia a fallos | Pendiente |
 | RF-09.05 | F09.05 | AT-F09.05: Vencimientos y delegación | Pendiente |
 | RF-09.06 | F09.06 | AT-F09.06: Ejecución integral | Pendiente |
@@ -95,8 +95,8 @@ Aplicar casos transversales de [Testing Specification](../specifications/TESTING
 | Bloque | PR / SHA | Pruebas | Estado | Responsable |
 |---|---|---|---|---|
 | F09.01 | PR #40 / main 63a6718 | Unitarias, PostgreSQL, navegador CI | Integrado; CI #157 aprobado | Ingeniería |
-| F09.02 | Issue #41 / candidato | Unitarias, PostgreSQL, formularios HTTP | Candidato; CI remoto pendiente | Ingeniería |
-| F09.03 | — | — | No acreditado | Por asignar |
+| F09.02 | PR #42 / main 9b23ee3 | Unitarias, PostgreSQL, navegador y CI completo | Integrado; CI #158/#159 aprobados | Ingeniería |
+| F09.03 | Issue #43 / candidato | Unitarias, PostgreSQL, concurrencia, formulario, guard/atomicidad | Candidato; CI remoto pendiente | Ingeniería |
 | F09.04 | — | — | No acreditado | Por asignar |
 | F09.05 | — | — | No acreditado | Por asignar |
 | F09.06 | — | — | No acreditado | Por asignar |

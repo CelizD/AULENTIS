@@ -1,4 +1,9 @@
 import {
+  renderFlowRuns,
+  renderFlowTasks,
+  renderFlowRun,
+} from "./workflow-run-ui.mjs";
+import {
   renderWorkflowTriggers,
   renderWorkflowPreview,
 } from "./workflow-simulation-ui.mjs";
@@ -721,6 +726,117 @@ export function securityHandler(
         return true;
       }
       const session = cookie(req, sessionName);
+      // F09.03 sandbox runs and assigned human tasks. No worker or external action.
+      if (
+        /^\/(?:auth|api\/v1)\/flow-(?:runs|tasks)(?:\/|$)/.test(url.pathname)
+      ) {
+        if (settings.synthetic !== true)
+          throw new SecurityError(404, "NOT_FOUND");
+        const route =
+          /^\/(auth|api\/v1)\/flow-(runs|tasks)(?:\/([a-f0-9-]{36})(?:\/(start|decide))?)?$/.exec(
+            url.pathname,
+          );
+        if (!route || url.search) throw bad();
+        const [, surface, kind, id, action] = route,
+          html = surface === "auth";
+        const page = (
+          /** @type {string} */ content,
+          /** @type {import("@aulentis/database/security/store.mjs").InstitutionalContext} */ ctx,
+        ) => {
+          res.writeHead(200, {
+            ...headers,
+            "content-type": "text/html; charset=utf-8",
+          });
+          res.end(institutionalShell(content, ctx, "/auth/flow-" + kind));
+        };
+        if (req.method === "GET" && !action) {
+          if (kind === "runs" && !id) {
+            const result = await store.workflowRunList(session);
+            if (html) {
+              const ctx = await store.context(session);
+              page(
+                renderFlowRuns(
+                  result.items,
+                  hash(session),
+                  ctx.role === "admin" && ctx.mfa,
+                ),
+                ctx,
+              );
+            } else send(200, result);
+          } else if (kind === "tasks" && !id) {
+            const result = await store.workflowTaskInbox(session);
+            if (html)
+              page(
+                renderFlowTasks(result.items, hash(session)),
+                await store.context(session),
+              );
+            else send(200, result);
+          } else if (kind === "runs" && id) {
+            const result = await store.workflowRunDetail(session, id);
+            if (html) page(renderFlowRun(result), await store.context(session));
+            else send(200, result);
+          } else throw bad();
+          return true;
+        }
+        if (
+          req.method !== "POST" ||
+          !id ||
+          !(
+            (kind === "runs" && action === "start") ||
+            (kind === "tasks" && action === "decide")
+          )
+        )
+          throw bad();
+        if (
+          req.headers["content-type"]?.split(";")[0] !==
+          (html ? "application/x-www-form-urlencoded" : "application/json")
+        )
+          throw bad();
+        const data = await body(req, 160000);
+        /** @type {unknown} */ let input = data;
+        if (html) {
+          if (data.context_binding !== hash(session))
+            throw new SecurityError(409, "STALE_CONTEXT");
+          if (kind === "runs") {
+            if (
+              Object.keys(data).length !== 2 ||
+              typeof data.payload !== "string"
+            )
+              throw bad();
+            try {
+              input = JSON.parse(data.payload);
+            } catch {
+              throw bad();
+            }
+          } else {
+            if (
+              Object.keys(data).length !== 4 ||
+              typeof data.decision_id !== "string" ||
+              typeof data.expected_revision !== "string" ||
+              !/^[1-9][0-9]?$/.test(data.expected_revision) ||
+              typeof data.outcome !== "string"
+            )
+              throw bad();
+            input = {
+              decisionId: data.decision_id,
+              expectedRevision: Number(data.expected_revision),
+              outcome: data.outcome,
+            };
+          }
+        } else if (req.headers["x-context-binding"] !== hash(session))
+          throw new SecurityError(409, "STALE_CONTEXT");
+        const result =
+          kind === "runs"
+            ? await store.startWorkflowRun(session, id, input)
+            : await store.decideWorkflowTask(session, id, input);
+        if (html)
+          redirect(
+            kind === "runs" ? "/auth/flow-runs/" + id : "/auth/flow-tasks",
+            [],
+          );
+        else send(result.replayed ? 200 : 201, result);
+        return true;
+      }
       // F09.01: design-time only, explicitly restricted to the synthetic server.
       if (
         url.pathname === "/auth/workflows" ||
