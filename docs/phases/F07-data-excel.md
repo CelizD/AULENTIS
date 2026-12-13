@@ -44,14 +44,14 @@ Los identificadores F07.01–F07.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Normalizar mediante schema_version, claves naturales aprobadas y estrategia duplicados (rechazar/actualizar explícito); mostrar errores por celda.
 - **Entregable:** Staging por lote y reporte descargable.
 - **AT-F07.03:** Fila inválida informa hoja/fila/columna/código; previsualizar no altera destino.
-- **Evidencia:** SQL 019, UI /auth/imports, tests/import-staging.test.mjs y apps/api/tests/import-staging.integration.mjs; [registro F07](../progress/F07_DATA.md). Candidato sandbox, CI pendiente.
+- **Evidencia:** SQL 019, UI /auth/imports, tests/import-staging.test.mjs y apps/api/tests/import-staging.integration.mjs; [registro F07](../progress/F07_DATA.md). PR #22 integrado a main, CI #121/#122/#123 aprobado sandbox.
 
 ### F07.04 — Confirmación transaccional
 - **RF-07.04 / prioridad:** Must.
 - **Implementación:** Verificar versión, permisos y hash; usar idempotency key, modo atómico por defecto y política de parcialidad aprobada.
 - **Entregable:** Worker y API commit/cancel, control de concurrencia.
 - **AT-F07.04:** Repetir solicitud no duplica; versión obsoleta o fallo transaccional impide escrituras parciales no autorizadas.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** SQL 020, API commit/cancel/result, tests/import-confirm.test.mjs y apps/api/tests/import-confirm.integration.mjs; candidato sandbox, CI pendiente. Ejecutor síncrono atómico con límite 100; worker durable pendiente.
 
 ### F07.05 — Reconciliación y reversión
 - **RF-07.05 / prioridad:** Must.
@@ -72,8 +72,8 @@ Los identificadores F07.01–F07.06 son estables. Cada bloque requiere cambio re
 |---|---|---|---|
 | RF-07.01 | F07.01 | AT-F07.01: Ingesta segura | Aprobado sandbox (PR #20) |
 | RF-07.02 | F07.02 | AT-F07.02: Análisis y mapeo | Aprobado sandbox (PR #21) |
-| RF-07.03 | F07.03 | AT-F07.03: Staging y validación | Candidato, CI pendiente |
-| RF-07.04 | F07.04 | AT-F07.04: Confirmación transaccional | Pendiente |
+| RF-07.03 | F07.03 | AT-F07.03: Staging y validación | Aprobado sandbox (PR #22) |
+| RF-07.04 | F07.04 | AT-F07.04: Confirmación transaccional | Candidato, CI pendiente |
 | RF-07.05 | F07.05 | AT-F07.05: Reconciliación y reversión | Pendiente |
 | RF-07.06 | F07.06 | AT-F07.06: Exportaciones y pruebas | Pendiente |
 
@@ -96,8 +96,8 @@ Aplicar casos transversales de [Testing Specification](../specifications/TESTING
 |---|---|---|---|---|
 | F07.01 | PR #20 / 9258c34 | CI #115/#116/#117 | Aprobado sandbox | Ingeniería |
 | F07.02 | PR #21 / 935bf27 | CI #118/#119/#120 | Aprobado sandbox | Ingeniería |
-| F07.03 | Candidato | Unitarias e integración HTTP/SQL | CI pendiente | Ingeniería |
-| F07.04 | — | — | No acreditado | Por asignar |
+| F07.03 | PR #22 / bfb2eb7 | CI #121/#122/#123 | Aprobado sandbox | Ingeniería |
+| F07.04 | Candidato | Unitarias e integración HTTP/SQL | CI pendiente | Ingeniería |
 | F07.05 | — | — | No acreditado | Por asignar |
 | F07.06 | — | — | No acreditado | Por asignar |
 

@@ -1,3 +1,4 @@
+import { confirmImport, readOutcome } from "./import-confirm.mjs";
 import { stageImport, readStage } from "./import-stages.mjs";
 import {
   importReceipt,
@@ -237,6 +238,10 @@ export function createSecurityStore(pool) {
   }
   return {
     login,
+    confirmImport: (cookie, id, operation, input) =>
+      session(cookie, (c, a) => confirmImport(c, a, id, operation, input)),
+    readOutcome: (cookie, id) =>
+      session(cookie, (c, a) => readOutcome(c, a, id)),
     stageImport: (cookie, id, sha, options, source) =>
       session(cookie, (c, a) => stageImport(c, a, id, sha, options, source)),
     readStage: (cookie, id, report = false) =>

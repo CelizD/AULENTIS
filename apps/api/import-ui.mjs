@@ -60,8 +60,25 @@ $("import-stage").addEventListener("click",()=>run(async()=>{
  const strategy=$("import-strategy").value;
  if(!strategy)throw new Error("Selecciona explícitamente la estrategia de duplicados");
  const data=await upload("/api/v1/imports/"+receipt.id+"/stage",{"x-stage-options":JSON.stringify({mappingVersion:analysis.version,naturalKeys,strategy})});
+ $("import-stage-id").value=data.id;
+ $("import-stage-hash").value=data.stage_hash;
  show(data);
 }));
+$("import-load-stage").addEventListener("click",()=>run(async()=>{
+ const id=$("import-stage-id").value.trim();if(!/^[a-f0-9-]{36}$/.test(id))throw new Error("ID de lote inválido");
+ const data=await request("/api/v1/import-stages/"+id);$("import-stage-hash").value=data.stage_hash;show(data);
+}));
+$("import-result").addEventListener("click",()=>run(async()=>{
+ const id=$("import-stage-id").value.trim();if(!/^[a-f0-9-]{36}$/.test(id))throw new Error("ID de lote inválido");
+ show(await request("/api/v1/import-stages/"+id+"/result"));
+}));
+for(const action of ["commit","cancel"])$("import-"+action).addEventListener("click",()=>run(async()=>{
+ const id=$("import-stage-id").value.trim(),stageHash=$("import-stage-hash").value;
+ if(!/^[a-f0-9-]{36}$/.test(id)||!/^[a-f0-9]{64}$/.test(stageHash))throw new Error("Carga el lote primero");
+ if(!window.confirm(action==="commit"?"Confirmar todos los registros del lote en Studio? Esta operación escribe datos.":"Cancelar definitivamente este lote?"))return;
+ show(await request("/api/v1/import-stages/"+id+"/"+action,{method:"POST",headers:{"content-type":"application/json","x-context-binding":$("import-binding").value},body:JSON.stringify({stageHash,idempotencyKey:id})}));
+}));
+$("import-stage-id").addEventListener("input",()=>{$("import-stage-hash").value="";});
 for(const action of ["preview","mapping"])$("import-"+action).addEventListener("click",()=>run(async()=>{
  if(!revision)throw new Error("Selecciona campos primero");
  const data=await upload("/api/v1/imports/"+receipt.id+"/"+action,{"x-import-mapping":JSON.stringify(mapping())});
@@ -86,7 +103,7 @@ export function renderImports(binding, entities) {
         })[c] ?? "",
     );
   return (
-    '<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Importaciones</title></head><main><h1>Importaciones Excel y CSV</h1><p>Analiza y configura el mapeo. No se crean registros.</p><input type="hidden" id="import-binding" value="' +
+    '<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Importaciones</title></head><main><h1>Importaciones Excel y CSV</h1><p>Analiza, valida y confirma explícitamente los lotes.</p><input type="hidden" id="import-binding" value="' +
     escape(binding) +
     '"><label>Archivo <input id="import-file" type="file" accept=".xlsx,.csv"></label><button id="import-upload">Cargar y analizar</button><label>Hoja <select id="import-sheet"></select></label><label>Fila de encabezados <input id="import-header" type="number" min="1" max="2001" value="1"></label><button id="import-inspect">Analizar selección</button><label>Entidad Studio <select id="import-entity">' +
     entities
@@ -99,7 +116,7 @@ export function renderImports(binding, entities) {
           "</option>",
       )
       .join("") +
-    '</select></label><button id="import-fields">Seleccionar campos</button><section id="import-columns"></section><button id="import-preview">Vista previa de mapeo</button><button id="import-mapping">Guardar versión</button><button id="import-history">Historial de versiones</button><h2>Validar lote temporal</h2><p>Se utiliza la última versión guardada, no los cambios sin guardar. No modifica Studio.</p><label>Claves naturales obligatorias (separadas por coma)<input id="import-natural-keys" type="text" maxlength="259" placeholder="codigo"></label><label>Estrategia de duplicados<select id="import-strategy"><option value="">Selecciona</option><option value="reject">Rechazar</option><option value="update">Proponer reemplazo completo (no ejecutar)</option></select></label><button id="import-stage">Validar y preparar lote</button><section id="import-output" role="status" tabindex="0" class="studio-table"></section><script>' +
+    '</select></label><button id="import-fields">Seleccionar campos</button><section id="import-columns"></section><button id="import-preview">Vista previa de mapeo</button><button id="import-mapping">Guardar versión</button><button id="import-history">Historial de versiones</button><h2>Validar lote temporal</h2><p>Se utiliza la última versión guardada, no los cambios sin guardar. No modifica Studio.</p><label>Claves naturales obligatorias (separadas por coma)<input id="import-natural-keys" type="text" maxlength="259" placeholder="codigo"></label><label>Estrategia de duplicados<select id="import-strategy"><option value="">Selecciona</option><option value="reject">Rechazar</option><option value="update">Proponer reemplazo completo (no ejecutar)</option></select></label><button id="import-stage">Validar y preparar lote</button><h2>Confirmación del lote</h2><p>Solo lotes sin errores y de hasta 100 filas. La confirmación escribe todo o nada.</p><label>ID del lote<input id="import-stage-id" maxlength="36"></label><input id="import-stage-hash" type="hidden"><button id="import-load-stage">Consultar lote</button><button id="import-commit">Confirmar importación</button><button id="import-cancel">Cancelar lote</button><button id="import-result">Consultar resultado</button><section id="import-output" role="status" tabindex="0" class="studio-table"></section><script>' +
     script +
     "</script></main></html>"
   );

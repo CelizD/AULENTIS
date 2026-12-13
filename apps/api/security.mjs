@@ -774,6 +774,31 @@ export function securityHandler(
         );
         return true;
       }
+      const confirmRoute =
+        /^\/api\/v1\/import-stages\/([a-f0-9-]{36})\/(commit|cancel|result)$/.exec(
+          url.pathname,
+        );
+      if (confirmRoute) {
+        if (url.search) throw bad();
+        if (confirmRoute[2] === "result" && req.method === "GET")
+          send(200, await store.readOutcome(session, confirmRoute[1]));
+        else if (req.method === "POST" && confirmRoute[2] !== "result") {
+          if (req.headers["x-context-binding"] !== hash(session))
+            throw new SecurityError(409, "STALE_CONTEXT");
+          if (req.headers["content-type"]?.split(";")[0] !== "application/json")
+            throw bad();
+          send(
+            200,
+            await store.confirmImport(
+              session,
+              confirmRoute[1],
+              confirmRoute[2],
+              await body(req, 1024),
+            ),
+          );
+        } else throw bad();
+        return true;
+      }
       const stageRead =
         /^\/api\/v1\/import-stages\/([a-f0-9-]{36})(?:\/(errors))?$/.exec(
           url.pathname,
