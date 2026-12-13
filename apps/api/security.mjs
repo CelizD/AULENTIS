@@ -1,3 +1,4 @@
+import { renderExports, renderExportJob } from "./export-ui.mjs";
 import { stageOptions, savedMapping, prepareStage } from "./import-staging.mjs";
 import { analyzeWorkbook, parseMapping } from "./import-mapping.mjs";
 import { renderImports, importScriptHash } from "./import-ui.mjs";
@@ -687,6 +688,131 @@ export function securityHandler(
         return true;
       }
       const session = cookie(req, sessionName);
+      if (
+        url.pathname === "/auth/exports" ||
+        url.pathname === "/api/v1/exports"
+      ) {
+        const html = url.pathname === "/auth/exports";
+        if (req.method === "GET" && html) {
+          if (
+            [...url.searchParams.keys()].some((k) => k !== "entity") ||
+            url.searchParams.getAll("entity").length > 1
+          )
+            throw bad();
+          const selected = url.searchParams.get("entity");
+          const catalog = await store.exportCatalog(session, selected);
+          const context = await store.context(session);
+          res.writeHead(200, {
+            ...headers,
+            "content-type": "text/html; charset=utf-8",
+          });
+          res.end(
+            institutionalShell(
+              renderExports(catalog, hash(session), selected),
+              context,
+              url.pathname,
+            ),
+          );
+        } else if (req.method === "POST" && !url.search) {
+          const form = await body(req, 8192);
+          let input = form;
+          if (html) {
+            if (form.context_binding !== hash(session))
+              throw new SecurityError(409, "STALE_CONTEXT");
+            if (
+              Object.keys(form).some(
+                (k) =>
+                  ![
+                    "context_binding",
+                    "entityId",
+                    "idempotencyKey",
+                    "format",
+                    "locale",
+                    "q",
+                    "field",
+                    "value",
+                  ].includes(k),
+              )
+            )
+              throw bad();
+            input = {
+              entityId: form.entityId,
+              idempotencyKey: form.idempotencyKey,
+              format: form.format,
+              locale: form.locale,
+              filter: { q: form.q, field: form.field, value: form.value },
+            };
+          } else {
+            if (req.headers["x-context-binding"] !== hash(session))
+              throw new SecurityError(409, "STALE_CONTEXT");
+            if (
+              req.headers["content-type"]?.split(";")[0] !== "application/json"
+            )
+              throw bad();
+          }
+          const job = await store.enqueueExport(session, input);
+          if (html) redirect("/auth/exports/" + job.id, []);
+          else send(202, job);
+        } else throw bad();
+        return true;
+      }
+      const exportRoute =
+        /^\/(api\/v1|auth)\/exports\/([a-f0-9-]{36})(?:\/(download))?$/.exec(
+          url.pathname,
+        );
+      if (exportRoute) {
+        const [, prefix, id, action] = exportRoute;
+        const html = prefix === "auth";
+        if (url.search) throw bad();
+        if (req.method === "GET" && !action) {
+          const job = await store.exportStatus(session, id);
+          if (html) {
+            const context = await store.context(session);
+            res.writeHead(200, {
+              ...headers,
+              "content-type": "text/html; charset=utf-8",
+            });
+            res.end(
+              institutionalShell(
+                renderExportJob(job, hash(session)),
+                context,
+                "/auth/exports",
+              ),
+            );
+          } else send(200, job);
+        } else if (req.method === "POST" && action === "download") {
+          const data = await body(req, 1024);
+          if (html) {
+            if (data.context_binding !== hash(session))
+              throw new SecurityError(409, "STALE_CONTEXT");
+            if (Object.keys(data).some((k) => k !== "context_binding"))
+              throw bad();
+          } else {
+            if (req.headers["x-context-binding"] !== hash(session))
+              throw new SecurityError(409, "STALE_CONTEXT");
+            if (
+              req.headers["content-type"]?.split(";")[0] !==
+                "application/json" ||
+              Object.keys(data).length
+            )
+              throw bad();
+          }
+          const file = await store.downloadExport(session, id, requestId);
+          res.writeHead(200, {
+            ...headers,
+            "content-type":
+              file.format === "csv"
+                ? "text/csv; charset=utf-8"
+                : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "content-disposition":
+              'attachment; filename="aulentis-export.' + file.format + '"',
+            "content-length": file.artifact.length,
+            "x-content-sha256": file.sha256,
+          });
+          res.end(file.artifact);
+        } else throw bad();
+        return true;
+      }
       if (req.method === "POST" && url.pathname === "/api/v1/imports") {
         authorize(await store.me(session), "studio.manage", true);
         if (

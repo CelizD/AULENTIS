@@ -51,8 +51,8 @@ Matriz de especificación y aceptación, no reporte de pruebas ejecutadas. RF id
 | RF-07.02 | [F07.02](F07-data-excel.md) | Análisis y mapeo | BR-14, BR-15, BR-16 | AT-F07.02 | Aprobado sandbox PR #21 |
 | RF-07.03 | [F07.03](F07-data-excel.md) | Staging y validación | BR-14, BR-15, BR-16 | AT-F07.03 | Aprobado sandbox PR #22 |
 | RF-07.04 | [F07.04](F07-data-excel.md) | Confirmación transaccional | BR-14, BR-15, BR-16 | AT-F07.04 | Aprobado sandbox PR #23 |
-| RF-07.05 | [F07.05](F07-data-excel.md) | Reconciliación y reversión | BR-14, BR-15, BR-16 | AT-F07.05 | Candidato, CI pendiente |
-| RF-07.06 | [F07.06](F07-data-excel.md) | Exportaciones y pruebas | BR-14, BR-15, BR-16 | AT-F07.06 | No acreditado |
+| RF-07.05 | [F07.05](F07-data-excel.md) | Reconciliación y reversión | BR-14, BR-15, BR-16 | AT-F07.05 | Aprobado sandbox PR #24 |
+| RF-07.06 | [F07.06](F07-data-excel.md) | Exportaciones y pruebas | BR-14, BR-15, BR-16 | AT-F07.06 | Candidato local issue #25, CI pendiente |
 | RF-08.01 | [F08.01](F08-formula-engine.md) | Lenguaje y tipos | BR-17, BR-18 | AT-F08.01 | No acreditado |
 | RF-08.02 | [F08.02](F08-formula-engine.md) | Dinero y precisión | BR-17, BR-18 | AT-F08.02 | No acreditado |
 | RF-08.03 | [F08.03](F08-formula-engine.md) | Dependencias | BR-17, BR-18 | AT-F08.03 | No acreditado |

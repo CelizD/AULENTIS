@@ -59,7 +59,33 @@ export interface InstitutionalContext {
   role: string;
   mfa: boolean;
 }
+export interface ExportJob {
+  id: string;
+  entity_id: string;
+  schema_revision: number;
+  format: "csv" | "xlsx";
+  locale: "es-MX" | "en-US";
+  fields: string[];
+  row_count: number;
+  state: "queued" | "ready" | "failed" | "expired";
+  error_code: string | null;
+  created_at: Date;
+  expires_at: Date;
+  artifact_hash: string | null;
+}
 export interface SecurityStore {
+  exportCatalog(
+    cookie: string,
+    selected: string | null,
+  ): Promise<{ entity_id: string; name: string }[]>;
+  enqueueExport(cookie: string, input: unknown): Promise<ExportJob>;
+  exportStatus(cookie: string, id: string): Promise<ExportJob>;
+  downloadExport(
+    cookie: string,
+    id: string,
+    requestId: string,
+  ): Promise<{ format: "csv" | "xlsx"; artifact: Buffer; sha256: string }>;
+
   confirmImport(
     cookie: string,
     id: string,

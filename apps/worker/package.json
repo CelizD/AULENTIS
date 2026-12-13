@@ -8,6 +8,8 @@
   },
   "dependencies": {
     "@aulentis/runtime": "workspace:*",
-    "@aulentis/contracts": "workspace:*"
+    "@aulentis/contracts": "workspace:*",
+    "@aulentis/database": "workspace:*",
+    "exceljs": "4.4.0"
   }
 }

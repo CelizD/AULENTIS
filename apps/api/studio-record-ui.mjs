@@ -196,7 +196,9 @@ export function renderRecordList(path, data, query, binding) {
           "?" +
           new URLSearchParams({ ...query, export: "1" }),
       ) +
-      '">Exportar esta página (JSON)</a></p>'
+      '">Exportar esta página (JSON)</a></p><p><a href="/auth/exports?entity=' +
+      escape(data.schema.entityId) +
+      '">Exportar CSV o Excel</a></p>'
     : "";
   return document(
     data.schema.name,
