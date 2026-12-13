@@ -1,9 +1,9 @@
 # F08 — Motor de fórmulas y reglas de cálculo
 
-**AULENTIS · Plan de implementación v1.0 · Estado:** propuesta técnica; fase no cerrada.  
+**AULENTIS · Plan de implementación v1.0 · Estado:** F08.01 candidato local; fase no cerrada.
 **Base de referencia:** [Master Specification](../MASTER_SPECIFICATION.md), [Roadmap](../ROADMAP.md), [Arquitectura](../ARCHITECTURE.md), [Seguridad](../SECURITY.md).  
 **Dependencias:** F06, F07.  
-**Situación comprobada / alcance actual:** Existe parseMoney y multiplyMoney básico; no hay AST ni fórmulas persistentes.
+**Situación comprobada / alcance actual:** Existe parseMoney/multiplyMoney básico; F08.01 propone DSL v1, AST tipado y validación estática sin ejecución ni fórmulas persistentes.
 
 ## 01. Objetivo y alcance
 Ejecutar cálculos reproducibles y explicables equivalentes a las reglas aprobadas en las hojas de cálculo.
@@ -30,7 +30,7 @@ Los identificadores F08.01–F08.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Definir AST con literales, referencias, aritmética, comparación, IF, SUM/ROUND y funciones permitidas; gramática y límites.
 - **Entregable:** Especificación y parser/validador.
 - **AT-F08.01:** Operador no permitido, referencia desconocida y AST profundo se rechazan.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** [issue #27](https://github.com/CelizD/AULENTIS/issues/27), [DSL v1](../specifications/FORMULA_LANGUAGE_V1.md), packages/domain/formula.mjs y .d.mts, tests/formula.test.mjs y tests/formula-contract.typecheck.mts; candidato local, CI pendiente.
 
 ### F08.02 — Dinero y precisión
 - **RF-08.02 / prioridad:** Must.
@@ -70,7 +70,7 @@ Los identificadores F08.01–F08.06 son estables. Cada bloque requiere cambio re
 ## 05. Casos de prueba y trazabilidad
 | Requisito | Bloque | Caso | Resultado |
 |---|---|---|---|
-| RF-08.01 | F08.01 | AT-F08.01: Lenguaje y tipos | Pendiente |
+| RF-08.01 | F08.01 | AT-F08.01: Lenguaje y tipos | Candidato local, CI pendiente |
 | RF-08.02 | F08.02 | AT-F08.02: Dinero y precisión | Pendiente |
 | RF-08.03 | F08.03 | AT-F08.03: Dependencias | Pendiente |
 | RF-08.04 | F08.04 | AT-F08.04: Evaluación y errores | Pendiente |
@@ -94,7 +94,7 @@ Aplicar casos transversales de [Testing Specification](../specifications/TESTING
 ## 08. Registro de evidencias
 | Bloque | PR / SHA | Pruebas | Estado | Responsable |
 |---|---|---|---|---|
-| F08.01 | — | — | No acreditado | Por asignar |
+| F08.01 | Issue #27 / candidato | Unitarias AT-F08.01 y contrato TypeScript | CI pendiente | Ingeniería |
 | F08.02 | — | — | No acreditado | Por asignar |
 | F08.03 | — | — | No acreditado | Por asignar |
 | F08.04 | — | — | No acreditado | Por asignar |

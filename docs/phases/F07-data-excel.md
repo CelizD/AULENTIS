@@ -3,7 +3,7 @@
 **AULENTIS · Plan de implementación v1.0 · Estado:** candidato técnico sandbox; fase no cerrada.
 **Base de referencia:** [Master Specification](../MASTER_SPECIFICATION.md), [Roadmap](../ROADMAP.md), [Arquitectura](../ARCHITECTURE.md), [Seguridad](../SECURITY.md).  
 **Dependencias:** F06.  
-**Situación comprobada / alcance actual:** F07.01–05 integrados en main con CI verde; F07.06 candidato con cola durable de exportación, descargas auditadas y prueba Excel→Studio. No producción.
+**Situación comprobada / alcance actual:** F07.01–06 integrados en main; CI #132/#133/#134 aprobados, cola durable de exportación, descargas auditadas y prueba Excel→Studio. No producción; [acta candidata](../progress/F07_CLOSURE_CANDIDATE.md).
 
 ## 01. Objetivo y alcance
 Migrar hojas de cálculo a datos validados, trazables y reconciliados sin ejecutar contenido activo.
@@ -65,7 +65,7 @@ Los identificadores F07.01–F07.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** CSV/XLSX con filtros autorizados, límites, formatos locales explícitos, escapado de fórmulas y descargas auditadas.
 - **Entregable:** Export worker, fixtures válidos/invalidos y E2E Excel→Studio.
 - **AT-F07.06:** AT-X04: reintento idempotente, exportación sin datos ajenos ni fórmulas ejecutables.
-- **Evidencia:** [Issue #25](https://github.com/CelizD/AULENTIS/issues/25), SQL 022, API /api/v1/exports, UI /auth/exports, worker opt-in; tests/secure-exports.test.mjs y apps/api/tests/secure-exports.integration.mjs (AT-X04). Candidato sandbox, CI y revisión de cierre pendientes.
+- **Evidencia:** [Issue #25](https://github.com/CelizD/AULENTIS/issues/25), SQL 022, API /api/v1/exports, UI /auth/exports, worker opt-in; tests/secure-exports.test.mjs y apps/api/tests/secure-exports.integration.mjs (AT-X04). PR #26 integrado a main c9fc5fa, CI #132/#133/#134 aprobados sandbox. Cierre formal sujeto al acta.
 
 ## 05. Casos de prueba y trazabilidad
 | Requisito | Bloque | Caso | Resultado |
@@ -75,7 +75,7 @@ Los identificadores F07.01–F07.06 son estables. Cada bloque requiere cambio re
 | RF-07.03 | F07.03 | AT-F07.03: Staging y validación | Aprobado sandbox (PR #22) |
 | RF-07.04 | F07.04 | AT-F07.04: Confirmación transaccional | Aprobado sandbox (PR #23) |
 | RF-07.05 | F07.05 | AT-F07.05: Reconciliación y reversión | Aprobado sandbox (PR #24) |
-| RF-07.06 | F07.06 | AT-F07.06: Exportaciones y pruebas | Candidato local, CI pendiente |
+| RF-07.06 | F07.06 | AT-F07.06: Exportaciones y pruebas | Aprobado sandbox (PR #26) |
 
 Aplicar casos transversales de [Testing Specification](../specifications/TESTING_SPECIFICATION.md) según el dominio y las puertas comunes de [Release gates](../specifications/RELEASE_GATES.md). Las unitarias del prototipo no acreditan escenarios de integración, concurrencia, aislamiento ni piloto.
 
@@ -99,6 +99,6 @@ Aplicar casos transversales de [Testing Specification](../specifications/TESTING
 | F07.03 | PR #22 / bfb2eb7 | CI #121/#122/#123 | Aprobado sandbox | Ingeniería |
 | F07.04 | PR #23 / 0162003 | CI #127/#128 | Aprobado sandbox | Ingeniería |
 | F07.05 | PR #24 / 5763ad4 | CI #129/#130/#131 | Aprobado sandbox | Ingeniería |
-| F07.06 | Issue #25 / candidato | Unitarias e integración HTTP/SQL Excel→Studio→exportación | CI pendiente | Ingeniería |
+| F07.06 | PR #26 / c9fc5fa | CI #132/#133/#134, HTTP/SQL Excel→Studio→exportación | Aprobado sandbox | Ingeniería |
 
 No marcar una fase cerrada por la presencia de esta especificación. El código existente debe auditarse contra estos criterios antes de reclasificar cualquier bloque.
