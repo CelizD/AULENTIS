@@ -200,8 +200,16 @@ export interface WorkflowRunReceipt extends WorkflowRunState {
   schemaRevision?: number;
   replayed?: boolean;
 }
-export interface WorkflowRunDetail extends WorkflowRunReceipt {
-  history: WorkflowRunState[];
+/** Admin-only durable source references; absent for requesters. */
+export interface WorkflowRunCause {
+  decision_id?: string | null;
+  action_job_id?: string | null;
+  deadline_task_id?: string | null;
+}
+export interface WorkflowRunDetail
+  extends WorkflowRunReceipt, WorkflowRunCause {
+  initiatorSubject?: string;
+  history: (WorkflowRunState & WorkflowRunCause)[];
   decisions: {
     node_id: string;
     outcome: "approve" | "reject" | "complete";

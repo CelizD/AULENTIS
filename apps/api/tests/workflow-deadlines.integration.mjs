@@ -391,6 +391,8 @@ test("AT-F09.05: SLA snapshots, temporal delegation, revocation, expiry, escalat
     } finally {
       raw.release();
     }
+    // Leave no pending fixture for the following integrated worker suite.
+    await ok(await decide(stable, original.token), 201);
   } finally {
     await new Promise((resolve) => server.close(resolve));
     await pool.end();
