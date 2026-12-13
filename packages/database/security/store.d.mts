@@ -1,3 +1,5 @@
+import type { WorkflowDraft } from "../../domain/workflow.mjs";
+import type { FormulaField } from "../../domain/formula.mjs";
 export function secret(): string;
 export function hash(value: string): string;
 export function validTenant(value: unknown): value is string;
@@ -135,7 +137,45 @@ export interface FormulaJob {
     } | null;
   };
 }
+export interface WorkflowVersion {
+  workflow_id: string;
+  revision: number;
+  entity_id: string;
+  schema_revision: number;
+  state: "draft" | "published";
+  snapshot: WorkflowDraft;
+  created_at: string;
+}
+export interface WorkflowDetail {
+  latest: WorkflowVersion;
+  history: Pick<
+    WorkflowVersion,
+    "revision" | "state" | "schema_revision" | "created_at"
+  >[];
+  fields: FormulaField[];
+  currentSchemaRevision: number | null;
+  validation: { valid: boolean; code: string | null; nodeId: string | null };
+}
 export interface SecurityStore {
+  workflowList(cookie: string): Promise<{
+    items: (Omit<WorkflowVersion, "snapshot"> & { name: string })[];
+  }>;
+  workflowDetail(cookie: string, id: string): Promise<WorkflowDetail>;
+  workflowVersion(
+    cookie: string,
+    id: string,
+    revision: number,
+  ): Promise<WorkflowVersion>;
+  saveWorkflow(
+    cookie: string,
+    id: string,
+    input: unknown,
+  ): Promise<WorkflowVersion>;
+  publishWorkflow(
+    cookie: string,
+    id: string,
+    input: unknown,
+  ): Promise<WorkflowVersion>;
   formulaCatalog(cookie: string, entity: string): Promise<FormulaCatalog>;
   formulaHistory(
     cookie: string,

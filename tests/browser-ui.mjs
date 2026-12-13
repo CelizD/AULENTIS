@@ -8,6 +8,7 @@ import { createServer } from "node:net";
 import { createServer as createHttpServer } from "node:http";
 import { institutionalShell, institutionStyleHash } from "../apps/api/institution-shell.mjs";
 import { renderDashboard } from "../apps/api/admin.mjs";
+import { renderWorkflowEditor, workflowScriptHash } from "../apps/api/workflow-ui.mjs";
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function until(fn, message, timeout = 30000) {
@@ -331,7 +332,22 @@ try {
   // Render the same authenticated shell template with fictional context; actual
   // authenticated permission enforcement is tested separately by test:db.
   const fixture = {institution:{id:"demo",name:"AULENTIS Institución de demostración"},campuses:[{id:"a",name:"Campus Centro"},{id:"b",name:"Campus Norte"}],campus_id:"a",role:"admin",mfa:true};
-  shellServer = createHttpServer((req,res)=>{res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'none'; style-src "+institutionStyleHash+"; form-action 'self'; base-uri 'none'"});res.end(institutionalShell(renderDashboard(fixture,"synthetic"),fixture,"/auth/context"));});
+  const flowId="00000000-0000-4000-8000-000000000099";
+  const flowDraft={contractVersion:1,entityId:"00000000-0000-4000-8000-000000000001",schemaRevision:2,name:"Flujo de prueba",nodes:[{id:"inicio",type:"start",label:"Inicio",config:{}},{id:"fin",type:"end",label:"Fin <img src=x onerror=alert(1)>",config:{}}],edges:[{from:"inicio",to:"fin",route:"next"}]};
+  const flowVersion={workflow_id:flowId,revision:1,entity_id:flowDraft.entityId,schema_revision:2,state:"draft",snapshot:flowDraft,created_at:""};
+  const flowDetail={latest:flowVersion,history:[flowVersion],fields:[],currentSchemaRevision:2,validation:{valid:true,code:null,nodeId:null}};
+  let capturedWorkflow=null;
+  shellServer = createHttpServer(async(req,res)=>{
+    if(req.method==="POST"&&req.url==="/auth/workflows/"+flowId+"/draft"){
+      let body="";for await(const part of req)body+=part;
+      capturedWorkflow=JSON.parse(new URLSearchParams(body).get("payload"));
+      res.writeHead(200,{"Content-Type":"text/plain"});res.end("Synthetic draft received");return;
+    }
+    const flow=req.url==="/auth/workflows/"+flowId;
+    res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'none'; style-src "+institutionStyleHash+"; form-action 'self'; base-uri 'none'"+(flow?"; script-src "+workflowScriptHash:"")});
+    const html=flow?renderWorkflowEditor(flowId,flowDraft,1,"synthetic",flowDetail,[]):renderDashboard(fixture,"synthetic");
+    res.end(institutionalShell(html,fixture,flow?"/auth/workflows":"/auth/context","","es-MX",flow));
+  });
   await new Promise(resolve=>shellServer.listen(0,"127.0.0.1",resolve));
   await cdp("Page.navigate",{url:"http://127.0.0.1:"+shellServer.address().port+"/auth/context"});
   await check("document.querySelector('.shell-context')?.textContent.includes('Campus Centro')","Institution context missing");
@@ -363,6 +379,42 @@ try {
   await check("document.activeElement.id==='institution-main'","Institution skip focus failed");
   console.log("AT-F05.04 PASS: authenticated shell template responsive and CSP styling applied");
   await auditNames("institution@360");
+  // AT-F09.01: actual visual editor script under its exact CSP hash, no backend mock
+  // claiming authorization; persisted API behavior is verified by the PostgreSQL test.
+  await cdp("Emulation.setEmulatedMedia",{features:[]});
+  await cdp("Page.navigate",{url:"http://127.0.0.1:"+shellServer.address().port+"/auth/workflows/"+flowId});
+  await check("document.querySelector('#workflow-editor')?.hidden===false","Workflow editor did not initialize under CSP");
+  await check("document.querySelectorAll('#workflow-diagram rect').length===2 && document.querySelectorAll('#workflow-nodes img').length===0","Diagram nodes or safe rendering failed");
+  await check("!document.querySelector('#workflow-publish-button').disabled","Valid saved draft should be publishable");
+  await evaluate("document.querySelector('#workflow-node-id').focus()");
+  await cdp("Input.insertText",{text:"revision"});
+  await evaluate("document.querySelector('#workflow-node-label').focus()");
+  await cdp("Input.insertText",{text:"Revisión"});
+  await setStudioSelect("#workflow-node-type","approval");
+  await check("document.querySelector('#workflow-setting').value==='reviewer'","Approval role missing");
+  await evaluate("document.querySelector('#workflow-node-submit').focus()");
+  await key("Enter","Enter",13);
+  await check("document.querySelectorAll('#workflow-diagram rect').length===3 && document.querySelector('#workflow-publish-button').disabled","Adding node should invalidate unsaved publication");
+  await evaluate("document.querySelector('#workflow-edges button').click()");
+  await setStudioSelect("#workflow-edge-from","inicio");await setStudioSelect("#workflow-edge-to","revision");
+  await click("#workflow-edge-form button");
+  await setStudioSelect("#workflow-edge-from","revision");await setStudioSelect("#workflow-edge-route","approve");await setStudioSelect("#workflow-edge-to","fin");await click("#workflow-edge-form button");
+  await setStudioSelect("#workflow-edge-route","reject");await click("#workflow-edge-form button");
+  await check("document.querySelectorAll('#workflow-edges li').length===3 && document.querySelectorAll('#workflow-diagram .workflow-line').length===3","Visual routes not reflected");
+  for(const width of [360,768,1280]){
+    await cdp("Emulation.setDeviceMetricsOverride",{width,height:820,deviceScaleFactor:1,mobile:false});
+    await check("document.documentElement.scrollWidth<=innerWidth+1","Workflow editor reflow overflow "+width);
+    await auditNames("workflow@"+width);
+  }
+  await screenshot("workflow-editor-desktop");
+  await cdp("Emulation.setDeviceMetricsOverride",{width:360,height:820,deviceScaleFactor:1,mobile:false});
+  await screenshot("workflow-editor-mobile");
+  await click("#workflow-save-button");
+  await until(()=>capturedWorkflow,"Editor did not submit draft");
+  assert.equal(capturedWorkflow.expectedRevision,1);
+  assert.equal(capturedWorkflow.draft.nodes.find(n=>n.id==="revision").config.separation,true);
+  assert.equal(capturedWorkflow.draft.edges.length,3);
+  console.log("AT-F09.01 PASS: CSP-bound visual editor, keyboard action, inert user labels, routes, responsive layout and draft submission");
   writeFileSync(join(captureDir,"accessibility-audit.json"), JSON.stringify({scope:"Synthetic browser accessibility tree; not a screen-reader certification",checks:axEvidence},null,2));
   console.log("AT-F05.06 PASS: named controls, main landmarks, unique IDs and screenshots");
 

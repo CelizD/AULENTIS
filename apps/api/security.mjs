@@ -1,3 +1,10 @@
+import { randomUUID } from "node:crypto";
+import {
+  renderWorkflowList,
+  renderWorkflowEditor,
+  renderWorkflowVersion,
+  workflowScriptHash,
+} from "./workflow-ui.mjs";
 import {
   renderFormulaLanding,
   renderFormulaCatalog,
@@ -16,7 +23,7 @@ import {
 } from "./studio-record-ui.mjs";
 import {
   institutionStyleHash,
-  institutionalShell,
+  institutionalShell as renderInstitutionalShell,
 } from "./institution-shell.mjs";
 import {
   contextField,
@@ -484,6 +491,22 @@ export function securityHandler(
   store,
   provider = createProvider(settings),
 ) {
+  /** @param {string} content @param {import("@aulentis/database/security/store.mjs").InstitutionalContext} context @param {string} current @param {string} [query] @param {string} [locale] */
+  const institutionalShell = (
+    content,
+    context,
+    current,
+    query = "",
+    locale = "es-MX",
+  ) =>
+    renderInstitutionalShell(
+      content,
+      context,
+      current,
+      query,
+      locale,
+      settings.synthetic === true,
+    );
   const attemptName = settings.synthetic ? "aul-attempt" : "__Host-aul-attempt";
   const sessionName = settings.synthetic ? "aul-session" : "__Host-aul-session";
   const ttl = 300000;
@@ -694,6 +717,159 @@ export function securityHandler(
         return true;
       }
       const session = cookie(req, sessionName);
+      // F09.01: design-time only, explicitly restricted to the synthetic server.
+      if (
+        url.pathname === "/auth/workflows" ||
+        url.pathname.startsWith("/auth/workflows/") ||
+        url.pathname === "/api/v1/workflows" ||
+        url.pathname.startsWith("/api/v1/workflows/")
+      ) {
+        if (settings.synthetic !== true)
+          throw new SecurityError(404, "NOT_FOUND");
+        authorize(await store.me(session), "studio.manage", true);
+        const html = url.pathname.startsWith("/auth/workflows");
+        const page = (
+          /** @type {string} */ content,
+          /** @type {import("@aulentis/database/security/store.mjs").InstitutionalContext} */ context,
+          interactive = false,
+        ) => {
+          res.writeHead(200, {
+            ...headers,
+            "content-type": "text/html; charset=utf-8",
+            ...(interactive
+              ? {
+                  "content-security-policy":
+                    headers["content-security-policy"] +
+                    "; script-src " +
+                    workflowScriptHash,
+                }
+              : {}),
+          });
+          res.end(institutionalShell(content, context, "/auth/workflows"));
+        };
+        const listing =
+          url.pathname === "/auth/workflows" ||
+          url.pathname === "/api/v1/workflows";
+        if (listing && req.method === "GET" && !url.search) {
+          const list = await store.workflowList(session);
+          if (html)
+            page(
+              renderWorkflowList(
+                list,
+                await store.exportCatalog(session, null),
+              ),
+              await store.context(session),
+            );
+          else send(200, list);
+          return true;
+        }
+        if (url.pathname === "/auth/workflows/new" && req.method === "GET") {
+          const entity = url.searchParams.get("entity");
+          if (
+            !validTenant(entity) ||
+            url.searchParams.getAll("entity").length !== 1 ||
+            [...url.searchParams.keys()].some((k) => k !== "entity")
+          )
+            throw bad();
+          const catalog = await store.formulaCatalog(session, entity);
+          page(
+            renderWorkflowEditor(
+              randomUUID(),
+              {
+                contractVersion: 1,
+                entityId: catalog.entity_id,
+                schemaRevision: catalog.schema_revision,
+                name: "Nuevo flujo",
+                nodes: [
+                  { id: "inicio", type: "start", label: "Inicio", config: {} },
+                  { id: "fin", type: "end", label: "Fin", config: {} },
+                ],
+                edges: [{ from: "inicio", to: "fin", route: "next" }],
+              },
+              0,
+              hash(session),
+              null,
+              catalog.fields,
+            ),
+            await store.context(session),
+            true,
+          );
+          return true;
+        }
+        const route =
+          /^\/(?:api\/v1|auth)\/workflows\/([a-f0-9-]{36})(?:\/(draft|publish|versions\/([1-9][0-9]{0,2})))?$/.exec(
+            url.pathname,
+          );
+        if (!route || url.search) throw bad();
+        const [, id, action, rev] = route;
+        if (req.method === "GET") {
+          if (rev) {
+            const version = await store.workflowVersion(
+              session,
+              id,
+              Number(rev),
+            );
+            if (html)
+              page(
+                renderWorkflowVersion(version),
+                await store.context(session),
+              );
+            else send(200, version);
+          } else if (!action) {
+            const detail = await store.workflowDetail(session, id);
+            if (html)
+              page(
+                renderWorkflowEditor(
+                  id,
+                  detail.latest.snapshot,
+                  detail.latest.revision,
+                  hash(session),
+                  detail,
+                  detail.fields,
+                ),
+                await store.context(session),
+                true,
+              );
+            else send(200, detail);
+          } else throw bad();
+          return true;
+        }
+        if (
+          req.method !== "POST" ||
+          !["draft", "publish"].includes(action ?? "")
+        )
+          throw bad();
+        const type = req.headers["content-type"]?.split(";")[0];
+        if (
+          type !==
+          (html ? "application/x-www-form-urlencoded" : "application/json")
+        )
+          throw bad();
+        const data = await body(req, 160000);
+        /** @type {unknown} */ let input = data;
+        if (html) {
+          if (data.context_binding !== hash(session))
+            throw new SecurityError(409, "STALE_CONTEXT");
+          if (
+            Object.keys(data).length !== 2 ||
+            typeof data.payload !== "string"
+          )
+            throw bad();
+          try {
+            input = JSON.parse(data.payload);
+          } catch {
+            throw bad();
+          }
+        } else if (req.headers["x-context-binding"] !== hash(session))
+          throw new SecurityError(409, "STALE_CONTEXT");
+        const result =
+          action === "draft"
+            ? await store.saveWorkflow(session, id, input)
+            : await store.publishWorkflow(session, id, input);
+        if (html) redirect("/auth/workflows/" + id, []);
+        else send(201, result);
+        return true;
+      }
       // Sandbox-only formula publication; all mutations use exact origin and session binding.
       if (
         url.pathname === "/auth/formulas" ||

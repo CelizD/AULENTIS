@@ -1,6 +1,6 @@
 # AULENTIS — Estado de implementación
 
-Referencia comprobada: main SHA b762121f7bd41006964bef0b93b20e25df7ee109, [CI main #140](https://github.com/CelizD/AULENTIS/actions/runs/49146676765) en ejecución; CI PR #138/#139 aprobados. Se trata de un prototipo local, no de una plataforma productiva. La ampliación v1.0 es documentación, no ejecución de fases. Estado de cada bloque: no acreditado hasta contrastar evidencia específica.
+Referencia comprobada: main SHA ac40e2d3f509b8e4815ec099910d2ac37b5bfda5, [CI main #154](https://github.com/CelizD/AULENTIS/actions/runs/49152180778) aprobado. Se trata de un prototipo local, no de una plataforma productiva. La ampliación v1.0 es documentación, no ejecución de fases. Estado de cada bloque: no acreditado hasta contrastar evidencia específica.
 
 | Fase | Estado | Observación |
 |---|---|---|
@@ -12,8 +12,8 @@ Referencia comprobada: main SHA b762121f7bd41006964bef0b93b20e25df7ee109, [CI ma
 | F05 | INTEGRADO A MAIN — cierre técnico | PR #15; CI previo 50/50, autorización expresa; [acta candidata y decisión](F05_CLOSURE_CANDIDATE.md); AT-X08 manual pendiente, no cierre integral ni producción |
 | F06 | CANDIDATO | F06.01–05 integrados (CI main #111); [acta F06.06](F06_CLOSURE_CANDIDATE.md), cierre sandbox condicionado a AT-X03 y CI de main |
 | F07 | INTEGRADO A MAIN — candidato cierre | [F07.01 ingesta segura, F07.02 análisis y mapeo](F07_DATA.md); F07.01–F07.06 integrados sandbox, [acta candidata](F07_CLOSURE_CANDIDATE.md), cierre formal pendiente |
-| F08 | EN DESARROLLO | [F08.01 DSL; F08.02 Money/Decimal; F08.03 grafo; F08.04 evaluador; F08.05 publicación y recálculo; F08.06 paridad](F08_FORMULA.md), PR #28 integrado con CI #137 aprobado; PR #30 integrado con CI #138/#139 aprobados; PR #32 integrado con CI #141/#142 aprobados; PR #34 integrado con CI #144/#145 aprobados; F08.05 integrado a main PR #36, CI #147/#148 aprobados; [F08.06 candidato sintético, aceptación institucional bloqueada](F08_CLOSURE_CANDIDATE.md) |
-| F09 | PARCIAL | Transiciones locales |
+| F08 | INTEGRADO A MAIN — candidato técnico | [F08.01 DSL; F08.02 Money/Decimal; F08.03 grafo; F08.04 evaluador; F08.05 publicación y recálculo; F08.06 paridad](F08_FORMULA.md), PR #28 integrado con CI #137 aprobado; PR #30 integrado con CI #138/#139 aprobados; PR #32 integrado con CI #141/#142 aprobados; PR #34 integrado con CI #144/#145 aprobados; F08.05 integrado PR #36 CI #147/#148/#151; PR #38 CI #152/#153/#154 aprobados; [F08.06 integrado, aceptación institucional bloqueada](F08_CLOSURE_CANDIDATE.md) |
+| F09 | EN DESARROLLO | [F09.01 modelo y editor visual](F09_FLOW.md), candidato issue #39; ejecución pendiente |
 | F10 | PLANIFICADO | Pendiente |
 | F11 | PARCIAL | Conteos locales |
 | F12 | PARCIAL | Plantillas locales |
@@ -38,5 +38,5 @@ Referencia comprobada: main SHA b762121f7bd41006964bef0b93b20e25df7ee109, [CI ma
 - .github/workflows/ci.yml: CI F01 exitoso; lockfile versionado. No acredita carga, seguridad, integración, E2E ni piloto.
 
 ## Siguiente orden
-* Cierre aprobado, efectivo con CI verde de main del PR #9. F08.06 es el bloque de implementación activo; F03.06 permanece abierto por dependencias transversales y aceptación. F00 institucional sigue pendiente hasta discovery autorizado; no se autoriza piloto ni datos reales.
+* Cierre aprobado, efectivo con CI verde de main del PR #9. F09.01 es el bloque de implementación activo; F03.06 permanece abierto por dependencias transversales y aceptación. F00 institucional sigue pendiente hasta discovery autorizado; no se autoriza piloto ni datos reales.
 
