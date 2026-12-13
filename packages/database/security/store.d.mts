@@ -60,6 +60,13 @@ export interface InstitutionalContext {
   mfa: boolean;
 }
 export interface SecurityStore {
+  confirmImport(
+    cookie: string,
+    id: string,
+    operation: string,
+    input: unknown,
+  ): Promise<unknown>;
+  readOutcome(cookie: string, id: string): Promise<unknown>;
   stageImport(
     cookie: string,
     id: string,

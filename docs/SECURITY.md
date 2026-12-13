@@ -36,3 +36,8 @@ Reingesta exacta por SHA del recibo institucional, sesión admin con MFA y bindi
 
 ## F07.03 — Staging temporal
 Admin MFA, binding, reingesta con SHA, mapping/schema fijados, validación canónica y relaciones tenant-local, RLS forzada en SQL 019; lotes acotados, vigencia 24h y purga de expirados al crear otro lote. Reporte CSV sin datos fuente. No commit Studio. Antes de producción: retención autónoma, cifrado/backup, pruebas de carga y revisión de privacidad.
+
+## F07.04 — Confirmación de lotes
+Admin MFA + contexto y origen, hash del plan, idempotencia tenant, bloqueo y transacción atómica; SQL 020 mantiene resultados/enlaces sin valores fuente, RLS y no mutación. Revalidación destino antes de confirmar. Sin confirmación parcial; máximo 100 filas sandbox. Retención y worker durable asíncrono pendientes antes de producción.
+
+Dependencias F07.04: corregido GHSA-2756-j7rr-9464 mediante unzipper 0.12.5. Riesgo residual GHSA-c6wh-w8c3-cv3g (moderado, glob vía ExcelJS/archiver/archiver-utils); revisar actualización compatible y pruebas de exportación antes de producción. El umbral CI high no se modificó.

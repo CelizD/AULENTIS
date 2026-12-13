@@ -1,3 +1,4 @@
+import { loadStage, stageFingerprint } from "./import-confirm.mjs";
 import { authorize, SecurityError, validTenant } from "./store.mjs";
 import { mappingHistory } from "./imports.mjs";
 import { studioRead } from "./studio.mjs";
@@ -124,6 +125,7 @@ export async function stageImport(c, a, id, sha, options, source) {
     ).rows[0];
     return {
       ...batch,
+      stage_hash: stageFingerprint(await loadStage(c, a, batch.id)),
       diagnostics: result.errors.slice(0, 100),
       errorCount: result.errors.length,
     };
@@ -142,5 +144,5 @@ export async function readStage(c, a, id, report = false) {
     )
   ).rows[0];
   if (!row) throw new SecurityError(404, "NOT_FOUND");
-  return row;
+  return { ...row, stage_hash: stageFingerprint(await loadStage(c, a, id)) };
 }
