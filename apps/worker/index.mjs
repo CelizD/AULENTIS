@@ -1,7 +1,52 @@
 import { config } from "@aulentis/runtime";
+import { createPool } from "@aulentis/database/security/pool.mjs";
+import { processExport } from "@aulentis/database/security/export-jobs.mjs";
+import { serializeExport } from "./export-file.mjs";
+import { setTimeout as sleep } from "node:timers/promises";
+
 config();
-console.log(JSON.stringify({ event: "worker.idle", mode: "demo" }));
-// No queue yet: keep process idle and stop cleanly. F09 introduces durable jobs.
-const timer = setInterval(() => {}, 60000);
-for (const signal of ["SIGTERM", "SIGINT"])
-  process.once(signal, () => clearInterval(timer));
+if (process.env.AULENTIS_EXPORT_TEST !== "1") {
+  console.log(JSON.stringify({ event: "worker.idle", mode: "demo" }));
+  const timer = setInterval(() => {}, 60000);
+  for (const signal of ["SIGTERM", "SIGINT"])
+    process.once(signal, () => clearInterval(timer));
+} else {
+  const tenant = process.env.AULENTIS_EXPORT_TENANT ?? "";
+  let url;
+  try {
+    url = new URL(process.env.DATABASE_URL ?? "");
+  } catch {
+    throw new Error("Invalid synthetic export worker configuration");
+  }
+  if (
+    !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(
+      tenant,
+    ) ||
+    !["postgres:", "postgresql:"].includes(url.protocol) ||
+    !["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)
+  )
+    throw new Error("Invalid synthetic export worker configuration");
+  const pool = createPool(url.href);
+  let stopping = false;
+  for (const signal of ["SIGTERM", "SIGINT"])
+    process.once(signal, () => {
+      stopping = true;
+    });
+  console.log(
+    JSON.stringify({ event: "worker.exports.started", mode: "demo" }),
+  );
+  try {
+    while (!stopping) {
+      try {
+        if (!(await processExport(pool, tenant, serializeExport)))
+          await sleep(1000);
+      } catch {
+        // No database URLs, errors, job payloads, identifiers or source values in logs.
+        console.log(JSON.stringify({ event: "worker.exports.retry" }));
+        await sleep(1000);
+      }
+    }
+  } finally {
+    await pool.end();
+  }
+}

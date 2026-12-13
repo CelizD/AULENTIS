@@ -1,9 +1,9 @@
 # F07 — Data: importaciones y exportaciones Excel
 
-**AULENTIS · Plan de implementación v1.0 · Estado:** propuesta técnica; fase no cerrada.  
+**AULENTIS · Plan de implementación v1.0 · Estado:** candidato técnico sandbox; fase no cerrada.
 **Base de referencia:** [Master Specification](../MASTER_SPECIFICATION.md), [Roadmap](../ROADMAP.md), [Arquitectura](../ARCHITECTURE.md), [Seguridad](../SECURITY.md).  
 **Dependencias:** F06.  
-**Situación comprobada / alcance actual:** Demo importa primera hoja XLSX/CSV con vista previa; no hay staging durable, mapeo avanzado ni reconciliación.
+**Situación comprobada / alcance actual:** F07.01–05 integrados en main con CI verde; F07.06 candidato con cola durable de exportación, descargas auditadas y prueba Excel→Studio. No producción.
 
 ## 01. Objetivo y alcance
 Migrar hojas de cálculo a datos validados, trazables y reconciliados sin ejecutar contenido activo.
@@ -18,7 +18,7 @@ Migrar hojas de cálculo a datos validados, trazables y reconciliados sin ejecut
 ## 03. Diseño técnico y contratos
 **Modelo o artefactos objetivo:** import_jobs, import_files, sheet_mappings, staged_rows, import_errors, batches, record_links, exports.
 
-**Interfaces candidatas:** POST /imports, /mapping, /preview, /commit, /cancel; GET /imports/{id}/errors; /exports. Estado uploaded→mapped→validated→committing→committed/failed/cancelled. Las rutas son propuestas, no endpoints implementados; su contrato debe quedar versionado antes de integrarse.
+**Interfaces candidatas:** POST /imports, /mapping, /preview, /commit, /cancel; GET /imports/{id}/errors; /exports. Estado uploaded→mapped→validated→committing→committed/failed/cancelled. Las rutas concretas versionadas y límites se detallan en el [registro F07](../progress/F07_DATA.md) y los [contratos API](../specifications/API_CONTRACTS.md).
 
 **Reglas e invariantes:** Previsualizar no escribe registros; commit idempotente con revisión de schema; fila y lote trazables; límites antes/después de descompresión; neutralizar fórmulas en CSV.
 
@@ -58,14 +58,14 @@ Los identificadores F07.01–F07.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Relacionar origen-destino, conteos, importes exactos, errores, ajustes y procedencia; revertir solo sin cambios posteriores o mediante compensación.
 - **Entregable:** Reporte de lote, historial y acción rollback autorizada.
 - **AT-F07.05:** Conteos e importes fuente/destino coinciden; reversión insegura se bloquea.
-- **Evidencia:** SQL 021, API report/rollback/import-batches y UI /auth/imports; tests/import-reconciliation.test.mjs y apps/api/tests/import-reconciliation.integration.mjs. Candidato sandbox; CI pendiente. Los lotes anteriores carecen del resumen independiente de origen y se etiquetan explícitamente.
+- **Evidencia:** SQL 021, API report/rollback/import-batches y UI /auth/imports; tests/import-reconciliation.test.mjs y apps/api/tests/import-reconciliation.integration.mjs. PR #24 integrado a main 5763ad4, CI #129/#130/#131 aprobado sandbox. Los lotes anteriores carecen del resumen independiente de origen y se etiquetan explícitamente.
 
 ### F07.06 — Exportaciones y pruebas
 - **RF-07.06 / prioridad:** Must · puerta de cierre.
 - **Implementación:** CSV/XLSX con filtros autorizados, límites, formatos locales explícitos, escapado de fórmulas y descargas auditadas.
 - **Entregable:** Export worker, fixtures válidos/invalidos y E2E Excel→Studio.
 - **AT-F07.06:** AT-X04: reintento idempotente, exportación sin datos ajenos ni fórmulas ejecutables.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** [Issue #25](https://github.com/CelizD/AULENTIS/issues/25), SQL 022, API /api/v1/exports, UI /auth/exports, worker opt-in; tests/secure-exports.test.mjs y apps/api/tests/secure-exports.integration.mjs (AT-X04). Candidato sandbox, CI y revisión de cierre pendientes.
 
 ## 05. Casos de prueba y trazabilidad
 | Requisito | Bloque | Caso | Resultado |
@@ -74,8 +74,8 @@ Los identificadores F07.01–F07.06 son estables. Cada bloque requiere cambio re
 | RF-07.02 | F07.02 | AT-F07.02: Análisis y mapeo | Aprobado sandbox (PR #21) |
 | RF-07.03 | F07.03 | AT-F07.03: Staging y validación | Aprobado sandbox (PR #22) |
 | RF-07.04 | F07.04 | AT-F07.04: Confirmación transaccional | Aprobado sandbox (PR #23) |
-| RF-07.05 | F07.05 | AT-F07.05: Reconciliación y reversión | Candidato, CI pendiente |
-| RF-07.06 | F07.06 | AT-F07.06: Exportaciones y pruebas | Pendiente |
+| RF-07.05 | F07.05 | AT-F07.05: Reconciliación y reversión | Aprobado sandbox (PR #24) |
+| RF-07.06 | F07.06 | AT-F07.06: Exportaciones y pruebas | Candidato local, CI pendiente |
 
 Aplicar casos transversales de [Testing Specification](../specifications/TESTING_SPECIFICATION.md) según el dominio y las puertas comunes de [Release gates](../specifications/RELEASE_GATES.md). Las unitarias del prototipo no acreditan escenarios de integración, concurrencia, aislamiento ni piloto.
 
@@ -98,7 +98,7 @@ Aplicar casos transversales de [Testing Specification](../specifications/TESTING
 | F07.02 | PR #21 / 935bf27 | CI #118/#119/#120 | Aprobado sandbox | Ingeniería |
 | F07.03 | PR #22 / bfb2eb7 | CI #121/#122/#123 | Aprobado sandbox | Ingeniería |
 | F07.04 | PR #23 / 0162003 | CI #127/#128 | Aprobado sandbox | Ingeniería |
-| F07.05 | Candidato | Unitarias e integración HTTP/SQL | CI pendiente | Ingeniería |
-| F07.06 | — | — | No acreditado | Por asignar |
+| F07.05 | PR #24 / 5763ad4 | CI #129/#130/#131 | Aprobado sandbox | Ingeniería |
+| F07.06 | Issue #25 / candidato | Unitarias e integración HTTP/SQL Excel→Studio→exportación | CI pendiente | Ingeniería |
 
 No marcar una fase cerrada por la presencia de esta especificación. El código existente debe auditarse contra estos criterios antes de reclasificar cualquier bloque.

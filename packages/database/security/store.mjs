@@ -3,6 +3,12 @@ import {
   rollbackImport,
   importHistory,
 } from "./import-reconciliation.mjs";
+import {
+  enqueueExport,
+  exportStatus,
+  downloadExport,
+  exportCatalog,
+} from "./export-jobs.mjs";
 import { confirmImport, readOutcome } from "./import-confirm.mjs";
 import { stageImport, readStage } from "./import-stages.mjs";
 import {
@@ -243,6 +249,18 @@ export function createSecurityStore(pool) {
   }
   return {
     login,
+    exportCatalog: (cookie, selected) =>
+      session(cookie, (c, a) => exportCatalog(c, a, selected)),
+    enqueueExport: (cookie, input) =>
+      session(cookie, (c, a, _sid, binding) =>
+        enqueueExport(c, a, binding, input),
+      ),
+    exportStatus: (cookie, id) =>
+      session(cookie, (c, a, _sid, binding) => exportStatus(c, a, binding, id)),
+    downloadExport: (cookie, id, requestId) =>
+      session(cookie, (c, a, _sid, binding) =>
+        downloadExport(c, a, binding, id, requestId),
+      ),
     confirmImport: (cookie, id, operation, input) =>
       session(cookie, (c, a) => confirmImport(c, a, id, operation, input)),
     importReport: (cookie, id) =>
