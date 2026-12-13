@@ -15,6 +15,7 @@ label{display:block;font-size:.9rem}input:not([type=checkbox]):not([type=hidden]
 button{padding:8px 12px;border-radius:8px;min-height:44px;background:var(--primary);color:var(--on-primary);border:1px solid var(--primary);font:inherit;cursor:pointer;max-width:100%}
 .skip-link{position:absolute;left:8px;top:-100px;background:var(--surface);padding:12px;z-index:2}.skip-link:focus{top:8px}
 .studio-table{overflow:auto;max-width:100%}.studio-table table{border-collapse:collapse;width:100%}.studio-table th,.studio-table td{border:1px solid var(--border);padding:8px;text-align:left;vertical-align:top}.studio-kanban{display:flex;gap:12px;overflow:auto}.studio-kanban section{min-width:220px;flex:1;border:1px solid var(--border);padding:12px;border-radius:8px}.studio-calendar{display:grid;grid-template-columns:repeat(7,minmax(110px,1fr));gap:4px;overflow:auto}.studio-calendar section{border:1px solid var(--border);padding:6px;min-height:80px}.studio-calendar h2{font-size:.95rem;margin:0}.studio-calendar ul{padding-left:16px}section{max-width:100%;min-width:0}ul{padding-inline-start:24px}svg{max-width:100%}
+[hidden]{display:none!important}.workflow-diagram{border:1px solid var(--border);border-radius:10px;overflow:auto;background:var(--canvas);min-height:125px}.workflow-diagram svg{display:block;max-width:none}.workflow-node{fill:var(--surface);stroke:var(--border);stroke-width:1.5}.workflow-start,.workflow-end{stroke:var(--focus);stroke-width:2}.workflow-condition,.workflow-approval{stroke:var(--primary);stroke-width:2}.workflow-line{fill:none;stroke:var(--muted);stroke-width:1.5}.workflow-arrow{fill:var(--muted)}.workflow-type,.workflow-route{fill:var(--muted);font-size:12px}.workflow-title{fill:var(--text);font-weight:700;font-size:14px}.workflow-editor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}.workflow-items{list-style:none;padding:0;display:grid;gap:8px}.workflow-items li{border:1px solid var(--border);border-radius:8px;padding:10px}.workflow-items li button{margin:4px 4px 0 0}.workflow-items li p{margin:4px 0;color:var(--muted)}pre{white-space:pre-wrap;overflow-wrap:anywhere}button:disabled{opacity:.65;cursor:not-allowed}
 @media(max-width:760px){.institution-shell{grid-template-columns:minmax(0,1fr);padding:8px;gap:8px}.shell-header,main,.shell-nav{padding:12px}.shell-nav ul{display:flex;overflow-x:auto;overflow-y:hidden;padding:6px;margin:6px -6px;scrollbar-width:auto}.shell-nav li{flex:0 0 auto}.shell-nav li a{white-space:nowrap;scroll-margin-inline:6px}.shell-nav form{grid-template-columns:minmax(0,1fr) auto;align-items:end;margin:0}.shell-nav p{margin:4px 0 0}.shell-nav p a{padding:8px 0}}
 `;
 export const institutionStyleHash =
@@ -29,8 +30,8 @@ const escape = (value) =>
         c
       ] ?? "",
   );
-/** @param {import("@aulentis/database/security/store.mjs").InstitutionalContext} context */
-export function institutionalLinks(context) {
+/** @param {import("@aulentis/database/security/store.mjs").InstitutionalContext} context @param {boolean} [workflowSandbox] */
+export function institutionalLinks(context, workflowSandbox = false) {
   return [
     { href: "/auth/context", label: "Panel institucional" },
     { href: "/auth/settings", label: "Preferencias institucionales" },
@@ -61,6 +62,9 @@ export function institutionalLinks(context) {
       ? [
           { href: "/auth/imports", label: "Importaciones Excel" },
           { href: "/auth/formulas", label: "Fórmulas y cálculos" },
+          ...(workflowSandbox
+            ? [{ href: "/auth/workflows", label: "Automatizaciones" }]
+            : []),
         ]
       : []),
     { href: "/api/v1/security-notices", label: "Avisos de seguridad" },
@@ -75,6 +79,7 @@ export function institutionalShell(
   current,
   query = "",
   locale = "es-MX",
+  workflowSandbox = false,
 ) {
   const english = locale === "en-US";
   const t = (/** @type {string} */ es, /** @type {string} */ en) =>
@@ -89,10 +94,11 @@ export function institutionalShell(
     ["/auth/studio", "Studio records"],
     ["/auth/imports", "Excel imports"],
     ["/auth/formulas", "Formulas and calculations"],
+    ["/auth/workflows", "Workflows"],
     ["/auth/exports", "Exports"],
     ["/api/v1/security-notices", "Security notices"],
   ]);
-  const links = institutionalLinks(context).map((link) => ({
+  const links = institutionalLinks(context, workflowSandbox).map((link) => ({
     ...link,
     label: english ? (englishLabels.get(link.href) ?? link.label) : link.label,
   }));

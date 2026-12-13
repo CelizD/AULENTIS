@@ -1,4 +1,11 @@
 import {
+  workflowList,
+  workflowDetail,
+  workflowVersion,
+  saveWorkflow,
+  publishWorkflow,
+} from "./workflows.mjs";
+import {
   formulaCatalog,
   formulaHistory,
   publishFormula,
@@ -257,6 +264,19 @@ export function createSecurityStore(pool) {
   }
   return {
     login,
+    workflowList: (cookie) => session(cookie, (c, a) => workflowList(c, a)),
+    workflowDetail: (cookie, id) =>
+      session(cookie, (c, a) => workflowDetail(c, a, id)),
+    workflowVersion: (cookie, id, rev) =>
+      session(cookie, (c, a) => workflowVersion(c, a, id, rev)),
+    saveWorkflow: (cookie, id, input) =>
+      session(cookie, (c, a, _sid, binding) =>
+        saveWorkflow(c, a, binding, id, input),
+      ),
+    publishWorkflow: (cookie, id, input) =>
+      session(cookie, (c, a, _sid, binding) =>
+        publishWorkflow(c, a, binding, id, input),
+      ),
     formulaCatalog: (cookie, entity) =>
       session(cookie, (c, a) => formulaCatalog(c, a, entity)),
     formulaHistory: (cookie, entity) =>

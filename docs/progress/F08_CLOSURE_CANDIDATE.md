@@ -8,23 +8,23 @@
 | F08.02 Dinero y precisión | PR #30 integrado, CI #138/#139/#140 |
 | F08.03 Dependencias | PR #32 integrado, CI #141/#142/#143 |
 | F08.04 Evaluación y errores | PR #34 integrado, CI #144/#145/#146 |
-| F08.05 Publicación y recálculo | PR #36, CI #147/#148 aprobados, integrado a main 58ac940; CI #151 en ejecución |
-| F08.06 Paridad / AT-X05 | PR #38 / issue #37, corpus/ref/runner/CI y pruebas de integración; CI #149/#150 aprobados en head original, CI de revisión actualizada pendiente |
+| F08.05 Publicación y recálculo | PR #36, CI #147/#148 aprobados, integrado a main 58ac940; CI #151 aprobado |
+| F08.06 Paridad / AT-X05 | PR #38 / issue #37, corpus/ref/runner/CI y pruebas de integración; CI #149/#150 originales, CI #152/#153 revisados y #154 main aprobados; integrado a main ac40e2d |
 
-Verificación del candidato: 108/108 unitarias, 5/5 escenarios de integración PostgreSQL 16 (Studio F06.03/F06.04, exportación F07.06, F08.05 y F08.06), migración 023 desde 022 y reaplicación no-op. Lockfile congelado, format, typecheck, lint, build aprobados. Comparación independiente de XLSX sintético con Calc (no Microsoft Excel): 34 coincidentes, 9 diferencias explicadas sin aprobar institucionalmente, 0 inesperadas (43 salidas); pago docente ficticio 20/20; salvaguardas 5/5. Verificación opcional de recaptura exitosa. CI completo Docker/Keycloak y navegador del head original del PR #38 aprobado (#149/#150); CI del SHA actualizado pendiente, no ejecutado localmente.
+Verificación del candidato: 108/108 unitarias, 5/5 escenarios de integración PostgreSQL 16 (Studio F06.03/F06.04, exportación F07.06, F08.05 y F08.06), migración 023 desde 022 y reaplicación no-op. Lockfile congelado, format, typecheck, lint, build aprobados. Comparación independiente de XLSX sintético con Calc (no Microsoft Excel): 34 coincidentes, 9 diferencias explicadas sin aprobar institucionalmente, 0 inesperadas (43 salidas); pago docente ficticio 20/20; salvaguardas 5/5. Verificación opcional de recaptura exitosa. CI completo Docker/Keycloak y navegador del head original del PR #38 aprobado (#149/#150); CI del SHA actualizado y main aprobados (#152/#153/#154), no ejecutado localmente.
 
 ## Puertas aplicables
 
 | Gate | Evidencia y pendiente |
 |---|---|
 | G01 | RF/BR/AT trazados; reglas reales de dominio y ejemplos autorizados pendientes |
-| G02 | Contratos v1, sin DDL ni dependencia nueva en F08.06; PR, SHA y revisión por confirmar |
-| G03 | Calidad local verde; CI final de PR/main requerido |
+| G02 | Contratos v1, sin DDL ni dependencia nueva en F08.06; PR #38 y SHA ac40e2d confirmados; revisión institucional pendiente |
+| G03 | Calidad local verde; CI final de PR/main aprobado (#152/#153/#154) |
 | G04 | Integración con MFA/aislamiento, presupuesto y rechazo de moneda mixta; revisión independiente y CI final pendientes |
 | G05 | Resultados exactos y snapshots históricos, migración de base verificada; aceptación de datos y conciliación institucional pendientes |
 | G06 | Comandos, reporte CI y procedimiento de reversión; carga, retención, DR y soporte productivo pendientes |
 | G07 | F08.06 sin cambios UI; revisión manual de flujo/accesibilidad de F08.05 y F05 pendiente |
-| G08 | Esta acta es candidata: CI main del SHA final y firmas pendientes |
+| G08 | Esta acta es candidata: CI main del SHA final aprobado; aceptación y firmas pendientes |
 
 ## Checklist de aceptación
 

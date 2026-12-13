@@ -62,3 +62,6 @@ Node 22.22.0/pnpm 10.28.2; instalación offline con lockfile congelado, 108/108 
 
 
 PR #38 head original 082c84a0ddff1800afebd02d5b617a1e76b37317: [CI push #149](https://github.com/CelizD/AULENTIS/actions/runs/49151067606) y [CI pull_request #150](https://github.com/CelizD/AULENTIS/actions/runs/49151083325) completos y aprobados, artefacto f08-formula-parity confirmado. El propietario autorizó integrar #36, actualizar #38 a main e integrar #38 únicamente tras CI aprobado. Se incorpora main 58ac940 sin cambio de código ni conflicto y se documenta la evidencia; nuevos CI pendientes. No equivale a aprobación institucional.
+
+
+Integración autorizada efectiva: PR #36 main 58ac940 con [CI #151](https://github.com/CelizD/AULENTIS/actions/runs/49151611590) aprobado. PR #38 head actualizado 8776d0ec1e4705a0080106951720cd4310f5a3ff, [CI #152](https://github.com/CelizD/AULENTIS/actions/runs/49151752810) y [CI #153](https://github.com/CelizD/AULENTIS/actions/runs/49151757870) completos aprobados, merge main ac40e2d3f509b8e4815ec099910d2ac37b5bfda5; [CI main #154](https://github.com/CelizD/AULENTIS/actions/runs/49152180778) completo aprobado. F08 integrado técnicamente en sandbox; aceptación institucional pendiente.
