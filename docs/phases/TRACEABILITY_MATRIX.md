@@ -54,8 +54,8 @@ Matriz de especificación y aceptación, no reporte de pruebas ejecutadas. RF id
 | RF-07.05 | [F07.05](F07-data-excel.md) | Reconciliación y reversión | BR-14, BR-15, BR-16 | AT-F07.05 | Aprobado sandbox PR #24 |
 | RF-07.06 | [F07.06](F07-data-excel.md) | Exportaciones y pruebas | BR-14, BR-15, BR-16 | AT-F07.06 | Aprobado sandbox PR #26 |
 | RF-08.01 | [F08.01](F08-formula-engine.md) | Lenguaje y tipos | BR-17, BR-18 | AT-F08.01 | Aprobado sandbox PR #28, integrado a main |
-| RF-08.02 | [F08.02](F08-formula-engine.md) | Dinero y precisión | BR-17, BR-18 | AT-F08.02 | Candidato issue #29, CI pendiente |
-| RF-08.03 | [F08.03](F08-formula-engine.md) | Dependencias | BR-17, BR-18 | AT-F08.03 | No acreditado |
+| RF-08.02 | [F08.02](F08-formula-engine.md) | Dinero y precisión | BR-17, BR-18 | AT-F08.02 | Aprobado sandbox PR #30, integrado a main |
+| RF-08.03 | [F08.03](F08-formula-engine.md) | Dependencias | BR-17, BR-18 | AT-F08.03 | Candidato issue #31, CI pendiente |
 | RF-08.04 | [F08.04](F08-formula-engine.md) | Evaluación y errores | BR-17, BR-18 | AT-F08.04 | No acreditado |
 | RF-08.05 | [F08.05](F08-formula-engine.md) | Publicación y recalculación | BR-17, BR-18 | AT-F08.05 | No acreditado |
 | RF-08.06 | [F08.06](F08-formula-engine.md) | Paridad y aceptación | BR-17, BR-18 | AT-F08.06 | No acreditado |

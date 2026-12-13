@@ -9,6 +9,7 @@
     "./studio-editor": "./studio-editor.mjs",
     "./studio-records": "./studio-records.mjs",
     "./formula": "./formula.mjs",
-    "./precision": "./precision.mjs"
+    "./precision": "./precision.mjs",
+    "./formula-graph": "./formula-graph.mjs"
   }
 }
