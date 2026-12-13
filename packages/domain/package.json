@@ -13,6 +13,7 @@
     "./formula-graph": "./formula-graph.mjs",
     "./formula-evaluator": "./formula-evaluator.mjs",
     "./workflow": "./workflow.mjs",
-    "./workflow-simulation": "./workflow-simulation.mjs"
+    "./workflow-simulation": "./workflow-simulation.mjs",
+    "./workflow-execution": "./workflow-execution.mjs"
   }
 }

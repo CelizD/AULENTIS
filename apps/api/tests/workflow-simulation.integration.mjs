@@ -324,6 +324,10 @@ test("AT-F09.02: versioned triggers, isolated previews, immutable rows and no ef
       const tables = [
         "workflow_versions",
         "workflow_trigger_versions",
+        "workflow_runs",
+        "workflow_tasks",
+        "workflow_decisions",
+        "workflow_run_transitions",
         "studio_record_revisions",
         "outbox",
         "security_events",
@@ -416,14 +420,6 @@ test("AT-F09.02: versioned triggers, isolated previews, immutable rows and no ef
       assert.equal(form.status, 200, await form.clone().text());
       assert.match(await form.text(), /Sin efectos reales/);
       assert.deepEqual(await counts(), before);
-      assert.equal(
-        (
-          await observer.query(
-            "SELECT to_regclass('aulentis.workflow_runs') AS runs",
-          )
-        ).rows[0].runs,
-        null,
-      );
     } finally {
       await observer.end();
     }

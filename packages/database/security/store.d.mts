@@ -178,7 +178,66 @@ export interface WorkflowPreview extends WorkflowSimulation {
   triggerId: string | null;
   triggerRevision: number | null;
 }
+export interface WorkflowRunState {
+  revision: number;
+  state: "waiting_task" | "waiting_action" | "completed" | "failed";
+  node_id: string | null;
+  task_id: string | null;
+  error_code: string | null;
+  created_at: string;
+}
+export interface WorkflowRunReceipt extends WorkflowRunState {
+  runId: string;
+  workflowId: string;
+  workflowRevision: number;
+  triggerId: string;
+  triggerRevision: number;
+  schemaRevision?: number;
+  replayed?: boolean;
+}
+export interface WorkflowRunDetail extends WorkflowRunReceipt {
+  history: WorkflowRunState[];
+  decisions: {
+    node_id: string;
+    outcome: "approve" | "reject" | "complete";
+    expected_revision: number;
+    created_at: string;
+    actor_subject?: string;
+  }[];
+}
+export interface WorkflowRunItem {
+  run_id: string;
+  workflow_id: string;
+  workflow_revision: number;
+  trigger_id: string;
+  trigger_revision: number;
+  revision: number;
+  state: WorkflowRunState["state"];
+  node_id: string | null;
+  created_at: string;
+}
+export interface WorkflowTaskItem {
+  task_id: string;
+  run_id: string;
+  node_id: string;
+  kind: "task" | "approval";
+  revision: number;
+  created_at: string;
+}
 export interface SecurityStore {
+  startWorkflowRun(
+    cookie: string,
+    id: string,
+    input: unknown,
+  ): Promise<WorkflowRunReceipt>;
+  decideWorkflowTask(
+    cookie: string,
+    id: string,
+    input: unknown,
+  ): Promise<WorkflowRunReceipt>;
+  workflowRunDetail(cookie: string, id: string): Promise<WorkflowRunDetail>;
+  workflowRunList(cookie: string): Promise<{ items: WorkflowRunItem[] }>;
+  workflowTaskInbox(cookie: string): Promise<{ items: WorkflowTaskItem[] }>;
   workflowTriggers(
     cookie: string,
     id: string,

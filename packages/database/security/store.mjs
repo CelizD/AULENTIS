@@ -1,4 +1,11 @@
 import {
+  startWorkflowRun,
+  decideWorkflowTask,
+  workflowRunDetail,
+  workflowRunList,
+  workflowTaskInbox,
+} from "./workflow-runs.mjs";
+import {
   workflowList,
   workflowTriggers,
   workflowTriggerVersion,
@@ -268,6 +275,20 @@ export function createSecurityStore(pool) {
   }
   return {
     login,
+    startWorkflowRun: (cookie, id, input) =>
+      session(cookie, (c, a, _sid, binding) =>
+        startWorkflowRun(c, a, binding, id, input),
+      ),
+    decideWorkflowTask: (cookie, id, input) =>
+      session(cookie, (c, a, _sid, binding) =>
+        decideWorkflowTask(c, a, binding, id, input),
+      ),
+    workflowRunDetail: (cookie, id) =>
+      session(cookie, (c, a) => workflowRunDetail(c, a, id)),
+    workflowRunList: (cookie) =>
+      session(cookie, (c, a) => workflowRunList(c, a)),
+    workflowTaskInbox: (cookie) =>
+      session(cookie, (c, a) => workflowTaskInbox(c, a)),
     workflowTriggers: (cookie, id) =>
       session(cookie, (c, a) => workflowTriggers(c, a, id)),
     workflowTriggerVersion: (cookie, id, trigger, rev) =>
