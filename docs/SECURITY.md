@@ -41,3 +41,7 @@ Admin MFA, binding, reingesta con SHA, mapping/schema fijados, validación canó
 Admin MFA + contexto y origen, hash del plan, idempotencia tenant, bloqueo y transacción atómica; SQL 020 mantiene resultados/enlaces sin valores fuente, RLS y no mutación. Revalidación destino antes de confirmar. Sin confirmación parcial; máximo 100 filas sandbox. Retención y worker durable asíncrono pendientes antes de producción.
 
 Dependencias F07.04: corregido GHSA-2756-j7rr-9464 mediante unzipper 0.12.5. Riesgo residual GHSA-c6wh-w8c3-cv3g (moderado, glob vía ExcelJS/archiver/archiver-utils); revisar actualización compatible y pruebas de exportación antes de producción. El umbral CI high no se modificó.
+
+
+## F07.05 — Reconciliación y reversión
+Admin MFA, contexto y origen en mutación; SQL 021, RLS forzada en resumen/journal, sin UPDATE/DELETE al runtime. Reportes muestran solo metadatos y agregados monetarios autorizados por campo/moneda (no valores individuales). Hash vinculante y clave idempotente; mismo bloqueo tenant para verificar y compensar revisiones, sin pérdida de historia ni reversión parcial; referencias, esquema, permisos y cuotas se revalidan. La reversión no es un borrado de privacidad. Sin retención productiva, carga ni revisión externa; lotes legacy no acreditan conciliación independiente del origen.

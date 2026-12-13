@@ -51,14 +51,14 @@ Los identificadores F07.01–F07.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Verificar versión, permisos y hash; usar idempotency key, modo atómico por defecto y política de parcialidad aprobada.
 - **Entregable:** Worker y API commit/cancel, control de concurrencia.
 - **AT-F07.04:** Repetir solicitud no duplica; versión obsoleta o fallo transaccional impide escrituras parciales no autorizadas.
-- **Evidencia:** SQL 020, API commit/cancel/result, tests/import-confirm.test.mjs y apps/api/tests/import-confirm.integration.mjs; candidato sandbox, CI pendiente. Ejecutor síncrono atómico con límite 100; worker durable pendiente.
+- **Evidencia:** SQL 020, API commit/cancel/result, tests/import-confirm.test.mjs y apps/api/tests/import-confirm.integration.mjs; PR #23 integrado a main (0162003), CI #127/#128 aprobado sandbox. Ejecutor síncrono atómico con límite 100; worker durable pendiente.
 
 ### F07.05 — Reconciliación y reversión
 - **RF-07.05 / prioridad:** Must.
 - **Implementación:** Relacionar origen-destino, conteos, importes exactos, errores, ajustes y procedencia; revertir solo sin cambios posteriores o mediante compensación.
 - **Entregable:** Reporte de lote, historial y acción rollback autorizada.
 - **AT-F07.05:** Conteos e importes fuente/destino coinciden; reversión insegura se bloquea.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** SQL 021, API report/rollback/import-batches y UI /auth/imports; tests/import-reconciliation.test.mjs y apps/api/tests/import-reconciliation.integration.mjs. Candidato sandbox; CI pendiente. Los lotes anteriores carecen del resumen independiente de origen y se etiquetan explícitamente.
 
 ### F07.06 — Exportaciones y pruebas
 - **RF-07.06 / prioridad:** Must · puerta de cierre.
@@ -73,8 +73,8 @@ Los identificadores F07.01–F07.06 son estables. Cada bloque requiere cambio re
 | RF-07.01 | F07.01 | AT-F07.01: Ingesta segura | Aprobado sandbox (PR #20) |
 | RF-07.02 | F07.02 | AT-F07.02: Análisis y mapeo | Aprobado sandbox (PR #21) |
 | RF-07.03 | F07.03 | AT-F07.03: Staging y validación | Aprobado sandbox (PR #22) |
-| RF-07.04 | F07.04 | AT-F07.04: Confirmación transaccional | Candidato, CI pendiente |
-| RF-07.05 | F07.05 | AT-F07.05: Reconciliación y reversión | Pendiente |
+| RF-07.04 | F07.04 | AT-F07.04: Confirmación transaccional | Aprobado sandbox (PR #23) |
+| RF-07.05 | F07.05 | AT-F07.05: Reconciliación y reversión | Candidato, CI pendiente |
 | RF-07.06 | F07.06 | AT-F07.06: Exportaciones y pruebas | Pendiente |
 
 Aplicar casos transversales de [Testing Specification](../specifications/TESTING_SPECIFICATION.md) según el dominio y las puertas comunes de [Release gates](../specifications/RELEASE_GATES.md). Las unitarias del prototipo no acreditan escenarios de integración, concurrencia, aislamiento ni piloto.
@@ -97,8 +97,8 @@ Aplicar casos transversales de [Testing Specification](../specifications/TESTING
 | F07.01 | PR #20 / 9258c34 | CI #115/#116/#117 | Aprobado sandbox | Ingeniería |
 | F07.02 | PR #21 / 935bf27 | CI #118/#119/#120 | Aprobado sandbox | Ingeniería |
 | F07.03 | PR #22 / bfb2eb7 | CI #121/#122/#123 | Aprobado sandbox | Ingeniería |
-| F07.04 | Candidato | Unitarias e integración HTTP/SQL | CI pendiente | Ingeniería |
-| F07.05 | — | — | No acreditado | Por asignar |
+| F07.04 | PR #23 / 0162003 | CI #127/#128 | Aprobado sandbox | Ingeniería |
+| F07.05 | Candidato | Unitarias e integración HTTP/SQL | CI pendiente | Ingeniería |
 | F07.06 | — | — | No acreditado | Por asignar |
 
 No marcar una fase cerrada por la presencia de esta especificación. El código existente debe auditarse contra estos criterios antes de reclasificar cualquier bloque.

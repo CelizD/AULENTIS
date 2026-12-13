@@ -66,6 +66,9 @@ export interface SecurityStore {
     operation: string,
     input: unknown,
   ): Promise<unknown>;
+  importReport(cookie: string, id: string): Promise<unknown>;
+  rollbackImport(cookie: string, id: string, input: unknown): Promise<unknown>;
+  importHistory(cookie: string, after: string | null): Promise<unknown>;
   readOutcome(cookie: string, id: string): Promise<unknown>;
   stageImport(
     cookie: string,

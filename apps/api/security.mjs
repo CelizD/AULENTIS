@@ -774,6 +774,43 @@ export function securityHandler(
         );
         return true;
       }
+      if (url.pathname === "/api/v1/import-batches") {
+        if (
+          req.method !== "GET" ||
+          [...url.searchParams.keys()].some((key) => key !== "after") ||
+          url.searchParams.getAll("after").length > 1
+        )
+          throw bad();
+        send(
+          200,
+          await store.importHistory(session, url.searchParams.get("after")),
+        );
+        return true;
+      }
+      const reconcileRoute =
+        /^\/api\/v1\/import-stages\/([a-f0-9-]{36})\/(report|rollback)$/.exec(
+          url.pathname,
+        );
+      if (reconcileRoute) {
+        if (url.search) throw bad();
+        if (req.method === "GET" && reconcileRoute[2] === "report") {
+          send(200, await store.importReport(session, reconcileRoute[1]));
+        } else if (req.method === "POST" && reconcileRoute[2] === "rollback") {
+          if (req.headers["x-context-binding"] !== hash(session))
+            throw new SecurityError(409, "STALE_CONTEXT");
+          if (req.headers["content-type"]?.split(";")[0] !== "application/json")
+            throw bad();
+          send(
+            200,
+            await store.rollbackImport(
+              session,
+              reconcileRoute[1],
+              await body(req, 1024),
+            ),
+          );
+        } else throw bad();
+        return true;
+      }
       const confirmRoute =
         /^\/api\/v1\/import-stages\/([a-f0-9-]{36})\/(commit|cancel|result)$/.exec(
           url.pathname,

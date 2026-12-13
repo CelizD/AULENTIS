@@ -1,6 +1,6 @@
 # AULENTIS — Estado de implementación
 
-Referencia comprobada: main SHA beb9a7078a98a4172925c44c676715bde6a3b133, [CI 48453141137](https://github.com/CelizD/AULENTIS/actions/runs/48453141137) exitoso. Se trata de un prototipo local, no de una plataforma productiva. La ampliación v1.0 es documentación, no ejecución de fases. Estado de cada bloque: no acreditado hasta contrastar evidencia específica.
+Referencia comprobada: main SHA 0162003541cbc5671b8e4f643509187aa6a571cc, [CI 49139405199](https://github.com/CelizD/AULENTIS/actions/runs/49139405199) exitoso. Se trata de un prototipo local, no de una plataforma productiva. La ampliación v1.0 es documentación, no ejecución de fases. Estado de cada bloque: no acreditado hasta contrastar evidencia específica.
 
 | Fase | Estado | Observación |
 |---|---|---|
@@ -11,7 +11,7 @@ Referencia comprobada: main SHA beb9a7078a98a4172925c44c676715bde6a3b133, [CI 48
 | F04 | CERRADO TÉCNICO | [F04.01 onboarding, F04.02 organigrama F04.03 membresías y F04.04 preferencias y F04.05 selector/panel y F04.06 auditoría](F04_INSTITUTIONAL.md); CI 69/69; [acta](F04_CLOSURE.md) |
 | F05 | INTEGRADO A MAIN — cierre técnico | PR #15; CI previo 50/50, autorización expresa; [acta candidata y decisión](F05_CLOSURE_CANDIDATE.md); AT-X08 manual pendiente, no cierre integral ni producción |
 | F06 | CANDIDATO | F06.01–05 integrados (CI main #111); [acta F06.06](F06_CLOSURE_CANDIDATE.md), cierre sandbox condicionado a AT-X03 y CI de main |
-| F07 | EN DESARROLLO | [F07.01 ingesta segura, F07.02 análisis y mapeo](F07_DATA.md); F07.01–F07.03 integrados sandbox, F07.04 confirmación candidata CI pendiente |
+| F07 | EN DESARROLLO | [F07.01 ingesta segura, F07.02 análisis y mapeo](F07_DATA.md); F07.01–F07.04 integrados sandbox, F07.05 conciliación y reversión candidata CI pendiente |
 | F08 | PARCIAL | parseMoney/multiplyMoney básicos |
 | F09 | PARCIAL | Transiciones locales |
 | F10 | PLANIFICADO | Pendiente |
@@ -38,5 +38,5 @@ Referencia comprobada: main SHA beb9a7078a98a4172925c44c676715bde6a3b133, [CI 48
 - .github/workflows/ci.yml: CI F01 exitoso; lockfile versionado. No acredita carga, seguridad, integración, E2E ni piloto.
 
 ## Siguiente orden
-* Cierre aprobado, efectivo con CI verde de main del PR #9. F06 es el bloque de implementación activo; F03.06 permanece abierto por dependencias transversales y aceptación. F00 institucional sigue pendiente hasta discovery autorizado; no se autoriza piloto ni datos reales.
+* Cierre aprobado, efectivo con CI verde de main del PR #9. F07.05 es el bloque de implementación activo; F03.06 permanece abierto por dependencias transversales y aceptación. F00 institucional sigue pendiente hasta discovery autorizado; no se autoriza piloto ni datos reales.
 
