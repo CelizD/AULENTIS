@@ -12,7 +12,8 @@
     "packages/contracts/**/*.mjs",
     "packages/runtime/**/*.mjs",
     "tests/formula-contract.typecheck.mts",
-    "tests/precision-contract.typecheck.mts"
+    "tests/precision-contract.typecheck.mts",
+    "tests/formula-graph-contract.typecheck.mts"
   ],
   "exclude": ["apps/api/tests/**"]
 }
