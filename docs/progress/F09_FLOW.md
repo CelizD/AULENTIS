@@ -32,8 +32,17 @@ Evidencia local: Node 22.22.0/pnpm 10.28.2, 121/121 unitarias, format, typecheck
 
 F09.04 [PR #45](https://github.com/CelizD/AULENTIS/pull/45) integrado a main `399b96cdfba0e28dcf3ea97322e0610c9d44915e` tras [CI #166](https://github.com/CelizD/AULENTIS/actions/runs/49161692399) y [CI #167](https://github.com/CelizD/AULENTIS/actions/runs/49161712108) completos aprobados. [CI main #168](https://github.com/CelizD/AULENTIS/actions/runs/49164781966) completo aprobado, verificado antes de publicar F09.05.
 
-# F09.05 — Vencimientos y delegación (candidato sandbox)
+# F09.05 — Vencimientos y delegación (integrado sandbox)
 
 Base main `399b96cdfba0e28dcf3ea97322e0610c9d44915e`, RF-09.05 / AT-F09.05. [Contrato y runbook](../specifications/WORKFLOW_DEADLINES_V1.md), migración 028: calendarios UTC continuo/lunes–viernes, SLA versionado por nodo y pin al crear tarea, delegación temporal admin MFA y revocación, bloqueo inmediato en vencimiento, escalamiento único o transición DEADLINE_EXPIRED, bandeja y dashboard. Sin efectos externos reales ni aceptación institucional.
 
 Evidencia local: Node 22.22.0/pnpm 10.28.2, 121/121 unitarias, format, typecheck, lint y build aprobados; PostgreSQL 16 aislado, 24 scripts en orden CI (34/34 casos, incluida regresión F09.01–F09.04 y AT-F09.05). AT-F09.05 cubre aislamiento tenant, MFA, CAS de políticas, pin no retroactivo, calendario viernes→lunes, delegación temporal exclusiva, expiración/revocación, replay, rechazo de otro rol, bloqueo de decisión vencida por HTTP y SQL, carreras de workers, rechazo vía sustituto, fallback terminal sin sustituto o con sustituto suspendido y expiración prematura rechazada. Dashboard HTTP verificado. Upgrade 027→028 sobre código F09.04 integrado: 8 tareas, 10 runs y 24 transiciones previas sin cambios, cero deadlines retroactivos, segunda migración no-op. CI remoto de F09.05, Docker/IdP y navegador remoto pendientes de publicación autorizada; no se afirma cierre F09 ni producción.
+
+
+F09.05 [PR #46](https://github.com/CelizD/AULENTIS/pull/46) integrado a main `d843e9f786f119faf37b6cab097a0b0f473deadc` tras [CI #169](https://github.com/CelizD/AULENTIS/actions/runs/49165861358) y [CI #170](https://github.com/CelizD/AULENTIS/actions/runs/49165936618) aprobados. Árbol de merge idéntico al candidato validado. CI main [#171](https://github.com/CelizD/AULENTIS/actions/runs/49166567318).
+
+# F09.06 — Ejecución integral (candidato sandbox)
+
+Base main `d843e9f786f119faf37b6cab097a0b0f473deadc`, RF-09.06 / AT-F09.06 / AT-X06. [Acta técnica candidata](F09_CLOSURE_CANDIDATE.md). Prueba integral sobre HTTP autenticado, PostgreSQL con rol runtime y worker real sandbox: solicitud de compra ficticia, condición, tarea solicitante, dos aprobaciones con sujetos diferentes, rechazo/reenvío como ejecución nueva, actualización de workflow/trigger sin cambiar pins originales, delegación, escalamiento, timeout, concurrencia, recuperación de lease perdido, recibos únicos, cancelación, RLS e historial. El detalle admin incluye iniciador y referencias de causa de cada transición; UI escapada, solicitante no recibe referencias internas ni identidades de actor. Sin migración ni dependencia nueva. Sin acción externa ni aceptación institucional.
+
+Evidencia local: 121/121 unitarias, format, typecheck, lint y build aprobados; PostgreSQL 16 aislado, 25 scripts en orden CI, 35/35 casos aprobados (0 fallos), incluido AT-F09.06/AT-X06. Primera prueba integral alcanzó RATE_LIMITED; se redujeron verificaciones HTTP redundantes y se conservó el límite real. Regresión final verde. CI remoto y aceptación institucional pendientes.

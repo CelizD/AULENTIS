@@ -454,7 +454,7 @@ export async function workflowRunDetail(c, a, id) {
     throw missing();
   const history = (
     await c.query(
-      `SELECT ${transitionColumns} FROM aulentis.workflow_run_transitions WHERE institution_id=$1 AND run_id=$2 ORDER BY revision`,
+      `SELECT ${transitionColumns}${a.role === "admin" ? ",decision_id,action_job_id,deadline_task_id" : ""} FROM aulentis.workflow_run_transitions WHERE institution_id=$1 AND run_id=$2 ORDER BY revision`,
       [t, id],
     )
   ).rows;
@@ -464,7 +464,12 @@ export async function workflowRunDetail(c, a, id) {
       [t, id],
     )
   ).rows;
-  return { ...receipt(r, history.at(-1)), history, decisions };
+  return {
+    ...receipt(r, history.at(-1)),
+    ...(a.role === "admin" ? { initiatorSubject: r.actor_subject } : {}),
+    history,
+    decisions,
+  };
 }
 export async function workflowRunList(c, a) {
   await actor(c, a);
