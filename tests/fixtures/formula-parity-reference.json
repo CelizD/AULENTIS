@@ -1,0 +1,250 @@
+{
+  "version": 1,
+  "corpusSha256": "6dea6abffa01344d8232fad28d01b52c4be909bb887395e151c017ac54d007a4",
+  "provenance": {
+    "engine": "LibreOffice Calc",
+    "version": "LibreOfficeDev 26.8.0.0.alpha0 2c87e51eeaa2b413ff4ae097b2705eea1995d8e5",
+    "mode": "generated-synthetic-xlsx-recalculated",
+    "microsoftExcelExecuted": false
+  },
+  "results": {
+    "teacher_approved/base_pay": {
+      "kind": "money",
+      "value": {
+        "amountMinor": 225500,
+        "currency": "MXN"
+      }
+    },
+    "teacher_approved/gross": {
+      "kind": "money",
+      "value": {
+        "amountMinor": 250500,
+        "currency": "MXN"
+      }
+    },
+    "teacher_approved/deduction": {
+      "kind": "money",
+      "value": {
+        "amountMinor": 20040,
+        "currency": "MXN"
+      }
+    },
+    "teacher_approved/net": {
+      "kind": "money",
+      "value": {
+        "amountMinor": 230460,
+        "currency": "MXN"
+      }
+    },
+    "teacher_approved/net_ratio": {
+      "kind": "decimal",
+      "value": "0.92"
+    },
+    "teacher_not_approved/base_pay": {
+      "kind": "money",
+      "value": {
+        "amountMinor": 225500,
+        "currency": "MXN"
+      }
+    },
+    "teacher_not_approved/gross": {
+      "kind": "money",
+      "value": {
+        "amountMinor": 250500,
+        "currency": "MXN"
+      }
+    },
+    "teacher_not_approved/deduction": {
+      "kind": "money",
+      "value": {
+        "amountMinor": 20040,
+        "currency": "MXN"
+      }
+    },
+    "teacher_not_approved/net": {
+      "kind": "money",
+      "value": {
+        "amountMinor": 0,
+        "currency": "MXN"
+      }
+    },
+    "teacher_not_approved/net_ratio": {
+      "kind": "decimal",
+      "value": "0"
+    },
+    "teacher_zero/base_pay": {
+      "kind": "money",
+      "value": {
+        "amountMinor": 0,
+        "currency": "MXN"
+      }
+    },
+    "teacher_zero/gross": {
+      "kind": "money",
+      "value": {
+        "amountMinor": 0,
+        "currency": "MXN"
+      }
+    },
+    "teacher_zero/deduction": {
+      "kind": "money",
+      "value": {
+        "amountMinor": 0,
+        "currency": "MXN"
+      }
+    },
+    "teacher_zero/net": {
+      "kind": "money",
+      "value": {
+        "amountMinor": 0,
+        "currency": "MXN"
+      }
+    },
+    "teacher_zero/net_ratio": {
+      "kind": "decimal",
+      "value": "0"
+    },
+    "teacher_fractional/base_pay": {
+      "kind": "money",
+      "value": {
+        "amountMinor": 112230,
+        "currency": "MXN"
+      }
+    },
+    "teacher_fractional/gross": {
+      "kind": "money",
+      "value": {
+        "amountMinor": 124230,
+        "currency": "MXN"
+      }
+    },
+    "teacher_fractional/deduction": {
+      "kind": "money",
+      "value": {
+        "amountMinor": 15529,
+        "currency": "MXN"
+      }
+    },
+    "teacher_fractional/net": {
+      "kind": "money",
+      "value": {
+        "amountMinor": 108701,
+        "currency": "MXN"
+      }
+    },
+    "teacher_fractional/net_ratio": {
+      "kind": "decimal",
+      "value": "0.874998"
+    },
+    "decimal_sum/result": {
+      "kind": "decimal",
+      "value": "0.3"
+    },
+    "signed_integer_total/result": {
+      "kind": "integer",
+      "value": 20
+    },
+    "mxn_total/result": {
+      "kind": "money",
+      "value": {
+        "amountMinor": 10450,
+        "currency": "MXN"
+      }
+    },
+    "usd_total/result": {
+      "kind": "money",
+      "value": {
+        "amountMinor": 625,
+        "currency": "USD"
+      }
+    },
+    "percent_exact/result": {
+      "kind": "decimal",
+      "value": "37.5"
+    },
+    "ratio_six_places/result": {
+      "kind": "decimal",
+      "value": "0.333333"
+    },
+    "ratio_negative/result": {
+      "kind": "decimal",
+      "value": "-0.666667"
+    },
+    "conditional_percentage/result": {
+      "kind": "decimal",
+      "value": "50.1"
+    },
+    "round_non_tie/result": {
+      "kind": "decimal",
+      "value": "1.25"
+    },
+    "round_tie_even_positive/result": {
+      "kind": "decimal",
+      "value": "1.25"
+    },
+    "round_tie_even_negative/result": {
+      "kind": "decimal",
+      "value": "-1.25"
+    },
+    "round_tie_up/result": {
+      "kind": "decimal",
+      "value": "1.26"
+    },
+    "money_half_cent/result": {
+      "kind": "money",
+      "value": {
+        "amountMinor": 3,
+        "currency": "MXN"
+      }
+    },
+    "money_negative_half_cent/result": {
+      "kind": "money",
+      "value": {
+        "amountMinor": -3,
+        "currency": "MXN"
+      }
+    },
+    "money_round_dollars/result": {
+      "kind": "money",
+      "value": {
+        "amountMinor": 300,
+        "currency": "MXN"
+      }
+    },
+    "money_ratio/result": {
+      "kind": "decimal",
+      "value": "0.333333"
+    },
+    "money_sum_blank/result": {
+      "kind": "money",
+      "value": {
+        "amountMinor": 1000,
+        "currency": "MXN"
+      }
+    },
+    "decimal_blank_add/result": {
+      "kind": "decimal",
+      "value": "10"
+    },
+    "if_blank/result": {
+      "kind": "integer",
+      "value": 2
+    },
+    "if_lazy/result": {
+      "kind": "decimal",
+      "value": "7"
+    },
+    "division_zero/result": {
+      "kind": "spreadsheet_error",
+      "code": "#DIV/0!"
+    },
+    "mixed_currency/result": {
+      "kind": "number",
+      "value": "30"
+    },
+    "numeric_comparison/result": {
+      "kind": "boolean",
+      "value": true
+    }
+  }
+}
