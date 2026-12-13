@@ -57,8 +57,8 @@ Matriz de especificación y aceptación, no reporte de pruebas ejecutadas. RF id
 | RF-08.02 | [F08.02](F08-formula-engine.md) | Dinero y precisión | BR-17, BR-18 | AT-F08.02 | Aprobado sandbox PR #30, integrado a main |
 | RF-08.03 | [F08.03](F08-formula-engine.md) | Dependencias | BR-17, BR-18 | AT-F08.03 | Aprobado sandbox PR #32, integrado a main |
 | RF-08.04 | [F08.04](F08-formula-engine.md) | Evaluación y errores | BR-17, BR-18 | AT-F08.04 | Aprobado sandbox PR #34, integrado a main |
-| RF-08.05 | [F08.05](F08-formula-engine.md) | Publicación y recalculación | BR-17, BR-18 | AT-F08.05 | PR #36 CI #147/#148 aprobados; integración pendiente |
-| RF-08.06 | [F08.06](F08-formula-engine.md) | Paridad y aceptación | BR-17, BR-18 | AT-F08.06 | Candidato sintético issue #37; aceptación institucional bloqueada |
+| RF-08.05 | [F08.05](F08-formula-engine.md) | Publicación y recalculación | BR-17, BR-18 | AT-F08.05 | PR #36 CI #147/#148 aprobados; integrado a main |
+| RF-08.06 | [F08.06](F08-formula-engine.md) | Paridad y aceptación | BR-17, BR-18 | AT-F08.06 | Candidato sintético PR #38 / issue #37; CI original #149/#150 aprobados, aceptación institucional bloqueada |
 | RF-09.01 | [F09.01](F09-flow.md) | Modelo y editor visual | BR-07, BR-09, BR-19, BR-20 | AT-F09.01 | No acreditado |
 | RF-09.02 | [F09.02](F09-flow.md) | Disparadores y simulación | BR-07, BR-09, BR-19, BR-20 | AT-F09.02 | No acreditado |
 | RF-09.03 | [F09.03](F09-flow.md) | Transiciones y asignaciones | BR-07, BR-09, BR-19, BR-20 | AT-F09.03 | No acreditado |

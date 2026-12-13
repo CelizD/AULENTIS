@@ -12,7 +12,7 @@ Referencia comprobada: main SHA b762121f7bd41006964bef0b93b20e25df7ee109, [CI ma
 | F05 | INTEGRADO A MAIN — cierre técnico | PR #15; CI previo 50/50, autorización expresa; [acta candidata y decisión](F05_CLOSURE_CANDIDATE.md); AT-X08 manual pendiente, no cierre integral ni producción |
 | F06 | CANDIDATO | F06.01–05 integrados (CI main #111); [acta F06.06](F06_CLOSURE_CANDIDATE.md), cierre sandbox condicionado a AT-X03 y CI de main |
 | F07 | INTEGRADO A MAIN — candidato cierre | [F07.01 ingesta segura, F07.02 análisis y mapeo](F07_DATA.md); F07.01–F07.06 integrados sandbox, [acta candidata](F07_CLOSURE_CANDIDATE.md), cierre formal pendiente |
-| F08 | EN DESARROLLO | [F08.01 DSL; F08.02 Money/Decimal; F08.03 grafo; F08.04 evaluador; F08.05 publicación y recálculo; F08.06 paridad](F08_FORMULA.md), PR #28 integrado con CI #137 aprobado; PR #30 integrado con CI #138/#139 aprobados; PR #32 integrado con CI #141/#142 aprobados; PR #34 integrado con CI #144/#145 aprobados; F08.05 PR #36 CI #147/#148 aprobados; [F08.06 candidato sintético, aceptación institucional bloqueada](F08_CLOSURE_CANDIDATE.md) |
+| F08 | EN DESARROLLO | [F08.01 DSL; F08.02 Money/Decimal; F08.03 grafo; F08.04 evaluador; F08.05 publicación y recálculo; F08.06 paridad](F08_FORMULA.md), PR #28 integrado con CI #137 aprobado; PR #30 integrado con CI #138/#139 aprobados; PR #32 integrado con CI #141/#142 aprobados; PR #34 integrado con CI #144/#145 aprobados; F08.05 integrado a main PR #36, CI #147/#148 aprobados; [F08.06 candidato sintético, aceptación institucional bloqueada](F08_CLOSURE_CANDIDATE.md) |
 | F09 | PARCIAL | Transiciones locales |
 | F10 | PLANIFICADO | Pendiente |
 | F11 | PARCIAL | Conteos locales |

@@ -8,10 +8,10 @@
 | F08.02 Dinero y precisión | PR #30 integrado, CI #138/#139/#140 |
 | F08.03 Dependencias | PR #32 integrado, CI #141/#142/#143 |
 | F08.04 Evaluación y errores | PR #34 integrado, CI #144/#145/#146 |
-| F08.05 Publicación y recálculo | PR #36, CI #147/#148 aprobados, integración pendiente de autorización |
-| F08.06 Paridad / AT-X05 | Issue #37, corpus/ref/runner/CI y pruebas de integración; CI del PR y SHA final pendientes |
+| F08.05 Publicación y recálculo | PR #36, CI #147/#148 aprobados, integrado a main 58ac940; CI #151 en ejecución |
+| F08.06 Paridad / AT-X05 | PR #38 / issue #37, corpus/ref/runner/CI y pruebas de integración; CI #149/#150 aprobados en head original, CI de revisión actualizada pendiente |
 
-Verificación del candidato: 108/108 unitarias, 5/5 escenarios de integración PostgreSQL 16 (Studio F06.03/F06.04, exportación F07.06, F08.05 y F08.06), migración 023 desde 022 y reaplicación no-op. Lockfile congelado, format, typecheck, lint, build aprobados. Comparación independiente de XLSX sintético con Calc (no Microsoft Excel): 34 coincidentes, 9 diferencias explicadas sin aprobar institucionalmente, 0 inesperadas (43 salidas); pago docente ficticio 20/20; salvaguardas 5/5. Verificación opcional de recaptura exitosa. CI completo Docker/Keycloak y navegador del nuevo SHA pendiente; no ejecutado localmente.
+Verificación del candidato: 108/108 unitarias, 5/5 escenarios de integración PostgreSQL 16 (Studio F06.03/F06.04, exportación F07.06, F08.05 y F08.06), migración 023 desde 022 y reaplicación no-op. Lockfile congelado, format, typecheck, lint, build aprobados. Comparación independiente de XLSX sintético con Calc (no Microsoft Excel): 34 coincidentes, 9 diferencias explicadas sin aprobar institucionalmente, 0 inesperadas (43 salidas); pago docente ficticio 20/20; salvaguardas 5/5. Verificación opcional de recaptura exitosa. CI completo Docker/Keycloak y navegador del head original del PR #38 aprobado (#149/#150); CI del SHA actualizado pendiente, no ejecutado localmente.
 
 ## Puertas aplicables
 
