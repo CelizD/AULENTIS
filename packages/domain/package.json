@@ -10,6 +10,7 @@
     "./studio-records": "./studio-records.mjs",
     "./formula": "./formula.mjs",
     "./precision": "./precision.mjs",
-    "./formula-graph": "./formula-graph.mjs"
+    "./formula-graph": "./formula-graph.mjs",
+    "./formula-evaluator": "./formula-evaluator.mjs"
   }
 }
