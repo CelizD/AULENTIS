@@ -1,4 +1,8 @@
 import {
+  workflowActionJobs,
+  cancelWorkflowAction,
+} from "./workflow-actions.mjs";
+import {
   startWorkflowRun,
   decideWorkflowTask,
   workflowRunDetail,
@@ -287,6 +291,12 @@ export function createSecurityStore(pool) {
       session(cookie, (c, a) => workflowRunDetail(c, a, id)),
     workflowRunList: (cookie) =>
       session(cookie, (c, a) => workflowRunList(c, a)),
+    workflowActionJobs: (cookie) =>
+      session(cookie, (c, a) => workflowActionJobs(c, a)),
+    cancelWorkflowAction: (cookie, id, input) =>
+      session(cookie, (c, a, _sid, binding) =>
+        cancelWorkflowAction(c, a, binding, id, input),
+      ),
     workflowTaskInbox: (cookie) =>
       session(cookie, (c, a) => workflowTaskInbox(c, a)),
     workflowTriggers: (cookie, id) =>

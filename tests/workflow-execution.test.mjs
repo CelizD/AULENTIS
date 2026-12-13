@@ -113,3 +113,29 @@ test("F09.03 reports reached condition errors, rejects invalid supplied values a
   invalid.nodes[1].config.source = "$missing";
   assert.equal(planWorkflowRun(invalid, fields, input, []).status, "failed");
 });
+
+test("F09.04 only persisted delivered actions advance the planner", () => {
+  const completed = [
+    complete,
+    { nodeId: "approval", kind: "approval", outcome: "approve" },
+  ];
+  assert.equal(
+    planWorkflowRun(sample(), fields, input, completed).status,
+    "waiting_action",
+  );
+  assert.equal(
+    planWorkflowRun(sample(), fields, input, [
+      ...completed,
+      { nodeId: "action", kind: "action", outcome: "delivered" },
+    ]).status,
+    "completed",
+  );
+  assert.throws(
+    () =>
+      planWorkflowRun(sample(), fields, input, [
+        ...completed,
+        { nodeId: "action", kind: "action", outcome: "cancelled" },
+      ]),
+    /INVALID_PERSISTED_DECISION/,
+  );
+});

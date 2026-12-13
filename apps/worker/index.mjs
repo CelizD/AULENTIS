@@ -1,3 +1,4 @@
+import { processWorkflowAction } from "@aulentis/database/security/workflow-actions.mjs";
 import { processFormulaJob } from "@aulentis/database/security/formula-calculations.mjs";
 import { config } from "@aulentis/runtime";
 import { createPool } from "@aulentis/database/security/pool.mjs";
@@ -8,23 +9,26 @@ import { setTimeout as sleep } from "node:timers/promises";
 config();
 const formulas = process.env.AULENTIS_FORMULA_TEST === "1";
 const exportsEnabled = process.env.AULENTIS_EXPORT_TEST === "1";
-if (formulas && exportsEnabled)
+const workflows = process.env.AULENTIS_WORKFLOW_TEST === "1";
+if ([formulas, exportsEnabled, workflows].filter(Boolean).length > 1)
   throw new Error("Select one sandbox worker mode");
-if (!formulas && !exportsEnabled) {
+if (!formulas && !exportsEnabled && !workflows) {
   console.log(JSON.stringify({ event: "worker.idle", mode: "demo" }));
   const timer = setInterval(() => {}, 60000);
   for (const signal of ["SIGTERM", "SIGINT"])
     process.once(signal, () => clearInterval(timer));
 } else {
   const tenant =
-    (formulas
-      ? process.env.AULENTIS_FORMULA_TENANT
-      : process.env.AULENTIS_EXPORT_TENANT) ?? "";
+    (workflows
+      ? process.env.AULENTIS_WORKFLOW_TENANT
+      : formulas
+        ? process.env.AULENTIS_FORMULA_TENANT
+        : process.env.AULENTIS_EXPORT_TENANT) ?? "";
   let url;
   try {
     url = new URL(process.env.DATABASE_URL ?? "");
   } catch {
-    throw new Error("Invalid synthetic export worker configuration");
+    throw new Error("Invalid synthetic worker configuration");
   }
   if (
     !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(
@@ -33,7 +37,7 @@ if (!formulas && !exportsEnabled) {
     !["postgres:", "postgresql:"].includes(url.protocol) ||
     !["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)
   )
-    throw new Error("Invalid synthetic export worker configuration");
+    throw new Error("Invalid synthetic worker configuration");
   const pool = createPool(url.href);
   let stopping = false;
   for (const signal of ["SIGTERM", "SIGINT"])
@@ -42,7 +46,11 @@ if (!formulas && !exportsEnabled) {
     });
   console.log(
     JSON.stringify({
-      event: formulas ? "worker.formulas.started" : "worker.exports.started",
+      event: workflows
+        ? "worker.workflows.started"
+        : formulas
+          ? "worker.formulas.started"
+          : "worker.exports.started",
       mode: "demo",
     }),
   );
@@ -50,16 +58,22 @@ if (!formulas && !exportsEnabled) {
     while (!stopping) {
       try {
         if (
-          !(await (formulas
-            ? processFormulaJob(pool, tenant)
-            : processExport(pool, tenant, serializeExport)))
+          !(await (workflows
+            ? processWorkflowAction(pool, tenant)
+            : formulas
+              ? processFormulaJob(pool, tenant)
+              : processExport(pool, tenant, serializeExport)))
         )
           await sleep(1000);
       } catch {
         // No database URLs, errors, job payloads, identifiers or source values in logs.
         console.log(
           JSON.stringify({
-            event: formulas ? "worker.formulas.retry" : "worker.exports.retry",
+            event: workflows
+              ? "worker.workflows.retry"
+              : formulas
+                ? "worker.formulas.retry"
+                : "worker.exports.retry",
           }),
         );
         await sleep(1000);

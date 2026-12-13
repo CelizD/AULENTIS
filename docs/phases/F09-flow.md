@@ -1,9 +1,9 @@
 # F09 — Flow: automatizaciones y aprobaciones
 
-**AULENTIS · Plan de implementación v1.0 · Estado:** F09.01 y F09.02 integrados; F09.03 candidato sandbox; fase no cerrada.
+**AULENTIS · Plan de implementación v1.0 · Estado:** F09.01–F09.03 integrados; F09.04 candidato sandbox; fase no cerrada.
 **Base de referencia:** [Master Specification](../MASTER_SPECIFICATION.md), [Roadmap](../ROADMAP.md), [Arquitectura](../ARCHITECTURE.md), [Seguridad](../SECURITY.md).  
 **Dependencias:** F03, F06, F08.  
-**Situación comprobada / alcance actual:** Demo secuencial preexistente; F09.01 añade modelo versionado, validación y editor institucional autenticado en sandbox. F09.02 registra configuraciones versionadas y simula rutas sin efectos; F09.03 incorpora runs y tareas humanas transaccionales; workers y efectos externos pendientes.
+**Situación comprobada / alcance actual:** Demo secuencial preexistente; F09.01 añade modelo versionado, validación y editor institucional autenticado en sandbox. F09.02 registra configuraciones versionadas y simula rutas sin efectos; F09.03 incorpora runs y tareas humanas transaccionales; F09.04 incorpora cola y workers internos sintéticos; efectos externos pendientes.
 
 ## 01. Objetivo y alcance
 Ejecutar procesos versionados y durables con responsables, decisiones, escalamiento y auditoría.
@@ -18,7 +18,7 @@ Ejecutar procesos versionados y durables con responsables, decisiones, escalamie
 ## 03. Diseño técnico y contratos
 **Modelo o artefactos objetivo:** workflow_definitions, workflow_versions, nodes, edges, runs, tasks, decisions, deadlines, outbox, dead_letters.
 
-**Interfaces candidatas:** /workflows, /publish, /simulate, /runs, /tasks/{id}/approve|reject|delegate; estado draft→published; run pending/running/completed/failed/cancelled. F09.01 implementa listado, borrador, publicación e historial en sandbox; F09.02 implementa registro versionado y simulación; F09.03 runs, tareas, decisiones y bandeja; delegación y workers siguen pendientes. Ver [workflow v1](../specifications/WORKFLOW_MODEL_V1.md).
+**Interfaces candidatas:** /workflows, /publish, /simulate, /runs, /tasks/{id}/approve|reject|delegate; estado draft→published; run pending/running/completed/failed/cancelled. F09.01 implementa listado, borrador, publicación e historial en sandbox; F09.02 implementa registro versionado y simulación; F09.03 runs, tareas, decisiones y bandeja; F09.04 cola durable y cancelación; delegación pendiente. Ver [workflow v1](../specifications/WORKFLOW_MODEL_V1.md).
 
 **Reglas e invariantes:** Versiones inmutables; cada transición autorizada y transaccional; idempotencia por evento/acción; evitar autoaprobación según política; reintento no duplica efectos.
 
@@ -44,14 +44,14 @@ Los identificadores F09.01–F09.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Crear run/task y resolver permisos, responsables, revisión y políticas de separación; decisiones auditadas.
 - **Entregable:** Servicio transaccional, UI bandeja de tareas.
 - **AT-F09.03:** Aprobador no asignado o actor que incumple segregación recibe 403; dos decisiones simultáneas no duplican.
-- **Evidencia:** [issue #43](https://github.com/CelizD/AULENTIS/issues/43), [ejecución v1](../specifications/WORKFLOW_EXECUTION_V1.md), migración 026, tests/workflow-execution.test.mjs, apps/api/tests/workflow-runs.integration.mjs; [Progreso](../progress/F09_FLOW.md). Candidato local; CI remoto pendiente.
+- **Evidencia:** [issue #43](https://github.com/CelizD/AULENTIS/issues/43), [ejecución v1](../specifications/WORKFLOW_EXECUTION_V1.md), migración 026, tests/workflow-execution.test.mjs, apps/api/tests/workflow-runs.integration.mjs; [Progreso](../progress/F09_FLOW.md). PR #44 integrado; CI #163/#164 aprobados.
 
 ### F09.04 — Workers y tolerancia a fallos
 - **RF-09.04 / prioridad:** Must.
 - **Implementación:** Outbox, cola, lease, reintentos con backoff, dead-letter, idempotency key, cancelación segura.
 - **Entregable:** Worker, métricas y runbook de reintentos.
 - **AT-F09.04:** Caída entre DB y entrega recupera tarea; reintento conserva un único efecto observable.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** [acciones v1](../specifications/WORKFLOW_ACTIONS_V1.md), migración 027, tests/workflow-execution.test.mjs y apps/api/tests/workflow-actions.integration.mjs; candidato local, CI remoto pendiente.
 
 ### F09.05 — Vencimientos y delegación
 - **RF-09.05 / prioridad:** Must.
@@ -72,8 +72,8 @@ Los identificadores F09.01–F09.06 son estables. Cada bloque requiere cambio re
 |---|---|---|---|
 | RF-09.01 | F09.01 | AT-F09.01: Modelo y editor visual | PR #40 integrado; CI main #157 aprobado |
 | RF-09.02 | F09.02 | AT-F09.02: Disparadores y simulación | PR #42 integrado; CI #158/#159 aprobados |
-| RF-09.03 | F09.03 | AT-F09.03: Transiciones y asignaciones | Candidato local; CI remoto pendiente |
-| RF-09.04 | F09.04 | AT-F09.04: Workers y tolerancia a fallos | Pendiente |
+| RF-09.03 | F09.03 | AT-F09.03: Transiciones y asignaciones | PR #44 integrado; CI #163/#164 aprobados |
+| RF-09.04 | F09.04 | AT-F09.04: Workers y tolerancia a fallos | Candidato local; CI remoto pendiente |
 | RF-09.05 | F09.05 | AT-F09.05: Vencimientos y delegación | Pendiente |
 | RF-09.06 | F09.06 | AT-F09.06: Ejecución integral | Pendiente |
 
@@ -96,8 +96,8 @@ Aplicar casos transversales de [Testing Specification](../specifications/TESTING
 |---|---|---|---|---|
 | F09.01 | PR #40 / main 63a6718 | Unitarias, PostgreSQL, navegador CI | Integrado; CI #157 aprobado | Ingeniería |
 | F09.02 | PR #42 / main 9b23ee3 | Unitarias, PostgreSQL, navegador y CI completo | Integrado; CI #158/#159 aprobados | Ingeniería |
-| F09.03 | Issue #43 / candidato | Unitarias, PostgreSQL, concurrencia, formulario, guard/atomicidad | Candidato; CI remoto pendiente | Ingeniería |
-| F09.04 | — | — | No acreditado | Por asignar |
+| F09.03 | PR #44 / main c1a4920 | Unitarias, PostgreSQL, concurrencia, formulario, guard/atomicidad | Integrado; CI #163/#164 aprobados | Ingeniería |
+| F09.04 | Candidato local | Unitarias, PostgreSQL, recuperación, fencing, retry, cancelación | CI remoto pendiente | Ingeniería |
 | F09.05 | — | — | No acreditado | Por asignar |
 | F09.06 | — | — | No acreditado | Por asignar |
 

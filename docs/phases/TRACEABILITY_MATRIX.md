@@ -61,8 +61,8 @@ Matriz de especificación y aceptación, no reporte de pruebas ejecutadas. RF id
 | RF-08.06 | [F08.06](F08-formula-engine.md) | Paridad y aceptación | BR-17, BR-18 | AT-F08.06 | Integrado sandbox PR #38, CI #152/#153/#154 aprobados; aceptación institucional bloqueada |
 | RF-09.01 | [F09.01](F09-flow.md) | Modelo y editor visual | BR-07, BR-09, BR-19, BR-20 | AT-F09.01 | PR #40 integrado, CI main #157 aprobado |
 | RF-09.02 | [F09.02](F09-flow.md) | Disparadores y simulación | BR-07, BR-09, BR-19, BR-20 | AT-F09.02 | PR #42 integrado, CI #158/#159 aprobados |
-| RF-09.03 | [F09.03](F09-flow.md) | Transiciones y asignaciones | BR-07, BR-09, BR-19, BR-20 | AT-F09.03 | Candidato local issue #43; CI remoto pendiente |
-| RF-09.04 | [F09.04](F09-flow.md) | Workers y tolerancia a fallos | BR-07, BR-09, BR-19, BR-20 | AT-F09.04 | No acreditado |
+| RF-09.03 | [F09.03](F09-flow.md) | Transiciones y asignaciones | BR-07, BR-09, BR-19, BR-20 | AT-F09.03 | PR #44 integrado; CI #163/#164 aprobados |
+| RF-09.04 | [F09.04](F09-flow.md) | Workers y tolerancia a fallos | BR-07, BR-09, BR-19, BR-20 | AT-F09.04 | Candidato local; CI remoto pendiente |
 | RF-09.05 | [F09.05](F09-flow.md) | Vencimientos y delegación | BR-07, BR-09, BR-19, BR-20 | AT-F09.05 | No acreditado |
 | RF-09.06 | [F09.06](F09-flow.md) | Ejecución integral | BR-07, BR-09, BR-19, BR-20 | AT-F09.06 | No acreditado |
 | RF-10.01 | [F10.01](F10-notifications.md) | Eventos y destinatarios | BR-20, BR-21 | AT-F10.01 | No acreditado |

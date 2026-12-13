@@ -180,7 +180,12 @@ export interface WorkflowPreview extends WorkflowSimulation {
 }
 export interface WorkflowRunState {
   revision: number;
-  state: "waiting_task" | "waiting_action" | "completed" | "failed";
+  state:
+    | "waiting_task"
+    | "waiting_action"
+    | "completed"
+    | "failed"
+    | "cancelled";
   node_id: string | null;
   task_id: string | null;
   error_code: string | null;
@@ -224,7 +229,35 @@ export interface WorkflowTaskItem {
   revision: number;
   created_at: string;
 }
+export type WorkflowActionState =
+  | "queued"
+  | "leased"
+  | "delivered"
+  | "dead_letter"
+  | "cancelled";
+export interface WorkflowActionJob {
+  job_id: string;
+  run_id: string;
+  run_revision: number;
+  node_id: string;
+  kind: "audit_marker" | "notification_requested";
+  state: WorkflowActionState;
+  attempts: number;
+  available_at: string;
+  lease_until: string | null;
+  error_code: string | null;
+  created_at: string;
+}
 export interface SecurityStore {
+  workflowActionJobs(cookie: string): Promise<{
+    items: WorkflowActionJob[];
+    counts: { state: WorkflowActionState; count: number }[];
+  }>;
+  cancelWorkflowAction(
+    cookie: string,
+    id: string,
+    input: unknown,
+  ): Promise<{ jobId: string; state: "cancelled"; replayed: boolean }>;
   startWorkflowRun(
     cookie: string,
     id: string,
