@@ -1,3 +1,9 @@
+import {
+  renderFormulaLanding,
+  renderFormulaCatalog,
+  renderFormulaJob,
+  renderFormulaJobs,
+} from "./formula-ui.mjs";
 import { renderExports, renderExportJob } from "./export-ui.mjs";
 import { stageOptions, savedMapping, prepareStage } from "./import-staging.mjs";
 import { analyzeWorkbook, parseMapping } from "./import-mapping.mjs";
@@ -688,6 +694,125 @@ export function securityHandler(
         return true;
       }
       const session = cookie(req, sessionName);
+      // Sandbox-only formula publication; all mutations use exact origin and session binding.
+      if (
+        url.pathname === "/auth/formulas" ||
+        url.pathname.startsWith("/api/v1/formulas/") ||
+        url.pathname.startsWith("/auth/formulas/")
+      ) {
+        const html = url.pathname.startsWith("/auth/formulas");
+        const page = (
+          /** @type {string} */ content,
+          /** @type {import("@aulentis/database/security/store.mjs").InstitutionalContext} */ context,
+        ) => {
+          res.writeHead(200, {
+            ...headers,
+            "content-type": "text/html; charset=utf-8",
+          });
+          res.end(institutionalShell(content, context, "/auth/formulas"));
+        };
+        if (url.pathname === "/auth/formulas" && req.method === "GET") {
+          authorize(await store.me(session), "studio.manage", true);
+          if (
+            [...url.searchParams.keys()].some((k) => k !== "entity") ||
+            url.searchParams.getAll("entity").length > 1
+          )
+            throw bad();
+          const entity = url.searchParams.get("entity");
+          if (entity) {
+            if (!validTenant(entity)) throw bad();
+            redirect("/auth/formulas/entities/" + entity, []);
+          } else
+            page(
+              renderFormulaLanding(await store.exportCatalog(session, null)),
+              await store.context(session),
+            );
+          return true;
+        }
+        const entityRoute =
+          /^\/(api\/v1|auth)\/formulas\/entities\/([a-f0-9-]{36})(?:\/(publish|history))?$/.exec(
+            url.pathname,
+          );
+        const jobRoute =
+          /^\/(api\/v1|auth)\/formulas\/jobs(?:\/([a-f0-9-]{36})(?:\/records\/([a-f0-9-]{36}))?)?$/.exec(
+            url.pathname,
+          );
+        if (url.search || (!entityRoute && !jobRoute)) throw bad();
+        if (entityRoute && req.method === "GET") {
+          const [, , entity, action] = entityRoute;
+          if (action === "publish") throw bad();
+          const history = await store.formulaHistory(session, entity);
+          if (action === "history" && !html) {
+            send(200, history);
+            return true;
+          }
+          const catalog = await store.formulaCatalog(session, entity);
+          if (html)
+            page(
+              renderFormulaCatalog(catalog, history.items, hash(session)),
+              await store.context(session),
+            );
+          else send(200, action === "history" ? history : catalog);
+          return true;
+        }
+        if (jobRoute && !jobRoute[2] && req.method === "GET") {
+          const jobs = await store.formulaJobs(session);
+          if (html)
+            page(renderFormulaJobs(jobs.items), await store.context(session));
+          else send(200, jobs);
+          return true;
+        }
+        if (jobRoute && jobRoute[2] && req.method === "GET") {
+          const job = await store.formulaJob(
+            session,
+            jobRoute[2],
+            jobRoute[3] ?? null,
+          );
+          if (html) page(renderFormulaJob(job), await store.context(session));
+          else send(200, job);
+          return true;
+        }
+        if (req.method !== "POST") throw bad();
+        authorize(await store.me(session), "studio.manage", true);
+        const data = await body(req, 160000);
+        /** @type {unknown} */
+        let input = data;
+        if (html) {
+          if (data.context_binding !== hash(session))
+            throw new SecurityError(409, "STALE_CONTEXT");
+          if (
+            Object.keys(data).some(
+              (k) => !["context_binding", "payload"].includes(k),
+            ) ||
+            typeof data.payload !== "string"
+          )
+            throw bad();
+          try {
+            input = JSON.parse(data.payload);
+          } catch {
+            throw bad();
+          }
+        } else {
+          if (req.headers["x-context-binding"] !== hash(session))
+            throw new SecurityError(409, "STALE_CONTEXT");
+          if (req.headers["content-type"]?.split(";")[0] !== "application/json")
+            throw bad();
+        }
+        if (entityRoute?.[3] === "publish") {
+          const result = await store.publishFormula(
+            session,
+            entityRoute[2],
+            input,
+          );
+          if (html) redirect("/auth/formulas/entities/" + entityRoute[2], []);
+          else send(201, result);
+        } else if (jobRoute && !jobRoute[2]) {
+          const job = await store.enqueueFormula(session, input);
+          if (html) redirect("/auth/formulas/jobs/" + job.id, []);
+          else send(202, job);
+        } else throw bad();
+        return true;
+      }
       if (
         url.pathname === "/auth/exports" ||
         url.pathname === "/api/v1/exports"
