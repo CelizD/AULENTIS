@@ -7,6 +7,7 @@
     ".": "./engine.mjs",
     "./studio": "./studio.mjs",
     "./studio-editor": "./studio-editor.mjs",
-    "./studio-records": "./studio-records.mjs"
+    "./studio-records": "./studio-records.mjs",
+    "./formula": "./formula.mjs"
   }
 }
