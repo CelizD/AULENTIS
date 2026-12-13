@@ -60,10 +60,32 @@ test("AT-F09.03: assigned tasks, segregation, idempotence, atomic transitions an
   try {
     const admin = await login(A, "admin-synthetic-a"),
       other = await login(B, "admin-synthetic-b"),
-      requester = await login(A, "requester-synthetic-a"),
-      weak = await login(A, "admin-synthetic-a", false),
-      reviewer = await login(A, "reviewer-synthetic-a"),
-      weakReviewer = await login(A, "reviewer-synthetic-a", false);
+      weak = await login(A, "admin-synthetic-a", false);
+    // F03 deliberately suspends reviewer-synthetic-a earlier in the shared CI DB.
+    // Provision dedicated participants without reactivating a suspended identity.
+    const requesterSubject = "flow-requester-" + randomUUID();
+    const reviewerSubject = "flow-reviewer-" + randomUUID();
+    const requesterInvite = await store.invite(
+      admin,
+      requesterSubject,
+      "requester",
+    );
+    const reviewerInvite = await store.invite(
+      admin,
+      reviewerSubject,
+      "reviewer",
+    );
+    const requester = await store.login(
+      A,
+      { subject: requesterSubject, mfa: true, sid: randomUUID() },
+      requesterInvite.token,
+    );
+    const reviewer = await store.login(
+      A,
+      { subject: reviewerSubject, mfa: true, sid: randomUUID() },
+      reviewerInvite.token,
+    );
+    const weakReviewer = await login(A, reviewerSubject, false);
     const entity = randomUUID(),
       workflow = randomUUID(),
       base = "/api/v1/workflows/" + workflow,
@@ -174,10 +196,10 @@ test("AT-F09.03: assigned tasks, segregation, idempotence, atomic transitions an
       workflowId: workflow,
       triggerId,
       triggerRevision: 1,
-      requesterSubject: "requester-synthetic-a",
+      requesterSubject,
       assignments: {
-        preparar: "requester-synthetic-a",
-        aprobacion: "reviewer-synthetic-a",
+        preparar: requesterSubject,
+        aprobacion: reviewerSubject,
       },
       event: { kind: "api_event", name: "demo.received" },
       values: { eligible: true },
@@ -282,7 +304,7 @@ test("AT-F09.03: assigned tasks, segregation, idempotence, atomic transitions an
     const detail = await ok(await call(admin, runBase + "/" + runId));
     assert.equal(detail.history.length, 3);
     assert.equal(detail.decisions.length, 2);
-    assert.equal(detail.decisions[1].actor_subject, "reviewer-synthetic-a");
+    assert.equal(detail.decisions[1].actor_subject, reviewerSubject);
     assert.equal(Object.hasOwn(detail, "input"), false);
     assert.equal(Object.hasOwn(detail, "assignments"), false);
     const owner = await ok(await call(requester, runBase + "/" + runId));
