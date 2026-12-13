@@ -3,6 +3,7 @@ export type PersistedWorkflowDecision = Readonly<
   { nodeId: string } & (
     | { kind: "task"; outcome: "complete" }
     | { kind: "approval"; outcome: "approve" | "reject" }
+    | { kind: "action"; outcome: "delivered" }
   )
 >;
 export interface WorkflowRunPlan {

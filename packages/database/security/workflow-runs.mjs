@@ -106,7 +106,16 @@ function plan(p, input, completed) {
     throw e;
   }
 }
-async function transition(c, t, r, p, next, rev, decision = null) {
+async function transition(
+  c,
+  t,
+  r,
+  p,
+  next,
+  rev,
+  decision = null,
+  actionJobId = null,
+) {
   let taskId = null;
   if (next.status === "waiting_task") {
     const assignment = r.assignments[next.nodeId],
@@ -137,7 +146,7 @@ async function transition(c, t, r, p, next, rev, decision = null) {
   if (next.status === "not_triggered") throw conflict("TRIGGER_NOT_MATCHED");
   const state = await one(
     c,
-    `INSERT INTO aulentis.workflow_run_transitions(institution_id,run_id,revision,state,node_id,task_id,decision_id,error_code) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING ${transitionColumns}`,
+    `INSERT INTO aulentis.workflow_run_transitions(institution_id,run_id,revision,state,node_id,task_id,decision_id,error_code,action_job_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING ${transitionColumns}`,
     [
       t,
       r.run_id,
@@ -147,6 +156,7 @@ async function transition(c, t, r, p, next, rev, decision = null) {
       taskId,
       decision,
       next.error ?? null,
+      actionJobId,
     ],
   );
   return {
@@ -372,12 +382,7 @@ export async function decideWorkflowTask(c, a, binding, id, input) {
       m.revision,
     ],
   );
-  const completed = (
-    await c.query(
-      `SELECT x.node_id AS "nodeId",x.kind,d.outcome FROM aulentis.workflow_decisions d JOIN aulentis.workflow_tasks x USING(institution_id,run_id,task_id) WHERE d.institution_id=$1 AND d.run_id=$2 ORDER BY d.expected_revision`,
-      [t, r.run_id],
-    )
-  ).rows;
+  const completed = await completedSteps(c, t, r.run_id);
   const next = plan(p, r.input, completed);
   const state = await transition(
     c,
@@ -393,6 +398,44 @@ export async function decideWorkflowTask(c, a, binding, id, input) {
     [t, a.subject],
   );
   return { ...state, replayed: false };
+}
+async function completedSteps(c, t, id) {
+  return (
+    await c.query(
+      `SELECT x.node_id AS "nodeId",x.kind,d.outcome,d.expected_revision AS rev FROM aulentis.workflow_decisions d JOIN aulentis.workflow_tasks x USING(institution_id,run_id,task_id) WHERE d.institution_id=$1 AND d.run_id=$2
+  UNION ALL SELECT j.node_id,'action','delivered',j.run_revision FROM aulentis.workflow_action_jobs j JOIN aulentis.workflow_action_effects e USING(institution_id,run_id,job_id) WHERE j.institution_id=$1 AND j.run_id=$2 AND j.state='delivered' ORDER BY rev`,
+      [t, id],
+    )
+  ).rows;
+}
+// Internal only: called inside the worker/cancellation transaction after the durable terminal job update.
+export async function advanceWorkflowAction(c, t, job) {
+  const r = await seed(c, t, job.run_id),
+    before = await current(c, t, job.run_id);
+  if (
+    !r ||
+    before.state !== "waiting_action" ||
+    before.revision !== job.run_revision ||
+    before.node_id !== job.node_id
+  )
+    throw conflict();
+  const p = await pinned(
+    c,
+    t,
+    r.workflow_id,
+    r.trigger_id,
+    r.trigger_revision,
+    false,
+  );
+  if (p.workflow_revision !== r.workflow_revision)
+    throw conflict("WORKFLOW_PIN");
+  const next =
+    job.state === "delivered"
+      ? plan(p, r.input, await completedSteps(c, t, r.run_id))
+      : job.state === "cancelled"
+        ? { status: "cancelled", nodeId: job.node_id, error: null }
+        : { status: "failed", nodeId: job.node_id, error: job.error_code };
+  return transition(c, t, r, p, next, before.revision + 1, null, job.job_id);
 }
 export async function workflowRunDetail(c, a, id) {
   await actor(c, a);

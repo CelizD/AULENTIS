@@ -5,7 +5,8 @@ import { randomUUID } from "node:crypto";
 /** @typedef {import("@aulentis/database/security/store.mjs").WorkflowRunDetail} Detail */
 const states = {
   waiting_task: "Esperando tarea",
-  waiting_action: "Esperando worker (F09.04)",
+  waiting_action: "Esperando worker",
+  cancelled: "Cancelado",
   completed: "Completado",
   failed: "Fallido",
 };
@@ -20,7 +21,7 @@ export function renderFlowRuns(items, binding, admin) {
     event: { kind: "api_event", name: "demo.received" },
     values: {},
   };
-  return `<main><h1>Ejecuciones de automatización</h1><p>Solo sandbox sintético. Las acciones externas quedan pendientes de F09.04.</p><p><a href="/auth/flow-tasks">Mi bandeja de tareas</a></p>${admin ? `<form method="post" action="/auth/flow-runs/${randomUUID()}/start">${contextField(binding)}<label>Solicitud sintética (JSON: workflow, disparador versionado, solicitante, responsables por nodo y valores)<textarea name="payload" rows="14" required>${escape(JSON.stringify(sample, null, 2))}</textarea></label><button>Iniciar ejecución</button></form>` : ""}<h2>Ejecuciones accesibles</h2><div class="studio-table"><table><thead><tr><th>Ejecución</th><th>Revisión flujo</th><th>Estado</th><th>Nodo</th></tr></thead><tbody>${items.map((r) => `<tr><td><a href="/auth/flow-runs/${escape(r.run_id)}">${escape(r.run_id)}</a></td><td>${r.workflow_revision}</td><td>${states[r.state]}</td><td>${escape(r.node_id ?? "—")}</td></tr>`).join("")}</tbody></table></div>${items.length ? "" : "<p>No hay ejecuciones accesibles.</p>"}</main>`;
+  return `<main><h1>Ejecuciones de automatización</h1><p>Solo sandbox sintético. Los workers registran efectos internos sintéticos; no realizan envíos externos.</p><p><a href="/auth/flow-tasks">Mi bandeja de tareas</a></p>${admin ? `<form method="post" action="/auth/flow-runs/${randomUUID()}/start">${contextField(binding)}<label>Solicitud sintética (JSON: workflow, disparador versionado, solicitante, responsables por nodo y valores)<textarea name="payload" rows="14" required>${escape(JSON.stringify(sample, null, 2))}</textarea></label><button>Iniciar ejecución</button></form>` : ""}<h2>Ejecuciones accesibles</h2><div class="studio-table"><table><thead><tr><th>Ejecución</th><th>Revisión flujo</th><th>Estado</th><th>Nodo</th></tr></thead><tbody>${items.map((r) => `<tr><td><a href="/auth/flow-runs/${escape(r.run_id)}">${escape(r.run_id)}</a></td><td>${r.workflow_revision}</td><td>${states[r.state]}</td><td>${escape(r.node_id ?? "—")}</td></tr>`).join("")}</tbody></table></div>${items.length ? "" : "<p>No hay ejecuciones accesibles.</p>"}</main>`;
 }
 /** @param {Task[]} items @param {string} binding */
 export function renderFlowTasks(items, binding) {

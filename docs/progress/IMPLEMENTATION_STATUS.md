@@ -13,7 +13,7 @@ Referencia comprobada: main SHA ac40e2d3f509b8e4815ec099910d2ac37b5bfda5, [CI ma
 | F06 | CANDIDATO | F06.01–05 integrados (CI main #111); [acta F06.06](F06_CLOSURE_CANDIDATE.md), cierre sandbox condicionado a AT-X03 y CI de main |
 | F07 | INTEGRADO A MAIN — candidato cierre | [F07.01 ingesta segura, F07.02 análisis y mapeo](F07_DATA.md); F07.01–F07.06 integrados sandbox, [acta candidata](F07_CLOSURE_CANDIDATE.md), cierre formal pendiente |
 | F08 | INTEGRADO A MAIN — candidato técnico | [F08.01 DSL; F08.02 Money/Decimal; F08.03 grafo; F08.04 evaluador; F08.05 publicación y recálculo; F08.06 paridad](F08_FORMULA.md), PR #28 integrado con CI #137 aprobado; PR #30 integrado con CI #138/#139 aprobados; PR #32 integrado con CI #141/#142 aprobados; PR #34 integrado con CI #144/#145 aprobados; F08.05 integrado PR #36 CI #147/#148/#151; PR #38 CI #152/#153/#154 aprobados; [F08.06 integrado, aceptación institucional bloqueada](F08_CLOSURE_CANDIDATE.md) |
-| F09 | EN DESARROLLO | [F09.02 integrado, F09.03 candidato](F09_FLOW.md), issue #43; workers pendientes |
+| F09 | EN DESARROLLO | [F09.03 integrado, F09.04 candidato](F09_FLOW.md), PR #44; CI F09.04 pendiente |
 | F10 | PLANIFICADO | Pendiente |
 | F11 | PARCIAL | Conteos locales |
 | F12 | PARCIAL | Plantillas locales |
@@ -38,5 +38,5 @@ Referencia comprobada: main SHA ac40e2d3f509b8e4815ec099910d2ac37b5bfda5, [CI ma
 - .github/workflows/ci.yml: CI F01 exitoso; lockfile versionado. No acredita carga, seguridad, integración, E2E ni piloto.
 
 ## Siguiente orden
-* Cierre aprobado, efectivo con CI verde de main del PR #9. F09.03 es el bloque de implementación activo; F03.06 permanece abierto por dependencias transversales y aceptación. F00 institucional sigue pendiente hasta discovery autorizado; no se autoriza piloto ni datos reales.
+* Cierre aprobado, efectivo con CI verde de main del PR #9. F09.04 es el bloque de implementación activo; F03.06 permanece abierto por dependencias transversales y aceptación. F00 institucional sigue pendiente hasta discovery autorizado; no se autoriza piloto ni datos reales.
 

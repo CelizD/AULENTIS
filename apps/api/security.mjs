@@ -1,3 +1,4 @@
+import { renderFlowJobs } from "./workflow-action-ui.mjs";
 import {
   renderFlowRuns,
   renderFlowTasks,
@@ -726,7 +727,62 @@ export function securityHandler(
         return true;
       }
       const session = cookie(req, sessionName);
-      // F09.03 sandbox runs and assigned human tasks. No worker or external action.
+      // F09.04 synthetic queue inspection and safe cancellation.
+      if (/^\/(?:auth|api\/v1)\/flow-jobs(?:\/|$)/.test(url.pathname)) {
+        if (settings.synthetic !== true)
+          throw new SecurityError(404, "NOT_FOUND");
+        const route =
+          /^\/(auth|api\/v1)\/flow-jobs(?:\/([a-f0-9-]{36})\/cancel)?$/.exec(
+            url.pathname,
+          );
+        if (!route || url.search) throw bad();
+        const [, surface, id] = route;
+        const html = surface === "auth";
+        if (req.method === "GET" && !id) {
+          const result = await store.workflowActionJobs(session);
+          if (html) {
+            const ctx = await store.context(session);
+            res.writeHead(200, {
+              ...headers,
+              "content-type": "text/html; charset=utf-8",
+            });
+            res.end(
+              institutionalShell(
+                renderFlowJobs(result, hash(session)),
+                ctx,
+                "/auth/flow-jobs",
+              ),
+            );
+          } else send(200, result);
+          return true;
+        }
+        if (
+          req.method !== "POST" ||
+          !id ||
+          req.headers["content-type"]?.split(";")[0] !==
+            (html ? "application/x-www-form-urlencoded" : "application/json")
+        )
+          throw bad();
+        const data = await body(req, 2048);
+        let input = data;
+        if (html) {
+          if (data.context_binding !== hash(session))
+            throw new SecurityError(409, "STALE_CONTEXT");
+          if (
+            Object.keys(data).length !== 2 ||
+            typeof data.expected_revision !== "string" ||
+            !/^[1-9][0-9]?$/.test(data.expected_revision)
+          )
+            throw bad();
+          input = { expectedRevision: Number(data.expected_revision) };
+        } else if (req.headers["x-context-binding"] !== hash(session))
+          throw new SecurityError(409, "STALE_CONTEXT");
+        const result = await store.cancelWorkflowAction(session, id, input);
+        if (html) redirect("/auth/flow-jobs", []);
+        else send(200, result);
+        return true;
+      }
+      // F09.03 sandbox runs and assigned human tasks.
       if (
         /^\/(?:auth|api\/v1)\/flow-(?:runs|tasks)(?:\/|$)/.test(url.pathname)
       ) {

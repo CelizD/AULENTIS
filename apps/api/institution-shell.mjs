@@ -63,7 +63,10 @@ export function institutionalLinks(context, workflowSandbox = false) {
           { href: "/auth/imports", label: "Importaciones Excel" },
           { href: "/auth/formulas", label: "Fórmulas y cálculos" },
           ...(workflowSandbox
-            ? [{ href: "/auth/workflows", label: "Automatizaciones" }]
+            ? [
+                { href: "/auth/workflows", label: "Automatizaciones" },
+                { href: "/auth/flow-jobs", label: "Cola de automatización" },
+              ]
             : []),
         ]
       : []),
@@ -104,6 +107,7 @@ export function institutionalShell(
     ["/auth/formulas", "Formulas and calculations"],
     ["/auth/workflows", "Workflows"],
     ["/auth/flow-runs", "Workflow runs"],
+    ["/auth/flow-jobs", "Workflow action queue"],
     ["/auth/flow-tasks", "My tasks"],
     ["/auth/exports", "Exports"],
     ["/api/v1/security-notices", "Security notices"],
