@@ -222,6 +222,8 @@ export interface WorkflowRunItem {
   created_at: string;
 }
 export interface WorkflowTaskItem {
+  due_at: string | null;
+  escalated: boolean;
   task_id: string;
   run_id: string;
   node_id: string;
@@ -248,7 +250,63 @@ export interface WorkflowActionJob {
   error_code: string | null;
   created_at: string;
 }
+export interface WorkflowDeadlineDashboard {
+  policies: {
+    workflow_id: string;
+    workflow_revision: number;
+    node_id: string;
+    revision: number;
+    calendar: "continuous" | "weekdays_utc";
+    sla_seconds: number;
+    escalation_subject: string | null;
+    created_at: string;
+  }[];
+  tasks: {
+    task_id: string;
+    run_id: string;
+    node_id: string;
+    kind: "task" | "approval";
+    assigned_subject: string;
+    assigned_role: string;
+    revision: number;
+    due_at: string | null;
+    policy_revision: number | null;
+    outcome: "expired" | "escalated" | null;
+    escalation_subject: string | null;
+  }[];
+  delegations: {
+    delegation_id: string;
+    task_id: string;
+    delegate_subject: string;
+    starts_at: string;
+    ends_at: string;
+    actor_subject: string;
+    revoked_at: string | null;
+  }[];
+}
 export interface SecurityStore {
+  workflowDeadlineDashboard(cookie: string): Promise<WorkflowDeadlineDashboard>;
+  registerWorkflowSla(
+    cookie: string,
+    input: unknown,
+  ): Promise<WorkflowDeadlineDashboard["policies"][number]>;
+  delegateWorkflowTask(
+    cookie: string,
+    id: string,
+    input: unknown,
+  ): Promise<{
+    delegation_id: string;
+    task_id: string;
+    delegate_subject: string;
+    starts_at: string;
+    ends_at: string;
+    replayed: boolean;
+  }>;
+  revokeWorkflowDelegation(
+    cookie: string,
+    id: string,
+    input: unknown,
+  ): Promise<{ delegation_id: string; replayed: boolean }>;
   workflowActionJobs(cookie: string): Promise<{
     items: WorkflowActionJob[];
     counts: { state: WorkflowActionState; count: number }[];

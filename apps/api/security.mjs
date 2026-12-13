@@ -1,3 +1,4 @@
+import { renderWorkflowDeadlines } from "./workflow-deadline-ui.mjs";
 import { renderFlowJobs } from "./workflow-action-ui.mjs";
 import {
   renderFlowRuns,
@@ -727,6 +728,68 @@ export function securityHandler(
         return true;
       }
       const session = cookie(req, sessionName);
+      // F09.05: versioned SLA and audited temporary delegation (synthetic admin MFA).
+      if (/^\/(?:auth|api\/v1)\/flow-deadlines(?:\/|$)/.test(url.pathname)) {
+        if (settings.synthetic !== true)
+          throw new SecurityError(404, "NOT_FOUND");
+        const route =
+          /^\/(auth|api\/v1)\/flow-deadlines(?:\/(policies|([a-f0-9-]{36})\/(delegate|revoke)))?$/.exec(
+            url.pathname,
+          );
+        if (!route || url.search) throw bad();
+        const [, surface, operation, id, action] = route,
+          html = surface === "auth";
+        if (req.method === "GET" && !operation) {
+          const result = await store.workflowDeadlineDashboard(session);
+          if (html) {
+            res.writeHead(200, {
+              ...headers,
+              "content-type": "text/html; charset=utf-8",
+            });
+            res.end(
+              institutionalShell(
+                renderWorkflowDeadlines(result, hash(session)),
+                await store.context(session),
+                "/auth/flow-deadlines",
+              ),
+            );
+          } else send(200, result);
+          return true;
+        }
+        if (
+          req.method !== "POST" ||
+          !operation ||
+          req.headers["content-type"]?.split(";")[0] !==
+            (html ? "application/x-www-form-urlencoded" : "application/json")
+        )
+          throw bad();
+        const data = await body(req, 4096);
+        let input = data;
+        if (html) {
+          if (data.context_binding !== hash(session))
+            throw new SecurityError(409, "STALE_CONTEXT");
+          if (
+            Object.keys(data).length !== 2 ||
+            typeof data.payload !== "string"
+          )
+            throw bad();
+          try {
+            input = JSON.parse(data.payload);
+          } catch {
+            throw bad();
+          }
+        } else if (req.headers["x-context-binding"] !== hash(session))
+          throw new SecurityError(409, "STALE_CONTEXT");
+        const result =
+          operation === "policies"
+            ? await store.registerWorkflowSla(session, input)
+            : action === "delegate"
+              ? await store.delegateWorkflowTask(session, id, input)
+              : await store.revokeWorkflowDelegation(session, id, input);
+        if (html) redirect("/auth/flow-deadlines", []);
+        else send(200, result);
+        return true;
+      }
       // F09.04 synthetic queue inspection and safe cancellation.
       if (/^\/(?:auth|api\/v1)\/flow-jobs(?:\/|$)/.test(url.pathname)) {
         if (settings.synthetic !== true)

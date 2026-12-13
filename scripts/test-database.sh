@@ -78,6 +78,7 @@ node --test apps/api/tests/workflow-model.integration.mjs
 node --test apps/api/tests/workflow-simulation.integration.mjs
 node --test apps/api/tests/workflow-runs.integration.mjs
 node --test apps/api/tests/workflow-actions.integration.mjs
+node --test apps/api/tests/workflow-deadlines.integration.mjs
 
 # Real IdP test; separate disposable Keycloak, never a live tenant.
 docker run -d --name "$name-mail" --network host -e MP_SMTP_BIND_ADDR=127.0.0.1:39034 -e MP_UI_BIND_ADDR=127.0.0.1:39033 axllent/mailpit:v1.21.8 >/dev/null
