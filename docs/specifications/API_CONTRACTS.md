@@ -70,3 +70,6 @@ GET /api/v1/audit?cursor=opaco: admin/auditor con MFA, 100 eventos ordenados por
 
 ## F08.01 — Contrato de dominio (sin endpoints)
 `@aulentis/domain/formula`: parseFormula(source), validateFormulaAst(syntax, fields), compileFormula(source, fields), resultado inmutable version 1 con syntax, ast anotado, resultType y references; errores tipados code/path/offset. Catálogo de campos proyectado desde schema publicado y autorización servidor; no se recibe tenant ni permisos desde cliente. Gramática, operadores, tipos y cuotas en [Formula language v1](FORMULA_LANGUAGE_V1.md). No evaluar/importar fórmulas, ni exponer rutas o guardar resultados hasta bloques posteriores.
+
+## F08.02 — Contrato de aritmética (sin endpoints)
+`@aulentis/domain/precision`: Decimal {kind:"decimal",coefficient:string,scale:integer}, Money {kind:"money",currency:"MXN"|"USD",amountMinor:string}, inmutables y validados; primitivas exactas y adaptadores Studio. BigInt interno; coeficiente 30 dígitos y escala 12 de trabajo, moneda en unidades menores enteras de hasta ±9007199254740991. Política explícita {version:1,scale,mode:exact|half_even|half_away} en operaciones que redondean o dividen; no default silencioso. Error NumericDomainError code/path sin importes. Véase [precisión v1](FORMULA_PRECISION_V1.md). Sin evaluación de AST, cambios de DB, UI ni endpoints.

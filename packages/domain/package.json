@@ -8,6 +8,7 @@
     "./studio": "./studio.mjs",
     "./studio-editor": "./studio-editor.mjs",
     "./studio-records": "./studio-records.mjs",
-    "./formula": "./formula.mjs"
+    "./formula": "./formula.mjs",
+    "./precision": "./precision.mjs"
   }
 }
