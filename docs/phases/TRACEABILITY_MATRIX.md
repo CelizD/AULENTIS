@@ -64,8 +64,8 @@ Matriz de especificación y aceptación, no reporte de pruebas ejecutadas. RF id
 | RF-09.03 | [F09.03](F09-flow.md) | Transiciones y asignaciones | BR-07, BR-09, BR-19, BR-20 | AT-F09.03 | PR #44 integrado; CI #163/#164 aprobados |
 | RF-09.04 | [F09.04](F09-flow.md) | Workers y tolerancia a fallos | BR-07, BR-09, BR-19, BR-20 | AT-F09.04 | PR #45 integrado; CI #166/#167 aprobados |
 | RF-09.05 | [F09.05](F09-flow.md) | Vencimientos y delegación | BR-07, BR-09, BR-19, BR-20 | AT-F09.05 | PR #46 integrado; CI #169/#170 aprobados |
-| RF-09.06 | [F09.06](F09-flow.md) | Ejecución integral | BR-07, BR-09, BR-19, BR-20 | AT-F09.06 | Candidato técnico sandbox; CI final y acta pendientes |
-| RF-10.01 | [F10.01](F10-notifications.md) | Eventos y destinatarios | BR-20, BR-21 | AT-F10.01 | No acreditado |
+| RF-09.06 | [F09.06](F09-flow.md) | Ejecución integral | BR-07, BR-09, BR-19, BR-20 | AT-F09.06 | PR #47 integrado; CI #172/#173 aprobados, acta institucional pendiente |
+| RF-10.01 | [F10.01](F10-notifications.md) | Eventos y destinatarios | BR-20, BR-21 | AT-F10.01 | Candidato sandbox; CI pendiente |
 | RF-10.02 | [F10.02](F10-notifications.md) | Plantillas y localización | BR-20, BR-21 | AT-F10.02 | No acreditado |
 | RF-10.03 | [F10.03](F10-notifications.md) | Outbox y worker | BR-20, BR-21 | AT-F10.03 | No acreditado |
 | RF-10.04 | [F10.04](F10-notifications.md) | Programación | BR-20, BR-21 | AT-F10.04 | No acreditado |

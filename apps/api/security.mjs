@@ -1,3 +1,4 @@
+import { renderNotificationPreferences } from "./notification-ui.mjs";
 import { renderWorkflowDeadlines } from "./workflow-deadline-ui.mjs";
 import { renderFlowJobs } from "./workflow-action-ui.mjs";
 import {
@@ -728,6 +729,74 @@ export function securityHandler(
         return true;
       }
       const session = cookie(req, sessionName);
+      // F10.01: own preferences and effect-free, admin-only recipient preview.
+      if (
+        /^\/(?:auth|api\/v1)\/(?:notification-preferences|notification-audience)(?:\/|$)/.test(
+          url.pathname,
+        )
+      ) {
+        if (settings.synthetic !== true)
+          throw new SecurityError(404, "NOT_FOUND");
+        const route =
+          /^\/(auth|api\/v1)\/(notification-preferences|notification-audience)$/.exec(
+            url.pathname,
+          );
+        if (
+          !route ||
+          url.search ||
+          (route[1] === "auth" && route[2] === "notification-audience")
+        )
+          throw bad();
+        const [, surface, resource] = route,
+          html = surface === "auth";
+        if (req.method === "GET" && resource === "notification-preferences") {
+          const result = await store.notificationPreferences(session);
+          if (html) {
+            res.writeHead(200, {
+              ...headers,
+              "content-type": "text/html; charset=utf-8",
+            });
+            res.end(
+              institutionalShell(
+                renderNotificationPreferences(result, hash(session)),
+                await store.context(session),
+                "/auth/notification-preferences",
+              ),
+            );
+          } else send(200, result);
+          return true;
+        }
+        if (
+          req.method !== "POST" ||
+          req.headers["content-type"]?.split(";")[0] !==
+            (html ? "application/x-www-form-urlencoded" : "application/json")
+        )
+          throw bad();
+        const data = await body(req, 4096);
+        let input = data;
+        if (html) {
+          if (data.context_binding !== hash(session))
+            throw new SecurityError(409, "STALE_CONTEXT");
+          if (
+            Object.keys(data).length !== 2 ||
+            typeof data.payload !== "string"
+          )
+            throw bad();
+          try {
+            input = JSON.parse(data.payload);
+          } catch {
+            throw bad();
+          }
+        } else if (req.headers["x-context-binding"] !== hash(session))
+          throw new SecurityError(409, "STALE_CONTEXT");
+        const result =
+          resource === "notification-preferences"
+            ? await store.setNotificationPreference(session, input)
+            : await store.previewNotificationAudience(session, input);
+        if (html) redirect("/auth/notification-preferences", []);
+        else send(200, result);
+        return true;
+      }
       // F09.05: versioned SLA and audited temporary delegation (synthetic admin MFA).
       if (/^\/(?:auth|api\/v1)\/flow-deadlines(?:\/|$)/.test(url.pathname)) {
         if (settings.synthetic !== true)

@@ -292,7 +292,52 @@ export interface WorkflowDeadlineDashboard {
     revoked_at: string | null;
   }[];
 }
+export type NotificationEvent =
+  | "workflow.task_pending"
+  | "workflow.run_finished"
+  | "workflow.notification_requested";
+export type NotificationChannel = "in_app" | "email";
+export interface NotificationPreference {
+  event: NotificationEvent;
+  channel: NotificationChannel;
+  enabled: boolean;
+  revision: number;
+}
+export interface NotificationPreferences {
+  contractVersion: 1;
+  events: {
+    event: NotificationEvent;
+    label: string;
+    source: string;
+    audience: string;
+    mandatory: false;
+  }[];
+  preferences: NotificationPreference[];
+}
+export interface NotificationAudiencePreview {
+  contractVersion: 1;
+  mode: "preview";
+  event: NotificationEvent;
+  sourceId: string;
+  eventKey: string;
+  recipients: {
+    subject: string;
+    membershipRevision: number;
+    channel: NotificationChannel;
+    preferenceRevision: number;
+  }[];
+  effectsApplied: false;
+}
 export interface SecurityStore {
+  notificationPreferences(cookie: string): Promise<NotificationPreferences>;
+  setNotificationPreference(
+    cookie: string,
+    input: unknown,
+  ): Promise<NotificationPreference>;
+  previewNotificationAudience(
+    cookie: string,
+    input: unknown,
+  ): Promise<NotificationAudiencePreview>;
   workflowDeadlineDashboard(cookie: string): Promise<WorkflowDeadlineDashboard>;
   registerWorkflowSla(
     cookie: string,

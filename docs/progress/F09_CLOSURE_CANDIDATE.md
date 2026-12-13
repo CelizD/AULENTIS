@@ -9,7 +9,7 @@
 | F09.03 Transiciones/asignación | PR #44, CI #163/#164 aprobados |
 | F09.04 Workers/fallos | PR #45, CI #166/#167 aprobados |
 | F09.05 Plazos/delegación | PR #46 integrado, CI #169/#170 aprobados; CI main #171 pendiente de resultado al preparar candidato |
-| F09.06 Integral | Rama feat/f09-integrated-execution, prueba HTTP/DB/worker y acta; CI de candidato pendiente |
+| F09.06 Integral | PR #47 integrado a main 0f02f0e; CI #172/#173 aprobados; CI main #174 aprobado |
 
 ## Escenarios de aceptación técnica
 

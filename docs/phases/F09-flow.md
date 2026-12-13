@@ -1,6 +1,6 @@
 # F09 — Flow: automatizaciones y aprobaciones
 
-**AULENTIS · Plan de implementación v1.0 · Estado:** F09.01–F09.05 integrados; F09.06 candidato técnico sandbox; fase no cerrada.
+**AULENTIS · Plan de implementación v1.0 · Estado:** F09.01–F09.06 integrados sandbox; no cierre institucional.
 **Base de referencia:** [Master Specification](../MASTER_SPECIFICATION.md), [Roadmap](../ROADMAP.md), [Arquitectura](../ARCHITECTURE.md), [Seguridad](../SECURITY.md).  
 **Dependencias:** F03, F06, F08.  
 **Situación comprobada / alcance actual:** Demo secuencial preexistente; F09.01 añade modelo versionado, validación y editor institucional autenticado en sandbox. F09.02 registra configuraciones versionadas y simula rutas sin efectos; F09.03 incorpora runs y tareas humanas transaccionales; F09.04 incorpora cola y workers internos sintéticos; F09.05 políticas, plazos y delegación; efectos externos pendientes.
@@ -65,7 +65,7 @@ Los identificadores F09.01–F09.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Probar solicitud compra con aprobación Jefatura/Finanzas, rechazo, reenvío, timeout, concurrencia y auditoría.
 - **Entregable:** E2E, pruebas de carreras y acta.
 - **AT-F09.06:** AT-X06: estado, decisiones, actor y versión coherentes; ninguna ejecución queda sin rastreo.
-- **Evidencia:** [acta candidata F09](../progress/F09_CLOSURE_CANDIDATE.md), apps/api/tests/workflow-integrated.integration.mjs; HTTP + PostgreSQL + worker, causas de transición visibles al admin. CI final y aceptación institucional pendientes.
+- **Evidencia:** [acta candidata F09](../progress/F09_CLOSURE_CANDIDATE.md), apps/api/tests/workflow-integrated.integration.mjs; HTTP + PostgreSQL + worker, causas de transición visibles al admin. PR #47 integrado; CI #172/#173 aprobados. CI main #174 aprobado; aceptación institucional pendiente.
 
 ## 05. Casos de prueba y trazabilidad
 | Requisito | Bloque | Caso | Resultado |
@@ -75,7 +75,7 @@ Los identificadores F09.01–F09.06 son estables. Cada bloque requiere cambio re
 | RF-09.03 | F09.03 | AT-F09.03: Transiciones y asignaciones | PR #44 integrado; CI #163/#164 aprobados |
 | RF-09.04 | F09.04 | AT-F09.04: Workers y tolerancia a fallos | PR #45 integrado; CI #166/#167 aprobados |
 | RF-09.05 | F09.05 | AT-F09.05: Vencimientos y delegación | PR #46 integrado; CI #169/#170 aprobados |
-| RF-09.06 | F09.06 | AT-F09.06: Ejecución integral | Candidato técnico; CI y acta pendientes |
+| RF-09.06 | F09.06 | AT-F09.06: Ejecución integral | PR #47 integrado; CI #172/#173 aprobados; acta pendiente |
 
 Aplicar casos transversales de [Testing Specification](../specifications/TESTING_SPECIFICATION.md) según el dominio y las puertas comunes de [Release gates](../specifications/RELEASE_GATES.md). Las unitarias del prototipo no acreditan escenarios de integración, concurrencia, aislamiento ni piloto.
 
@@ -99,6 +99,6 @@ Aplicar casos transversales de [Testing Specification](../specifications/TESTING
 | F09.03 | PR #44 / main c1a4920 | Unitarias, PostgreSQL, concurrencia, formulario, guard/atomicidad | Integrado; CI #163/#164 aprobados | Ingeniería |
 | F09.04 | PR #45 / main 399b96c | Unitarias, PostgreSQL, recuperación, fencing, retry, cancelación | Integrado; CI #166/#167 aprobados | Ingeniería |
 | F09.05 | PR #46 / main d843e9f | PostgreSQL, expiración, delegación, revocación, concurrencia | Integrado; CI #169/#170 aprobados | Ingeniería |
-| F09.06 | Rama feat/f09-integrated-execution | E2E HTTP + DB + worker; carrera y causa durable; [acta candidata](../progress/F09_CLOSURE_CANDIDATE.md) | Candidato técnico, sin cierre | Ingeniería |
+| F09.06 | PR #47 / main 0f02f0e | E2E HTTP + DB + worker; carrera y causa durable; [acta candidata](../progress/F09_CLOSURE_CANDIDATE.md) | Integrado sandbox; sin cierre institucional | Ingeniería |
 
 No marcar una fase cerrada por la presencia de esta especificación. El código existente debe auditarse contra estos criterios antes de reclasificar cualquier bloque.
