@@ -1,9 +1,9 @@
 # F09 — Flow: automatizaciones y aprobaciones
 
-**AULENTIS · Plan de implementación v1.0 · Estado:** F09.01–F09.03 integrados; F09.04 candidato sandbox; fase no cerrada.
+**AULENTIS · Plan de implementación v1.0 · Estado:** F09.01–F09.04 integrados; F09.05 candidato sandbox; fase no cerrada.
 **Base de referencia:** [Master Specification](../MASTER_SPECIFICATION.md), [Roadmap](../ROADMAP.md), [Arquitectura](../ARCHITECTURE.md), [Seguridad](../SECURITY.md).  
 **Dependencias:** F03, F06, F08.  
-**Situación comprobada / alcance actual:** Demo secuencial preexistente; F09.01 añade modelo versionado, validación y editor institucional autenticado en sandbox. F09.02 registra configuraciones versionadas y simula rutas sin efectos; F09.03 incorpora runs y tareas humanas transaccionales; F09.04 incorpora cola y workers internos sintéticos; efectos externos pendientes.
+**Situación comprobada / alcance actual:** Demo secuencial preexistente; F09.01 añade modelo versionado, validación y editor institucional autenticado en sandbox. F09.02 registra configuraciones versionadas y simula rutas sin efectos; F09.03 incorpora runs y tareas humanas transaccionales; F09.04 incorpora cola y workers internos sintéticos; F09.05 políticas, plazos y delegación; efectos externos pendientes.
 
 ## 01. Objetivo y alcance
 Ejecutar procesos versionados y durables con responsables, decisiones, escalamiento y auditoría.
@@ -18,7 +18,7 @@ Ejecutar procesos versionados y durables con responsables, decisiones, escalamie
 ## 03. Diseño técnico y contratos
 **Modelo o artefactos objetivo:** workflow_definitions, workflow_versions, nodes, edges, runs, tasks, decisions, deadlines, outbox, dead_letters.
 
-**Interfaces candidatas:** /workflows, /publish, /simulate, /runs, /tasks/{id}/approve|reject|delegate; estado draft→published; run pending/running/completed/failed/cancelled. F09.01 implementa listado, borrador, publicación e historial en sandbox; F09.02 implementa registro versionado y simulación; F09.03 runs, tareas, decisiones y bandeja; F09.04 cola durable y cancelación; delegación pendiente. Ver [workflow v1](../specifications/WORKFLOW_MODEL_V1.md).
+**Interfaces candidatas:** /workflows, /publish, /simulate, /runs, /tasks/{id}/approve|reject|delegate; estado draft→published; run pending/running/completed/failed/cancelled. F09.01 implementa listado, borrador, publicación e historial en sandbox; F09.02 implementa registro versionado y simulación; F09.03 runs, tareas, decisiones y bandeja; F09.04 cola durable y cancelación; F09.05 vencimientos y delegación temporal. Ver [workflow v1](../specifications/WORKFLOW_MODEL_V1.md).
 
 **Reglas e invariantes:** Versiones inmutables; cada transición autorizada y transaccional; idempotencia por evento/acción; evitar autoaprobación según política; reintento no duplica efectos.
 
@@ -51,14 +51,14 @@ Los identificadores F09.01–F09.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Outbox, cola, lease, reintentos con backoff, dead-letter, idempotency key, cancelación segura.
 - **Entregable:** Worker, métricas y runbook de reintentos.
 - **AT-F09.04:** Caída entre DB y entrega recupera tarea; reintento conserva un único efecto observable.
-- **Evidencia:** [acciones v1](../specifications/WORKFLOW_ACTIONS_V1.md), migración 027, tests/workflow-execution.test.mjs y apps/api/tests/workflow-actions.integration.mjs; candidato local, CI remoto pendiente.
+- **Evidencia:** [acciones v1](../specifications/WORKFLOW_ACTIONS_V1.md), migración 027, tests/workflow-execution.test.mjs y apps/api/tests/workflow-actions.integration.mjs; PR #45 integrado, CI #166/#167 aprobados.
 
 ### F09.05 — Vencimientos y delegación
 - **RF-09.05 / prioridad:** Must.
 - **Implementación:** Calendarios, SLA, expiración, delegación temporal auditada y escalamiento; gestionar rechazo y devolución.
 - **Entregable:** Políticas versionadas y tareas programadas.
 - **AT-F09.05:** Delegación caducada no autoriza; escalamiento ocurre una vez por vencimiento.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** [vencimientos v1](../specifications/WORKFLOW_DEADLINES_V1.md), migración 028, apps/api/tests/workflow-deadlines.integration.mjs; candidato local, CI remoto pendiente.
 
 ### F09.06 — Ejecución integral
 - **RF-09.06 / prioridad:** Must · puerta de cierre.
@@ -73,8 +73,8 @@ Los identificadores F09.01–F09.06 son estables. Cada bloque requiere cambio re
 | RF-09.01 | F09.01 | AT-F09.01: Modelo y editor visual | PR #40 integrado; CI main #157 aprobado |
 | RF-09.02 | F09.02 | AT-F09.02: Disparadores y simulación | PR #42 integrado; CI #158/#159 aprobados |
 | RF-09.03 | F09.03 | AT-F09.03: Transiciones y asignaciones | PR #44 integrado; CI #163/#164 aprobados |
-| RF-09.04 | F09.04 | AT-F09.04: Workers y tolerancia a fallos | Candidato local; CI remoto pendiente |
-| RF-09.05 | F09.05 | AT-F09.05: Vencimientos y delegación | Pendiente |
+| RF-09.04 | F09.04 | AT-F09.04: Workers y tolerancia a fallos | PR #45 integrado; CI #166/#167 aprobados |
+| RF-09.05 | F09.05 | AT-F09.05: Vencimientos y delegación | Candidato local; CI remoto pendiente |
 | RF-09.06 | F09.06 | AT-F09.06: Ejecución integral | Pendiente |
 
 Aplicar casos transversales de [Testing Specification](../specifications/TESTING_SPECIFICATION.md) según el dominio y las puertas comunes de [Release gates](../specifications/RELEASE_GATES.md). Las unitarias del prototipo no acreditan escenarios de integración, concurrencia, aislamiento ni piloto.
@@ -97,8 +97,8 @@ Aplicar casos transversales de [Testing Specification](../specifications/TESTING
 | F09.01 | PR #40 / main 63a6718 | Unitarias, PostgreSQL, navegador CI | Integrado; CI #157 aprobado | Ingeniería |
 | F09.02 | PR #42 / main 9b23ee3 | Unitarias, PostgreSQL, navegador y CI completo | Integrado; CI #158/#159 aprobados | Ingeniería |
 | F09.03 | PR #44 / main c1a4920 | Unitarias, PostgreSQL, concurrencia, formulario, guard/atomicidad | Integrado; CI #163/#164 aprobados | Ingeniería |
-| F09.04 | Candidato local | Unitarias, PostgreSQL, recuperación, fencing, retry, cancelación | CI remoto pendiente | Ingeniería |
-| F09.05 | — | — | No acreditado | Por asignar |
+| F09.04 | PR #45 / main 399b96c | Unitarias, PostgreSQL, recuperación, fencing, retry, cancelación | Integrado; CI #166/#167 aprobados | Ingeniería |
+| F09.05 | Candidato local | PostgreSQL, expiración, delegación, revocación, concurrencia | CI remoto pendiente | Ingeniería |
 | F09.06 | — | — | No acreditado | Por asignar |
 
 No marcar una fase cerrada por la presencia de esta especificación. El código existente debe auditarse contra estos criterios antes de reclasificar cualquier bloque.

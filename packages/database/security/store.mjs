@@ -1,4 +1,10 @@
 import {
+  registerWorkflowSla,
+  delegateWorkflowTask,
+  revokeWorkflowDelegation,
+  workflowDeadlineDashboard,
+} from "./workflow-deadlines.mjs";
+import {
   workflowActionJobs,
   cancelWorkflowAction,
 } from "./workflow-actions.mjs";
@@ -291,6 +297,20 @@ export function createSecurityStore(pool) {
       session(cookie, (c, a) => workflowRunDetail(c, a, id)),
     workflowRunList: (cookie) =>
       session(cookie, (c, a) => workflowRunList(c, a)),
+    workflowDeadlineDashboard: (cookie) =>
+      session(cookie, (c, a) => workflowDeadlineDashboard(c, a)),
+    registerWorkflowSla: (cookie, input) =>
+      session(cookie, (c, a, _sid, binding) =>
+        registerWorkflowSla(c, a, binding, input),
+      ),
+    delegateWorkflowTask: (cookie, id, input) =>
+      session(cookie, (c, a, _sid, binding) =>
+        delegateWorkflowTask(c, a, binding, id, input),
+      ),
+    revokeWorkflowDelegation: (cookie, id, input) =>
+      session(cookie, (c, a, _sid, binding) =>
+        revokeWorkflowDelegation(c, a, binding, id, input),
+      ),
     workflowActionJobs: (cookie) =>
       session(cookie, (c, a) => workflowActionJobs(c, a)),
     cancelWorkflowAction: (cookie, id, input) =>

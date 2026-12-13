@@ -324,9 +324,13 @@ export async function decideWorkflowTask(c, a, binding, id, input) {
   if (!task) throw missing();
   const r = await seed(c, t, task.run_id);
   if (
-    task.assigned_subject !== a.subject ||
-    task.assigned_role !== a.role ||
-    task.assigned_revision !== m.revision ||
+    !(
+      await one(
+        c,
+        "SELECT aulentis.workflow_task_actor($1,$2,$3,$4,$5) AS allowed",
+        [t, id, a.subject, a.role, m.revision],
+      )
+    ).allowed ||
     (task.kind === "approval" &&
       [r.actor_subject, r.requester_subject].includes(a.subject))
   )
@@ -368,20 +372,25 @@ export async function decideWorkflowTask(c, a, binding, id, input) {
   );
   if (p.workflow_revision !== r.workflow_revision)
     throw conflict("WORKFLOW_PIN");
-  await c.query(
-    "INSERT INTO aulentis.workflow_decisions(institution_id,decision_id,run_id,task_id,expected_revision,outcome,actor_subject,session_hash,membership_revision) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)",
-    [
-      t,
-      input.decisionId,
-      r.run_id,
-      id,
-      before.revision,
-      input.outcome,
-      a.subject,
-      binding,
-      m.revision,
-    ],
-  );
+  try {
+    await c.query(
+      "INSERT INTO aulentis.workflow_decisions(institution_id,decision_id,run_id,task_id,expected_revision,outcome,actor_subject,session_hash,membership_revision) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+      [
+        t,
+        input.decisionId,
+        r.run_id,
+        id,
+        before.revision,
+        input.outcome,
+        a.subject,
+        binding,
+        m.revision,
+      ],
+    );
+  } catch (e) {
+    if (e?.code === "23514") throw denied();
+    throw e;
+  }
   const completed = await completedSteps(c, t, r.run_id);
   const next = plan(p, r.input, completed);
   const state = await transition(
@@ -476,9 +485,11 @@ export async function workflowTaskInbox(c, a) {
   return {
     items: (
       await c.query(
-        `SELECT t.task_id,t.run_id,t.node_id,t.kind,v.revision,t.created_at FROM aulentis.workflow_tasks t
+        `SELECT t.task_id,t.run_id,t.node_id,t.kind,v.revision,t.created_at,l.due_at,coalesce(e.outcome='escalated',false) AS escalated FROM aulentis.workflow_tasks t
    JOIN aulentis.workflow_run_transitions v USING(institution_id,run_id,task_id)
-   WHERE t.institution_id=$1 AND t.assigned_subject=$2 AND t.assigned_role=$3 AND t.assigned_revision=$4
+   LEFT JOIN aulentis.workflow_task_deadlines l USING(institution_id,task_id)
+   LEFT JOIN aulentis.workflow_task_expirations e USING(institution_id,task_id)
+   WHERE t.institution_id=$1 AND aulentis.workflow_task_actor($1,t.task_id,$2,$3,$4)
    AND NOT EXISTS(SELECT 1 FROM aulentis.workflow_decisions d WHERE d.institution_id=t.institution_id AND d.task_id=t.task_id)
    AND v.revision=(SELECT max(revision) FROM aulentis.workflow_run_transitions x WHERE x.institution_id=t.institution_id AND x.run_id=t.run_id)
    ORDER BY t.created_at DESC LIMIT 100`,

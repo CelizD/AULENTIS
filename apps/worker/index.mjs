@@ -1,3 +1,4 @@
+import { processWorkflowDeadline } from "@aulentis/database/security/workflow-deadlines.mjs";
 import { processWorkflowAction } from "@aulentis/database/security/workflow-actions.mjs";
 import { processFormulaJob } from "@aulentis/database/security/formula-calculations.mjs";
 import { config } from "@aulentis/runtime";
@@ -54,12 +55,18 @@ if (!formulas && !exportsEnabled && !workflows) {
       mode: "demo",
     }),
   );
+  // Process at most one of each per cycle so a deadline backlog cannot starve action jobs.
+  const workflowTick = async () => {
+    const due = await processWorkflowDeadline(pool, tenant);
+    const action = await processWorkflowAction(pool, tenant);
+    return due || action;
+  };
   try {
     while (!stopping) {
       try {
         if (
           !(await (workflows
-            ? processWorkflowAction(pool, tenant)
+            ? workflowTick()
             : formulas
               ? processFormulaJob(pool, tenant)
               : processExport(pool, tenant, serializeExport)))
