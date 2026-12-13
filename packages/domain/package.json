@@ -12,6 +12,7 @@
     "./precision": "./precision.mjs",
     "./formula-graph": "./formula-graph.mjs",
     "./formula-evaluator": "./formula-evaluator.mjs",
-    "./workflow": "./workflow.mjs"
+    "./workflow": "./workflow.mjs",
+    "./workflow-simulation": "./workflow-simulation.mjs"
   }
 }

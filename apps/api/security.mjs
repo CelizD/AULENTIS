@@ -1,3 +1,7 @@
+import {
+  renderWorkflowTriggers,
+  renderWorkflowPreview,
+} from "./workflow-simulation-ui.mjs";
 import { randomUUID } from "node:crypto";
 import {
   renderWorkflowList,
@@ -794,6 +798,162 @@ export function securityHandler(
             await store.context(session),
             true,
           );
+          return true;
+        }
+        const triggerRoute =
+          /^\/(?:api\/v1|auth)\/workflows\/([a-f0-9-]{36})\/(triggers(?:\/([a-f0-9-]{36})\/(register|versions\/([1-9][0-9]?)))?|simulate)$/.exec(
+            url.pathname,
+          );
+        if (triggerRoute) {
+          if (url.search) throw bad();
+          const [, id, action, triggerId, operation, rev] = triggerRoute;
+          if (req.method === "GET" && action === "triggers") {
+            const list = await store.workflowTriggers(session, id);
+            if (html)
+              page(
+                renderWorkflowTriggers(
+                  id,
+                  await store.workflowDetail(session, id),
+                  list.items,
+                  hash(session),
+                  randomUUID(),
+                ),
+                await store.context(session),
+              );
+            else send(200, list);
+            return true;
+          }
+          if (req.method === "GET" && rev && !html) {
+            send(
+              200,
+              await store.workflowTriggerVersion(
+                session,
+                id,
+                triggerId,
+                Number(rev),
+              ),
+            );
+            return true;
+          }
+          if (
+            req.method !== "POST" ||
+            (action !== "simulate" && operation !== "register")
+          )
+            throw bad();
+          if (
+            req.headers["content-type"]?.split(";")[0] !==
+            (html ? "application/x-www-form-urlencoded" : "application/json")
+          )
+            throw bad();
+          const data = await body(req, 160000);
+          /** @type {unknown} */ let input = data;
+          if (html) {
+            if (data.context_binding !== hash(session))
+              throw new SecurityError(409, "STALE_CONTEXT");
+            const keys =
+              operation === "register"
+                ? [
+                    "context_binding",
+                    "workflow_revision",
+                    "expected_revision",
+                    "kind",
+                    "selector",
+                  ]
+                : data.source === "candidate"
+                  ? [
+                      "context_binding",
+                      "source",
+                      "workflow_revision",
+                      "kind",
+                      "selector",
+                      "event",
+                      "values",
+                      "decisions",
+                    ]
+                  : [
+                      "context_binding",
+                      "source",
+                      "trigger_id",
+                      "trigger_revision",
+                      "event",
+                      "values",
+                      "decisions",
+                    ];
+            if (
+              Object.keys(data).length !== keys.length ||
+              !keys.every((k) => typeof data[k] === "string")
+            )
+              throw bad();
+            const integer = (/** @type {unknown} */ v) => {
+              if (typeof v !== "string" || !/^(0|[1-9][0-9]{0,2})$/.test(v))
+                throw bad();
+              return Number(v);
+            };
+            const definition = () => {
+              const k =
+                data.kind === "record_changed"
+                  ? "field"
+                  : data.kind === "scheduled_date"
+                    ? "date"
+                    : data.kind === "api_event"
+                      ? "name"
+                      : null;
+              if (!k) throw bad();
+              return {
+                contractVersion: 1,
+                kind: data.kind,
+                config: { [k]: data.selector },
+              };
+            };
+            if (operation === "register")
+              input = {
+                expectedRevision: integer(data.expected_revision),
+                workflowRevision: integer(data.workflow_revision),
+                definition: definition(),
+              };
+            else {
+              try {
+                const common = {
+                  event: JSON.parse(data.event),
+                  values: JSON.parse(data.values),
+                  decisions: JSON.parse(data.decisions),
+                };
+                if (data.source === "candidate")
+                  input = {
+                    source: "candidate",
+                    workflowRevision: integer(data.workflow_revision),
+                    trigger: definition(),
+                    ...common,
+                  };
+                else if (data.source === "registered")
+                  input = {
+                    source: "registered",
+                    triggerId: data.trigger_id,
+                    triggerRevision: integer(data.trigger_revision),
+                    ...common,
+                  };
+                else throw bad();
+              } catch {
+                throw bad();
+              }
+            }
+          } else if (req.headers["x-context-binding"] !== hash(session))
+            throw new SecurityError(409, "STALE_CONTEXT");
+          if (operation === "register") {
+            const result = await store.registerWorkflowTrigger(
+              session,
+              id,
+              triggerId,
+              input,
+            );
+            if (html) redirect("/auth/workflows/" + id + "/triggers", []);
+            else send(201, result);
+          } else {
+            const result = await store.previewWorkflow(session, id, input);
+            if (html)
+              page(renderWorkflowPreview(result), await store.context(session));
+            else send(200, result);
+          }
           return true;
         }
         const route =

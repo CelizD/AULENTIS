@@ -1,9 +1,9 @@
 # F09 — Flow: automatizaciones y aprobaciones
 
-**AULENTIS · Plan de implementación v1.0 · Estado:** F09.01 candidato sandbox; fase no cerrada.
+**AULENTIS · Plan de implementación v1.0 · Estado:** F09.01 integrado; F09.02 candidato sandbox; fase no cerrada.
 **Base de referencia:** [Master Specification](../MASTER_SPECIFICATION.md), [Roadmap](../ROADMAP.md), [Arquitectura](../ARCHITECTURE.md), [Seguridad](../SECURITY.md).  
 **Dependencias:** F03, F06, F08.  
-**Situación comprobada / alcance actual:** Demo secuencial preexistente; F09.01 añade modelo versionado, validación y editor institucional autenticado en sandbox. Runs/tareas y ejecución durable aún no implementados.
+**Situación comprobada / alcance actual:** Demo secuencial preexistente; F09.01 añade modelo versionado, validación y editor institucional autenticado en sandbox. F09.02 registra configuraciones versionadas y simula rutas sin efectos; runs/tareas y ejecución durable aún no implementados.
 
 ## 01. Objetivo y alcance
 Ejecutar procesos versionados y durables con responsables, decisiones, escalamiento y auditoría.
@@ -18,7 +18,7 @@ Ejecutar procesos versionados y durables con responsables, decisiones, escalamie
 ## 03. Diseño técnico y contratos
 **Modelo o artefactos objetivo:** workflow_definitions, workflow_versions, nodes, edges, runs, tasks, decisions, deadlines, outbox, dead_letters.
 
-**Interfaces candidatas:** /workflows, /publish, /simulate, /runs, /tasks/{id}/approve|reject|delegate; estado draft→published; run pending/running/completed/failed/cancelled. F09.01 implementa listado, borrador, publicación e historial en sandbox; simulación, runs y tareas siguen propuestas. Ver [workflow v1](../specifications/WORKFLOW_MODEL_V1.md).
+**Interfaces candidatas:** /workflows, /publish, /simulate, /runs, /tasks/{id}/approve|reject|delegate; estado draft→published; run pending/running/completed/failed/cancelled. F09.01 implementa listado, borrador, publicación e historial en sandbox; F09.02 implementa registro versionado y simulación; runs y tareas siguen propuestas. Ver [workflow v1](../specifications/WORKFLOW_MODEL_V1.md).
 
 **Reglas e invariantes:** Versiones inmutables; cada transición autorizada y transaccional; idempotencia por evento/acción; evitar autoaprobación según política; reintento no duplica efectos.
 
@@ -30,14 +30,14 @@ Los identificadores F09.01–F09.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Definir nodos inicio, condición, tarea, aprobación, acción, fin; aristas, rutas obligatorias y límites.
 - **Entregable:** Esquema de workflow y editor visual.
 - **AT-F09.01:** Publicación rechaza nodos huérfanos, ciclos no acotados y rutas sin salida.
-- **Evidencia:** [issue #39](https://github.com/CelizD/AULENTIS/issues/39), [workflow v1](../specifications/WORKFLOW_MODEL_V1.md), migración 024, packages/domain/workflow.mjs, UI/auth, tests/workflow.test.mjs, integración PostgreSQL y prueba navegador CI. [Progreso](../progress/F09_FLOW.md). Candidato local; CI pendiente.
+- **Evidencia:** [issue #39](https://github.com/CelizD/AULENTIS/issues/39), [workflow v1](../specifications/WORKFLOW_MODEL_V1.md), migración 024, packages/domain/workflow.mjs, UI/auth, tests/workflow.test.mjs, integración PostgreSQL y prueba navegador CI. [Progreso](../progress/F09_FLOW.md). Integrado PR #40; CI main #157 aprobado.
 
 ### F09.02 — Disparadores y simulación
 - **RF-09.02 / prioridad:** Must.
 - **Implementación:** Registrar eventos por cambio, fecha o API; previsualizar condiciones y responsables sin efectos reales.
 - **Entregable:** Simulador y catálogo de triggers.
 - **AT-F09.02:** Simulación no envía correo ni cambia datos; condición inválida reporta error.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** [issue #41](https://github.com/CelizD/AULENTIS/issues/41), [contrato de simulación v1](../specifications/WORKFLOW_SIMULATION_V1.md), migración 025, tests/workflow-simulation.test.mjs, apps/api/tests/workflow-simulation.integration.mjs. [Progreso](../progress/F09_FLOW.md). Candidato local; CI remoto pendiente.
 
 ### F09.03 — Transiciones y asignaciones
 - **RF-09.03 / prioridad:** Must.
@@ -70,8 +70,8 @@ Los identificadores F09.01–F09.06 son estables. Cada bloque requiere cambio re
 ## 05. Casos de prueba y trazabilidad
 | Requisito | Bloque | Caso | Resultado |
 |---|---|---|---|
-| RF-09.01 | F09.01 | AT-F09.01: Modelo y editor visual | Candidato local; CI pendiente |
-| RF-09.02 | F09.02 | AT-F09.02: Disparadores y simulación | Pendiente |
+| RF-09.01 | F09.01 | AT-F09.01: Modelo y editor visual | PR #40 integrado; CI main #157 aprobado |
+| RF-09.02 | F09.02 | AT-F09.02: Disparadores y simulación | Candidato local; CI remoto pendiente |
 | RF-09.03 | F09.03 | AT-F09.03: Transiciones y asignaciones | Pendiente |
 | RF-09.04 | F09.04 | AT-F09.04: Workers y tolerancia a fallos | Pendiente |
 | RF-09.05 | F09.05 | AT-F09.05: Vencimientos y delegación | Pendiente |
@@ -94,8 +94,8 @@ Aplicar casos transversales de [Testing Specification](../specifications/TESTING
 ## 08. Registro de evidencias
 | Bloque | PR / SHA | Pruebas | Estado | Responsable |
 |---|---|---|---|---|
-| F09.01 | Issue #39 / candidato | Unitarias, PostgreSQL, navegador CI | Candidato; CI pendiente | Ingeniería |
-| F09.02 | — | — | No acreditado | Por asignar |
+| F09.01 | PR #40 / main 63a6718 | Unitarias, PostgreSQL, navegador CI | Integrado; CI #157 aprobado | Ingeniería |
+| F09.02 | Issue #41 / candidato | Unitarias, PostgreSQL, formularios HTTP | Candidato; CI remoto pendiente | Ingeniería |
 | F09.03 | — | — | No acreditado | Por asignar |
 | F09.04 | — | — | No acreditado | Por asignar |
 | F09.05 | — | — | No acreditado | Por asignar |

@@ -1,5 +1,9 @@
 import {
   workflowList,
+  workflowTriggers,
+  workflowTriggerVersion,
+  registerWorkflowTrigger,
+  previewWorkflow,
   workflowDetail,
   workflowVersion,
   saveWorkflow,
@@ -264,6 +268,16 @@ export function createSecurityStore(pool) {
   }
   return {
     login,
+    workflowTriggers: (cookie, id) =>
+      session(cookie, (c, a) => workflowTriggers(c, a, id)),
+    workflowTriggerVersion: (cookie, id, trigger, rev) =>
+      session(cookie, (c, a) => workflowTriggerVersion(c, a, id, trigger, rev)),
+    registerWorkflowTrigger: (cookie, id, trigger, input) =>
+      session(cookie, (c, a, _sid, binding) =>
+        registerWorkflowTrigger(c, a, binding, id, trigger, input),
+      ),
+    previewWorkflow: (cookie, id, input) =>
+      session(cookie, (c, a) => previewWorkflow(c, a, id, input)),
     workflowList: (cookie) => session(cookie, (c, a) => workflowList(c, a)),
     workflowDetail: (cookie, id) =>
       session(cookie, (c, a) => workflowDetail(c, a, id)),
