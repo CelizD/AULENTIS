@@ -1,9 +1,9 @@
 # F08 — Motor de fórmulas y reglas de cálculo
 
-**AULENTIS · Plan de implementación v1.0 · Estado:** F08.05 candidato local; fase no cerrada.
+**AULENTIS · Plan de implementación v1.0 · Estado:** F08.06 candidato técnico sandbox; fase no cerrada.
 **Base de referencia:** [Master Specification](../MASTER_SPECIFICATION.md), [Roadmap](../ROADMAP.md), [Arquitectura](../ARCHITECTURE.md), [Seguridad](../SECURITY.md).  
 **Dependencias:** F06, F07.  
-**Situación comprobada / alcance actual:** Existe parseMoney/multiplyMoney básico; F08.01 integrado y CI main #137 aprobado; F08.02 integrado a main, primitivas Money/Decimal exactas y políticas versionadas (PR #30, CI #138/#139 aprobados); F08.03 grafo e invalidación selectiva integrado (PR #32, CI #141/#142 aprobados); F08.04 evaluador puro integrado (PR #34, CI #144/#145 aprobados); F08.05 publicación y recálculo persistente sandbox candidato.
+**Situación comprobada / alcance actual:** Existe parseMoney/multiplyMoney básico; F08.01 integrado y CI main #137 aprobado; F08.02 integrado a main, primitivas Money/Decimal exactas y políticas versionadas (PR #30, CI #138/#139 aprobados); F08.03 grafo e invalidación selectiva integrado (PR #32, CI #141/#142 aprobados); F08.04 evaluador puro integrado (PR #34, CI #144/#145 aprobados); F08.05 publicación y recálculo persistente integrado (PR #36, CI #147/#148 aprobados); F08.06 paridad sintética candidata con aceptación institucional bloqueada.
 
 ## 01. Objetivo y alcance
 Ejecutar cálculos reproducibles y explicables equivalentes a las reglas aprobadas en las hojas de cálculo.
@@ -58,14 +58,14 @@ Los identificadores F08.01–F08.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Versionar fórmulas, conservar snapshots, recalcular por trabajo idempotente con revisión y reporte de diferencias.
 - **Entregable:** API, worker y UI de explicación.
 - **AT-F08.05:** Publicación nueva no sobrescribe resultados históricos; lote interrumpido se reanuda sin duplicar.
-- **Evidencia:** [issue #35](https://github.com/CelizD/AULENTIS/issues/35), [publicación v1](../specifications/FORMULA_PUBLICATION_V1.md), migración 023, servicio formula-calculations, API/worker/UI, tests/formula-publication.test.mjs y apps/api/tests/formula-publication.integration.mjs; candidato local, CI pendiente.
+- **Evidencia:** [issue #35](https://github.com/CelizD/AULENTIS/issues/35), [publicación v1](../specifications/FORMULA_PUBLICATION_V1.md), migración 023, servicio formula-calculations, API/worker/UI, tests/formula-publication.test.mjs y apps/api/tests/formula-publication.integration.mjs; PR #36 CI #147/#148 aprobados; integrado a main 58ac940 por autorización explícita; CI main #151 en ejecución.
 
 ### F08.06 — Paridad y aceptación
 - **RF-08.06 / prioridad:** Must · puerta de cierre.
 - **Implementación:** Comparar fixtures anonimizados aprobados y ejemplos sintéticos de pago docente, totales y porcentajes.
 - **Entregable:** Golden tests y reporte de discrepancias.
 - **AT-F08.06:** AT-X05: resultados coinciden con reglas aprobadas; discrepancia no explicada bloquea cierre.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** [issue #37](https://github.com/CelizD/AULENTIS/issues/37), [paridad v1](../specifications/FORMULA_PARITY_V1.md), tests/formula-parity.test.mjs, apps/api/tests/formula-parity.integration.mjs, fixtures y reporte CI; 43 salidas: 34 coinciden, 9 explicadas, 0 inesperadas; 5/5 salvaguardas. [Acta candidata](../progress/F08_CLOSURE_CANDIDATE.md). Aceptación institucional y CI final pendientes.
 
 ## 05. Casos de prueba y trazabilidad
 | Requisito | Bloque | Caso | Resultado |
@@ -74,8 +74,8 @@ Los identificadores F08.01–F08.06 son estables. Cada bloque requiere cambio re
 | RF-08.02 | F08.02 | AT-F08.02: Dinero y precisión | Aprobado CI PR #30, integrado a main |
 | RF-08.03 | F08.03 | AT-F08.03: Dependencias | Aprobado CI PR #32, integrado a main |
 | RF-08.04 | F08.04 | AT-F08.04: Evaluación y errores | Aprobado CI PR #34, integrado a main |
-| RF-08.05 | F08.05 | AT-F08.05: Publicación y recalculación | Candidato local, CI pendiente |
-| RF-08.06 | F08.06 | AT-F08.06: Paridad y aceptación | Pendiente |
+| RF-08.05 | F08.05 | AT-F08.05: Publicación y recalculación | PR #36 CI #147/#148 aprobados; integrado a main |
+| RF-08.06 | F08.06 | AT-F08.06: Paridad y aceptación | PR #38 CI #149/#150 aprobados en head original; aceptación institucional bloqueada |
 
 Aplicar casos transversales de [Testing Specification](../specifications/TESTING_SPECIFICATION.md) según el dominio y las puertas comunes de [Release gates](../specifications/RELEASE_GATES.md). Las unitarias del prototipo no acreditan escenarios de integración, concurrencia, aislamiento ni piloto.
 
@@ -96,9 +96,9 @@ Aplicar casos transversales de [Testing Specification](../specifications/TESTING
 |---|---|---|---|---|
 | F08.01 | PR #28 / cd55ce1 | CI #135/#136/#137 | Aprobado sandbox, integrado a main | Ingeniería |
 | F08.02 | PR #30 / b762121 | CI #138/#139 | Integrado a main, CI #140 aprobado | Ingeniería |
-| F08.03 | PR #32 / e0ddcc5 | CI #141/#142 | Integrado a main, CI #143 en ejecución | Ingeniería |
-| F08.04 | PR #34 / 75f9d3f | CI #144/#145 | Integrado a main, CI #146 en ejecución | Ingeniería |
-| F08.05 | Issue #35 / candidato | Unitarias y PostgreSQL integración AT-F08.05 | CI pendiente | Ingeniería |
-| F08.06 | — | — | No acreditado | Por asignar |
+| F08.03 | PR #32 / e0ddcc5 | CI #141/#142 | Integrado a main, CI #143 aprobado | Ingeniería |
+| F08.04 | PR #34 / 75f9d3f | CI #144/#145 | Integrado a main, CI #146 aprobado | Ingeniería |
+| F08.05 | PR #36 / 58ac940 | CI #147/#148 | Integrado a main; CI #151 en ejecución | Ingeniería |
+| F08.06 | PR #38 / 082c84a (head original) | CI #149/#150, golden 43, 5 salvaguardas, suite DB, reporte | CI original aprobado; aceptación bloqueada | Ingeniería y dominio |
 
 No marcar una fase cerrada por la presencia de esta especificación. El código existente debe auditarse contra estos criterios antes de reclasificar cualquier bloque.

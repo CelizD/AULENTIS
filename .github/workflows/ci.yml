@@ -25,6 +25,16 @@ jobs:
         run: |
           pnpm exec prettier --write apps/api/admin.mjs apps/api/security.mjs apps/api/tests/context.integration.mjs
           git diff -- apps/api/admin.mjs apps/api/security.mjs apps/api/tests/context.integration.mjs
+      - name: F08 synthetic formula parity report
+        run: |
+          mkdir -p artifacts/f08
+          pnpm --silent run formula:parity > artifacts/f08/parity-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: f08-formula-parity
+          path: artifacts/f08/parity-report.json
+          if-no-files-found: ignore
       - run: pnpm test
       - run: pnpm test:db
       - run: bash scripts/check-negative-ci.sh
