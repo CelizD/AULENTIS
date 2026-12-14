@@ -85,7 +85,12 @@ node --test apps/api/tests/workflow-integrated.integration.mjs
 node --test apps/api/tests/notification-audience.integration.mjs
 node --test apps/api/tests/notification-templates.integration.mjs
 
-# Real IdP test; separate disposable Keycloak, never a live tenant.
+# Real IdP test; separate disposable Keycloak and rate-window fixture, never a live tenant.
+# Earlier HTTP suites use ephemeral ports that may collide with the fixed OIDC origin.
+# Copy the fully upgraded synthetic DB; reset rate windows ONLY in this disposable clone.
+# Runtime privileges and consume_security_rate retain the actual 60/minute limit.
+docker exec "$name" createdb -U postgres -T postgres isolated_idp
+docker exec "$name" psql -v ON_ERROR_STOP=1 -U postgres -d isolated_idp -c 'TRUNCATE aulentis.security_rate_windows'
 docker run -d --name "$name-mail" --network host -e MP_SMTP_BIND_ADDR=127.0.0.1:39034 -e MP_UI_BIND_ADDR=127.0.0.1:39033 axllent/mailpit:v1.21.8 >/dev/null
 docker run -d --name "$name-oidc" --network host -e KC_BOOTSTRAP_ADMIN_USERNAME=synthetic-admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=synthetic-admin-only \
   -v "$PWD/infra/keycloak/realm-test.json:/opt/keycloak/data/import/realm-test.json:ro" \
@@ -96,4 +101,4 @@ for i in {1..120}; do
   sleep 2
 done
 curl -fsS "$TEST_KEYCLOAK_ISSUER/.well-known/openid-configuration" >/dev/null
-node --test apps/api/tests/keycloak.integration.mjs || { docker logs "$name-oidc" 2>&1 | grep -E "WARN|ERROR" | sed -E "s/(token|code|session_state)=[^ &]+/\1=REDACTED/g" | tail -20; exit 1; }
+TEST_DATABASE_URL="postgres://postgres:synthetic-only@127.0.0.1:$port/isolated_idp" TEST_RUNTIME_URL="postgres://aulentis_test_runtime:synthetic-runtime@127.0.0.1:$port/isolated_idp" node --test apps/api/tests/keycloak.integration.mjs || { docker logs "$name-oidc" 2>&1 | grep -E "WARN|ERROR" | sed -E "s/(token|code|session_state)=[^ &]+/\1=REDACTED/g" | tail -20; exit 1; }
