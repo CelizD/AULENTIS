@@ -1,3 +1,7 @@
+import {
+  renderTemplateIndex,
+  renderTemplateEditor,
+} from "./notification-template-ui.mjs";
 import { renderNotificationPreferences } from "./notification-ui.mjs";
 import { renderWorkflowDeadlines } from "./workflow-deadline-ui.mjs";
 import { renderFlowJobs } from "./workflow-action-ui.mjs";
@@ -729,6 +733,139 @@ export function securityHandler(
         return true;
       }
       const session = cookie(req, sessionName);
+      // F10.02: sandbox template editor, immutable history and synthetic preview.
+      if (
+        /^\/(?:auth|api\/v1)\/notification-templates(?:\/|$)/.test(url.pathname)
+      ) {
+        if (settings.synthetic !== true)
+          throw new SecurityError(404, "NOT_FOUND");
+        const route =
+          /^\/(auth|api\/v1)\/notification-templates(?:\/(preview|(workflow\.[a-z_]+)\/(in_app|email)\/(es-MX|en-US)\/(0|[1-9][0-9]{0,9})))?$/.exec(
+            url.pathname,
+          );
+        if (!route || url.search) throw bad();
+        const [, surface, suffix, event, channel, locale, rev] = route,
+          html = surface === "auth";
+        const page = async (/** @type {string} */ content) => {
+          const context = await store.context(session);
+          res.writeHead(200, {
+            ...headers,
+            "content-type": "text/html; charset=utf-8",
+          });
+          res.end(
+            institutionalShell(
+              content,
+              context,
+              "/auth/notification-templates",
+            ),
+          );
+        };
+        if (req.method === "GET" && !suffix) {
+          const result = await store.listNotificationTemplates(session);
+          if (html) await page(renderTemplateIndex(result.templates));
+          else send(200, result);
+          return true;
+        }
+        if (req.method === "GET" && event) {
+          const result = await store.readNotificationTemplate(session, {
+            event,
+            channel,
+            locale,
+            revision: Number(rev),
+          });
+          if (html) {
+            const list = await store.listNotificationTemplates(session);
+            const editable = list.templates.some(
+              (t) =>
+                t.event === event &&
+                t.channel === channel &&
+                t.locale === locale &&
+                t.revision === result.revision,
+            );
+            await page(renderTemplateEditor(result, hash(session), editable));
+          } else send(200, result);
+          return true;
+        }
+        if (
+          req.method !== "POST" ||
+          event ||
+          (html && suffix) ||
+          req.headers["content-type"]?.split(";")[0] !==
+            (html ? "application/x-www-form-urlencoded" : "application/json")
+        )
+          throw bad();
+        const data = await body(req, 16384);
+        if (html) {
+          if (data.context_binding !== hash(session))
+            throw new SecurityError(409, "STALE_CONTEXT");
+          const names = [
+            "context_binding",
+            "event",
+            "channel",
+            "locale",
+            "subject",
+            "body",
+            "expectedRevision",
+            "scenario",
+            "operation",
+          ];
+          if (
+            Object.keys(data).length !== names.length ||
+            !names.every((k) => typeof data[k] === "string") ||
+            !/^(0|[1-9][0-9]{0,9})$/.test(data.expectedRevision)
+          )
+            throw bad();
+          const candidate = {
+            event: data.event,
+            channel: data.channel,
+            locale: data.locale,
+            subject: data.subject,
+            body: data.body.replaceAll("\r\n", "\n"),
+          };
+          const revision = Number(data.expectedRevision);
+          if (data.operation === "preview") {
+            const result = await store.previewNotificationTemplate(session, {
+              ...candidate,
+              scenario: data.scenario,
+            });
+            const detail = await store.readNotificationTemplate(session, {
+              event: candidate.event,
+              channel: candidate.channel,
+              locale: candidate.locale,
+              revision,
+            });
+            await page(
+              renderTemplateEditor(
+                { ...detail, subject: candidate.subject, body: candidate.body },
+                hash(session),
+                true,
+                result,
+              ),
+            );
+          } else if (data.operation === "save") {
+            const saved = await store.saveNotificationTemplate(session, {
+              ...candidate,
+              expectedRevision: revision,
+            });
+            redirect(
+              "/auth/notification-templates/" +
+                [saved.event, saved.channel, saved.locale, saved.revision].join(
+                  "/",
+                ),
+              [],
+            );
+          } else throw bad();
+        } else {
+          if (req.headers["x-context-binding"] !== hash(session))
+            throw new SecurityError(409, "STALE_CONTEXT");
+          const result =
+            suffix === "preview"
+              ? await store.previewNotificationTemplate(session, data)
+              : await store.saveNotificationTemplate(session, data);
+          send(200, result);
+        }
+        return true;
+      }
       // F10.01: own preferences and effect-free, admin-only recipient preview.
       if (
         /^\/(?:auth|api\/v1)\/(?:notification-preferences|notification-audience)(?:\/|$)/.test(

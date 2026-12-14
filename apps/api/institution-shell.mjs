@@ -65,6 +65,10 @@ export function institutionalLinks(context, workflowSandbox = false) {
           ...(workflowSandbox
             ? [
                 { href: "/auth/workflows", label: "Automatizaciones" },
+                {
+                  href: "/auth/notification-templates",
+                  label: "Plantillas de notificaciones",
+                },
                 { href: "/auth/flow-jobs", label: "Cola de automatización" },
                 {
                   href: "/auth/flow-deadlines",
@@ -119,6 +123,7 @@ export function institutionalShell(
     ["/auth/flow-deadlines", "Vencimientos y delegaciones"],
     ["/auth/flow-tasks", "My tasks"],
     ["/auth/notification-preferences", "Notification preferences"],
+    ["/auth/notification-templates", "Notification templates"],
     ["/auth/exports", "Exports"],
     ["/api/v1/security-notices", "Security notices"],
   ]);
