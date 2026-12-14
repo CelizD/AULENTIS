@@ -1,9 +1,9 @@
 # F10 — Notificaciones, recordatorios y preferencias
 
-**AULENTIS · Plan de implementación v1.0 · Estado:** F10.01 candidato sandbox; fase no cerrada.
+**AULENTIS · Plan de implementación v1.0 · Estado:** F10.02 candidato sandbox; fase no cerrada.
 **Base de referencia:** [Master Specification](../MASTER_SPECIFICATION.md), [Roadmap](../ROADMAP.md), [Arquitectura](../ARCHITECTURE.md), [Seguridad](../SECURITY.md).  
 **Dependencias:** F09.  
-**Situación comprobada / alcance actual:** F10.01 catálogo cerrado, audiencia derivada de F09, preferencias versionadas y formulario propio, con vista previa sin efectos. Sin entregas reales.
+**Situación comprobada / alcance actual:** F10.01 catálogo cerrado, audiencia derivada de F09, preferencias versionadas y formulario propio, con vista previa sin efectos. F10.02 plantillas versionadas, localizadas y editor con preview sintético. Sin entregas reales.
 
 ## 01. Objetivo y alcance
 Enviar avisos autorizados de forma confiable sin divulgar información sensible.
@@ -18,7 +18,7 @@ Enviar avisos autorizados de forma confiable sin divulgar información sensible.
 ## 03. Diseño técnico y contratos
 **Modelo o artefactos objetivo:** notification_templates, preferences, outbox, deliveries, attempts, suppression, reminders.
 
-**Interfaces candidatas:** /notifications, /preferences, /templates, /deliveries; adaptador send y webhook de entrega verificado. F10.01 implementa preferencias y vista previa de audiencia; las rutas restantes son propuestas. Ver [contrato de audiencia v1](../specifications/NOTIFICATION_AUDIENCE_V1.md).
+**Interfaces candidatas:** /notifications, /preferences, /templates, /deliveries; adaptador send y webhook de entrega verificado. F10.01 implementa preferencias y vista previa de audiencia; F10.02 incorpora plantillas y editor; las rutas restantes son propuestas. Ver [audiencia v1](../specifications/NOTIFICATION_AUDIENCE_V1.md) y [plantillas v1](../specifications/NOTIFICATION_TEMPLATES_V1.md).
 
 **Reglas e invariantes:** Separar evento de entrega; plantillas versionadas; payload mínimo; deduplicación por destinatario/canal/evento; no incluir datos sensibles en asunto.
 
@@ -30,14 +30,14 @@ Los identificadores F10.01–F10.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Definir catálogo de eventos, reglas de audiencia, preferencias y excepciones obligatorias aprobadas.
 - **Entregable:** Contrato y matriz evento→destinatario.
 - **AT-F10.01:** Destinatario fuera de ámbito no recibe mensaje; preferencias se respetan.
-- **Evidencia:** [audiencia v1](../specifications/NOTIFICATION_AUDIENCE_V1.md), migración 029, tests/notification-policy.test.mjs, apps/api/tests/notification-audience.integration.mjs y [progreso F10](../progress/F10_NOTIFICATIONS.md). Candidato local; CI remoto y aceptación pendientes.
+- **Evidencia:** [audiencia v1](../specifications/NOTIFICATION_AUDIENCE_V1.md), migración 029, tests/notification-policy.test.mjs, apps/api/tests/notification-audience.integration.mjs y [progreso F10](../progress/F10_NOTIFICATIONS.md). Integrado PR #48; CI #175/#176 aprobados; aceptación institucional pendiente.
 
 ### F10.02 — Plantillas y localización
 - **RF-10.02 / prioridad:** Must.
 - **Implementación:** Crear renderizado seguro, traducción, vista previa y versiones; escape de contenido.
 - **Entregable:** Editor de plantillas y fixtures.
 - **AT-F10.02:** Variables desconocidas fallan; HTML no permite scripts ni links arbitrarios.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** [plantillas v1](../specifications/NOTIFICATION_TEMPLATES_V1.md), migración 030, tests/notification-templates.test.mjs, apps/api/tests/notification-templates.integration.mjs, [progreso F10](../progress/F10_NOTIFICATIONS.md). Candidato sandbox; CI remoto pendiente.
 
 ### F10.03 — Outbox y worker
 - **RF-10.03 / prioridad:** Must.
@@ -70,8 +70,8 @@ Los identificadores F10.01–F10.06 son estables. Cada bloque requiere cambio re
 ## 05. Casos de prueba y trazabilidad
 | Requisito | Bloque | Caso | Resultado |
 |---|---|---|---|
-| RF-10.01 | F10.01 | AT-F10.01: Eventos y destinatarios | Candidato sandbox; CI pendiente |
-| RF-10.02 | F10.02 | AT-F10.02: Plantillas y localización | Pendiente |
+| RF-10.01 | F10.01 | AT-F10.01: Eventos y destinatarios | Integrado PR #48; CI #175/#176 aprobados |
+| RF-10.02 | F10.02 | AT-F10.02: Plantillas y localización | Candidato sandbox; CI pendiente |
 | RF-10.03 | F10.03 | AT-F10.03: Outbox y worker | Pendiente |
 | RF-10.04 | F10.04 | AT-F10.04: Programación | Pendiente |
 | RF-10.05 | F10.05 | AT-F10.05: Bandeja y seguimiento | Pendiente |
@@ -94,8 +94,8 @@ Aplicar casos transversales de [Testing Specification](../specifications/TESTING
 ## 08. Registro de evidencias
 | Bloque | PR / SHA | Pruebas | Estado | Responsable |
 |---|---|---|---|---|
-| F10.01 | Rama feat/f10-notification-audience | Unitarias, HTTP, PostgreSQL, RLS y guard | Candidato; CI pendiente | Ingeniería |
-| F10.02 | — | — | No acreditado | Por asignar |
+| F10.01 | PR #48 / 54f8cd6 | Unitarias, HTTP, PostgreSQL, RLS y guard | Integrado; CI #175/#176 aprobados | Ingeniería |
+| F10.02 | Rama feat/f10-notification-templates | Renderer, HTTP, PostgreSQL, RLS, upgrade, CAS | Candidato; CI pendiente | Ingeniería |
 | F10.03 | — | — | No acreditado | Por asignar |
 | F10.04 | — | — | No acreditado | Por asignar |
 | F10.05 | — | — | No acreditado | Por asignar |

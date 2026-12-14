@@ -1,4 +1,10 @@
 import {
+  listNotificationTemplates,
+  readNotificationTemplate,
+  previewNotificationTemplate,
+  saveNotificationTemplate,
+} from "./notification-templates.mjs";
+import {
   notificationPreferences,
   setNotificationPreference,
   previewNotificationAudience,
@@ -290,6 +296,16 @@ export function createSecurityStore(pool) {
   }
   return {
     login,
+    listNotificationTemplates: (cookie) =>
+      session(cookie, (c, a) => listNotificationTemplates(c, a)),
+    readNotificationTemplate: (cookie, input) =>
+      session(cookie, (c, a) => readNotificationTemplate(c, a, input)),
+    previewNotificationTemplate: (cookie, input) =>
+      session(cookie, (c, a) => previewNotificationTemplate(c, a, input)),
+    saveNotificationTemplate: (cookie, input) =>
+      session(cookie, (c, a, _sid, binding) =>
+        saveNotificationTemplate(c, a, binding, input),
+      ),
     notificationPreferences: (cookie) =>
       session(cookie, (c, a) => notificationPreferences(c, a)),
     setNotificationPreference: (cookie, input) =>

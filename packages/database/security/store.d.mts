@@ -328,7 +328,46 @@ export interface NotificationAudiencePreview {
   }[];
   effectsApplied: false;
 }
+export interface NotificationTemplate {
+  event: NotificationEvent;
+  channel: NotificationChannel;
+  locale: "es-MX" | "en-US";
+  revision: number;
+  subject: string;
+  body: string;
+}
+export interface NotificationTemplateDetail extends NotificationTemplate {
+  variables: string[];
+  scenarios: string[];
+}
+export interface NotificationTemplatePreview {
+  contractVersion: 1;
+  mode: "preview";
+  effectsApplied: false;
+  event: NotificationEvent;
+  channel: NotificationChannel;
+  locale: "es-MX" | "en-US";
+  scenario: string;
+  subject: string;
+  text: string;
+  html: string;
+}
 export interface SecurityStore {
+  listNotificationTemplates(
+    cookie: string,
+  ): Promise<{ contractVersion: 1; templates: NotificationTemplateDetail[] }>;
+  readNotificationTemplate(
+    cookie: string,
+    input: unknown,
+  ): Promise<NotificationTemplateDetail>;
+  previewNotificationTemplate(
+    cookie: string,
+    input: unknown,
+  ): Promise<NotificationTemplatePreview>;
+  saveNotificationTemplate(
+    cookie: string,
+    input: unknown,
+  ): Promise<NotificationTemplate>;
   notificationPreferences(cookie: string): Promise<NotificationPreferences>;
   setNotificationPreference(
     cookie: string,
