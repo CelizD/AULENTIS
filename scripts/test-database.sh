@@ -84,6 +84,7 @@ node --test apps/api/tests/workflow-deadlines.integration.mjs
 node --test apps/api/tests/workflow-integrated.integration.mjs
 node --test apps/api/tests/notification-audience.integration.mjs
 node --test apps/api/tests/notification-templates.integration.mjs
+node --test apps/api/tests/notification-outbox.integration.mjs
 
 # Real IdP test; separate disposable Keycloak and rate-window fixture, never a live tenant.
 # Earlier HTTP suites use ephemeral ports that may collide with the fixed OIDC origin.

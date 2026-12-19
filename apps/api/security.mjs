@@ -733,6 +733,40 @@ export function securityHandler(
         return true;
       }
       const session = cookie(req, sessionName);
+      // F10.03: sandbox operational metadata and one authorized replay.
+      if (/^\/api\/v1\/notification-deliveries(?:\/|$)/.test(url.pathname)) {
+        if (settings.synthetic !== true)
+          throw new SecurityError(404, "NOT_FOUND");
+        if (url.search) throw bad();
+        if (
+          req.method === "GET" &&
+          url.pathname === "/api/v1/notification-deliveries"
+        ) {
+          send(200, await store.listNotificationDeliveries(session));
+          return true;
+        }
+        const replay =
+          /^\/api\/v1\/notification-deliveries\/([a-f0-9-]{36})\/replay$/.exec(
+            url.pathname,
+          );
+        if (
+          req.method !== "POST" ||
+          !replay ||
+          req.headers["content-type"]?.split(";")[0] !== "application/json"
+        )
+          throw bad();
+        if (req.headers["x-context-binding"] !== hash(session))
+          throw new SecurityError(409, "STALE_CONTEXT");
+        send(
+          200,
+          await store.replayNotificationDelivery(
+            session,
+            replay[1],
+            await body(req, 4096),
+          ),
+        );
+        return true;
+      }
       // F10.02: sandbox template editor, immutable history and synthetic preview.
       if (
         /^\/(?:auth|api\/v1)\/notification-templates(?:\/|$)/.test(url.pathname)
