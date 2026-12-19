@@ -1,4 +1,8 @@
 import {
+  listNotificationDeliveries,
+  replayNotificationDelivery,
+} from "./notification-outbox.mjs";
+import {
   listNotificationTemplates,
   readNotificationTemplate,
   previewNotificationTemplate,
@@ -296,6 +300,12 @@ export function createSecurityStore(pool) {
   }
   return {
     login,
+    listNotificationDeliveries: (cookie) =>
+      session(cookie, (c, a) => listNotificationDeliveries(c, a)),
+    replayNotificationDelivery: (cookie, id, input) =>
+      session(cookie, (c, a, _sid, binding) =>
+        replayNotificationDelivery(c, a, binding, id, input),
+      ),
     listNotificationTemplates: (cookie) =>
       session(cookie, (c, a) => listNotificationTemplates(c, a)),
     readNotificationTemplate: (cookie, input) =>

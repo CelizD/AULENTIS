@@ -1,9 +1,9 @@
 # F10 — Notificaciones, recordatorios y preferencias
 
-**AULENTIS · Plan de implementación v1.0 · Estado:** F10.02 candidato sandbox; fase no cerrada.
+**AULENTIS · Plan de implementación v1.0 · Estado:** F10.03 candidato sandbox; fase no cerrada.
 **Base de referencia:** [Master Specification](../MASTER_SPECIFICATION.md), [Roadmap](../ROADMAP.md), [Arquitectura](../ARCHITECTURE.md), [Seguridad](../SECURITY.md).  
 **Dependencias:** F09.  
-**Situación comprobada / alcance actual:** F10.01 catálogo cerrado, audiencia derivada de F09, preferencias versionadas y formulario propio, con vista previa sin efectos. F10.02 plantillas versionadas, localizadas y editor con preview sintético. Sin entregas reales.
+**Situación comprobada / alcance actual:** F10.01 catálogo cerrado, audiencia derivada de F09, preferencias versionadas y formulario propio, con vista previa sin efectos. F10.02 plantillas versionadas, localizadas y editor con preview sintético. F10.03 captura outbox, worker sintético con leases, retries, circuito y DLQ. Sin entregas reales.
 
 ## 01. Objetivo y alcance
 Enviar avisos autorizados de forma confiable sin divulgar información sensible.
@@ -18,7 +18,7 @@ Enviar avisos autorizados de forma confiable sin divulgar información sensible.
 ## 03. Diseño técnico y contratos
 **Modelo o artefactos objetivo:** notification_templates, preferences, outbox, deliveries, attempts, suppression, reminders.
 
-**Interfaces candidatas:** /notifications, /preferences, /templates, /deliveries; adaptador send y webhook de entrega verificado. F10.01 implementa preferencias y vista previa de audiencia; F10.02 incorpora plantillas y editor; las rutas restantes son propuestas. Ver [audiencia v1](../specifications/NOTIFICATION_AUDIENCE_V1.md) y [plantillas v1](../specifications/NOTIFICATION_TEMPLATES_V1.md).
+**Interfaces candidatas:** /notifications, /preferences, /templates, /deliveries; adaptador send y webhook de entrega verificado. F10.01 implementa preferencias y vista previa de audiencia; F10.02 incorpora plantillas y editor; F10.03 API operativa de entregas/replay y worker; las rutas restantes son propuestas. Ver [audiencia v1](../specifications/NOTIFICATION_AUDIENCE_V1.md) [plantillas v1](../specifications/NOTIFICATION_TEMPLATES_V1.md) y [outbox v1](../specifications/NOTIFICATION_OUTBOX_V1.md).
 
 **Reglas e invariantes:** Separar evento de entrega; plantillas versionadas; payload mínimo; deduplicación por destinatario/canal/evento; no incluir datos sensibles en asunto.
 
@@ -37,14 +37,14 @@ Los identificadores F10.01–F10.06 son estables. Cada bloque requiere cambio re
 - **Implementación:** Crear renderizado seguro, traducción, vista previa y versiones; escape de contenido.
 - **Entregable:** Editor de plantillas y fixtures.
 - **AT-F10.02:** Variables desconocidas fallan; HTML no permite scripts ni links arbitrarios.
-- **Evidencia:** [plantillas v1](../specifications/NOTIFICATION_TEMPLATES_V1.md), migración 030, tests/notification-templates.test.mjs, apps/api/tests/notification-templates.integration.mjs, [progreso F10](../progress/F10_NOTIFICATIONS.md). Candidato sandbox; CI remoto pendiente.
+- **Evidencia:** [plantillas v1](../specifications/NOTIFICATION_TEMPLATES_V1.md), migración 030, tests/notification-templates.test.mjs, apps/api/tests/notification-templates.integration.mjs, [progreso F10](../progress/F10_NOTIFICATIONS.md). Integrado PR #49; CI #180/#181 aprobados; aceptación institucional pendiente.
 
 ### F10.03 — Outbox y worker
 - **RF-10.03 / prioridad:** Must.
 - **Implementación:** Procesar entregas con identificador estable, retries, límites y circuit breaker; DLQ y replay autorizado.
 - **Entregable:** Worker y pruebas de fallo.
 - **AT-F10.03:** Timeout no pierde evento; retry no duplica entrega lógica.
-- **Evidencia:** pendiente; registrar commit, ruta de prueba, comando y resultado. Estado: no acreditado.
+- **Evidencia:** [outbox v1](../specifications/NOTIFICATION_OUTBOX_V1.md), migración 031, apps/api/tests/notification-outbox.integration.mjs. Candidato sandbox; CI remoto pendiente.
 
 ### F10.04 — Programación
 - **RF-10.04 / prioridad:** Must.
@@ -71,8 +71,8 @@ Los identificadores F10.01–F10.06 son estables. Cada bloque requiere cambio re
 | Requisito | Bloque | Caso | Resultado |
 |---|---|---|---|
 | RF-10.01 | F10.01 | AT-F10.01: Eventos y destinatarios | Integrado PR #48; CI #175/#176 aprobados |
-| RF-10.02 | F10.02 | AT-F10.02: Plantillas y localización | Candidato sandbox; CI pendiente |
-| RF-10.03 | F10.03 | AT-F10.03: Outbox y worker | Pendiente |
+| RF-10.02 | F10.02 | AT-F10.02: Plantillas y localización | Integrado PR #49; CI #180/#181 aprobados |
+| RF-10.03 | F10.03 | AT-F10.03: Outbox y worker | Candidato sandbox; CI pendiente |
 | RF-10.04 | F10.04 | AT-F10.04: Programación | Pendiente |
 | RF-10.05 | F10.05 | AT-F10.05: Bandeja y seguimiento | Pendiente |
 | RF-10.06 | F10.06 | AT-F10.06: Integración y aceptación | Pendiente |
@@ -95,8 +95,8 @@ Aplicar casos transversales de [Testing Specification](../specifications/TESTING
 | Bloque | PR / SHA | Pruebas | Estado | Responsable |
 |---|---|---|---|---|
 | F10.01 | PR #48 / 54f8cd6 | Unitarias, HTTP, PostgreSQL, RLS y guard | Integrado; CI #175/#176 aprobados | Ingeniería |
-| F10.02 | Rama feat/f10-notification-templates | Renderer, HTTP, PostgreSQL, RLS, upgrade, CAS | Candidato; CI pendiente | Ingeniería |
-| F10.03 | — | — | No acreditado | Por asignar |
+| F10.02 | PR #49 / 5742d64 | Renderer, HTTP, PostgreSQL, RLS, upgrade, CAS | Integrado; CI #180/#181 aprobados | Ingeniería |
+| F10.03 | Rama feat/f10-notification-outbox | HTTP/DB, leases, retry, DLQ, circuit, RLS, upgrade | Candidato; CI pendiente | Ingeniería |
 | F10.04 | — | — | No acreditado | Por asignar |
 | F10.05 | — | — | No acreditado | Por asignar |
 | F10.06 | — | — | No acreditado | Por asignar |

@@ -353,6 +353,24 @@ export interface NotificationTemplatePreview {
   html: string;
 }
 export interface SecurityStore {
+  listNotificationDeliveries(cookie: string): Promise<{
+    contractVersion: 1;
+    mode: "synthetic";
+    pending: number;
+    counts: { state: string; count: number }[];
+    circuits: {
+      channel: NotificationChannel;
+      failures: number;
+      open_until: string | null;
+    }[];
+    items: unknown[];
+  }>;
+  replayNotificationDelivery(
+    cookie: string,
+    id: string,
+    input: unknown,
+  ): Promise<unknown>;
+
   listNotificationTemplates(
     cookie: string,
   ): Promise<{ contractVersion: 1; templates: NotificationTemplateDetail[] }>;

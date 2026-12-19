@@ -87,6 +87,11 @@ export async function setNotificationPreference(c, a, binding, input) {
 export async function previewNotificationAudience(c, a, input) {
   authorize(a, "studio.manage", true);
   await actor(c, a);
+  return resolveNotificationAudience(c, a.institutionId, input);
+}
+
+// Worker uses the same authoritative checks in a tenant-locked transaction.
+export async function resolveNotificationAudience(c, tenant, input) {
   if (
     !exact(input, ["event", "sourceId"]) ||
     !notificationEvent(input.event) ||
@@ -94,7 +99,7 @@ export async function previewNotificationAudience(c, a, input) {
     input.sourceId !== input.sourceId.toLowerCase()
   )
     throw invalid();
-  const t = a.institutionId,
+  const t = tenant,
     args = [t, input.sourceId];
   let candidates;
   if (input.event === "workflow.task_pending") {

@@ -1,3 +1,4 @@
+import { processNotificationDelivery } from "@aulentis/database/security/notification-outbox.mjs";
 import { processWorkflowDeadline } from "@aulentis/database/security/workflow-deadlines.mjs";
 import { processWorkflowAction } from "@aulentis/database/security/workflow-actions.mjs";
 import { processFormulaJob } from "@aulentis/database/security/formula-calculations.mjs";
@@ -11,20 +12,26 @@ config();
 const formulas = process.env.AULENTIS_FORMULA_TEST === "1";
 const exportsEnabled = process.env.AULENTIS_EXPORT_TEST === "1";
 const workflows = process.env.AULENTIS_WORKFLOW_TEST === "1";
-if ([formulas, exportsEnabled, workflows].filter(Boolean).length > 1)
+const notifications = process.env.AULENTIS_NOTIFICATION_TEST === "1";
+if (
+  [formulas, exportsEnabled, workflows, notifications].filter(Boolean).length >
+  1
+)
   throw new Error("Select one sandbox worker mode");
-if (!formulas && !exportsEnabled && !workflows) {
+if (!formulas && !exportsEnabled && !workflows && !notifications) {
   console.log(JSON.stringify({ event: "worker.idle", mode: "demo" }));
   const timer = setInterval(() => {}, 60000);
   for (const signal of ["SIGTERM", "SIGINT"])
     process.once(signal, () => clearInterval(timer));
 } else {
   const tenant =
-    (workflows
-      ? process.env.AULENTIS_WORKFLOW_TENANT
-      : formulas
-        ? process.env.AULENTIS_FORMULA_TENANT
-        : process.env.AULENTIS_EXPORT_TENANT) ?? "";
+    (notifications
+      ? process.env.AULENTIS_NOTIFICATION_TENANT
+      : workflows
+        ? process.env.AULENTIS_WORKFLOW_TENANT
+        : formulas
+          ? process.env.AULENTIS_FORMULA_TENANT
+          : process.env.AULENTIS_EXPORT_TENANT) ?? "";
   let url;
   try {
     url = new URL(process.env.DATABASE_URL ?? "");
@@ -47,11 +54,13 @@ if (!formulas && !exportsEnabled && !workflows) {
     });
   console.log(
     JSON.stringify({
-      event: workflows
-        ? "worker.workflows.started"
-        : formulas
-          ? "worker.formulas.started"
-          : "worker.exports.started",
+      event: notifications
+        ? "worker.notifications.started"
+        : workflows
+          ? "worker.workflows.started"
+          : formulas
+            ? "worker.formulas.started"
+            : "worker.exports.started",
       mode: "demo",
     }),
   );
@@ -65,22 +74,26 @@ if (!formulas && !exportsEnabled && !workflows) {
     while (!stopping) {
       try {
         if (
-          !(await (workflows
-            ? workflowTick()
-            : formulas
-              ? processFormulaJob(pool, tenant)
-              : processExport(pool, tenant, serializeExport)))
+          !(await (notifications
+            ? processNotificationDelivery(pool, tenant)
+            : workflows
+              ? workflowTick()
+              : formulas
+                ? processFormulaJob(pool, tenant)
+                : processExport(pool, tenant, serializeExport)))
         )
           await sleep(1000);
       } catch {
         // No database URLs, errors, job payloads, identifiers or source values in logs.
         console.log(
           JSON.stringify({
-            event: workflows
-              ? "worker.workflows.retry"
-              : formulas
-                ? "worker.formulas.retry"
-                : "worker.exports.retry",
+            event: notifications
+              ? "worker.notifications.retry"
+              : workflows
+                ? "worker.workflows.retry"
+                : formulas
+                  ? "worker.formulas.retry"
+                  : "worker.exports.retry",
           }),
         );
         await sleep(1000);
